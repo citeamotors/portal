@@ -1165,6 +1165,12 @@
     .bk-row .bk-skip select,.bk-row .bk-skip .btn{grid-column:auto}
     .bk-row .bk-amt{grid-column:2;grid-row:1;align-self:start}
   }
+  .xcat{font-weight:500;display:inline-flex;gap:6px;align-items:center}.xcat:hover{text-decoration:underline}.xcat-go{color:var(--steel);font-weight:400}
+  .xcat-top{border:1px solid var(--hairline);padding:8px 12px;margin:0 0 12px}.xcat-top div{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:3px 0}.xcat-top span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .xcat-list{max-height:min(60vh,520px);overflow-y:auto;border-top:1px solid var(--hairline)}
+  .xcat-row{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--hairline);padding:10px 2px;font:inherit;color:var(--ink);cursor:pointer}.xcat-row:hover{background:var(--sub)}
+  .xcat-d{color:var(--steel);font-size:12.5px}.xcat-v{min-width:0}.xcat-v small{display:block;color:var(--steel);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xcat-a{font-weight:700}
+  @media (max-width:560px){.xcat-row{grid-template-columns:minmax(0,1fr) auto}.xcat-d{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -3627,7 +3633,7 @@
       ["Card fees recorded on payments",money(P.fees)],
       ["<b>Gross profit</b>",col(P.gross)],
       ["<b>Shop expenses</b>",""],
-      ...cats.map(([c,v])=>[esc(c),money(v)]),
+      ...cats.map(([c,v])=>[`<button class="linkish xcat" type="button" data-xcat="${esc(c)}" data-xa="${R.a}" data-xb="${R.b}" data-xl="${esc(R.label)}">${esc(c)} <span class="xcat-go">\u203a</span></button>`,money(v)]),
       ...(cats.length?[]:[['<span class="muted">No expenses entered for these dates</span>',""]]),
       ["<b>Total shop expenses</b>",`<b>${money(P.exp)}</b>`],
       ["<b>Net profit</b>",col(P.net)]];
@@ -3650,13 +3656,26 @@
     const dd=t=>new Date(t).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"});
     return bankHTML()+`<div class="row no-print" style="margin:14px 0 0;gap:8px"><span class="muted">Rent, utilities, insurance, tools, software \u2014 anything the shop pays for outside of customer repairs. Team pay and repair parts are already counted from timesheets and work orders.</span><span class="spacer"></span>${add}</div>
       <div class="stats rep-kpis"><div class="stat"><b>${money(total)}</b><span>Expenses \u00b7 ${esc(R.label)}</span></div><div class="stat"><b>${money(perMonth)}</b><span>Monthly bills (${bills.length})</span></div><div class="stat"><b>${hits.length}</b><span>Charges</span></div></div>`
-      +card("By category", tbl([["Category"],["Amount","num"],["Share","num"]], Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>trow([esc(c),[money(v)],[total?Math.round(v/total*100)+"%":"\u2013"]])),
+      +card("By category", tbl([["Category"],["Amount","num"],["Share","num"]], Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>trow([`<button class="linkish xcat" type="button" data-xcat="${esc(c)}" data-xa="${R.a}" data-xb="${R.b}" data-xl="${esc(R.label)}">${esc(c)} <span class="xcat-go">\u203a</span></button>`,[money(v)],[total?Math.round(v/total*100)+"%":"\u2013"]])),
         total?trow(["<b>Total</b>",[`<b>${money(total)}</b>`],""]):""))
       +card("Expenses \u00b7 "+R.label, tbl([["Date"],["Category"],["Paid to"],["What for"],["Paid with"],["Amount","num"]],
         hits.map(({e,t})=>trow([dd(t),esc(e.category),esc(e.vendor)+(e.repeat==="monthly"?' <span class="pill" style="font-size:10px">Monthly</span>':""),esc(e.description),esc(e.method),[money(Number(e.amount||0))]]).replace("<tr>",`<tr class="click" data-exp="${esc(e.id)}">`))))
       +card("Monthly bills", tbl([["Category"],["Paid to"],["Day"],["Since"],["Until"],["Per month","num"]],
         bills.map(e=>trow([esc(e.category),esc(e.vendor),new Date(e.date+"T12:00").getDate()+"",dd(new Date(e.date+"T12:00").getTime()),e.repeat_until?dd(new Date(e.repeat_until+"T12:00").getTime()):"Ongoing",[money(Number(e.amount||0))]]).replace("<tr>",`<tr class="click" data-exp="${esc(e.id)}">`)),
         bills.length?trow(["<b>Total</b>","","","","",[`<b>${money(perMonth)}</b>`]]):""), "Repeating bills count once a month on the same day. To stop one, open it and set the last month.");
+  }
+  // every charge in one expense category for the report's dates; tap one to edit it
+  function expCatModal(cat,a,b,label){
+    const hits=[]; (expenses||[]).filter(e=>e.category===cat).forEach(e=>expHits(e,a,b).forEach(t=>hits.push({e,t}))); hits.sort((x,y)=>y.t-x.t);
+    const total=r2(hits.reduce((x,h)=>x+Number(h.e.amount||0),0)), dd=t=>new Date(t).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"});
+    const byV={}; hits.forEach(h=>{ const v=h.e.vendor||"\u2013"; byV[v]=r2((byV[v]||0)+Number(h.e.amount||0)); });
+    const top=Object.entries(byV).sort((x,y)=>y[1]-x[1]).slice(0,5);
+    modal(`<h2>${esc(cat)}</h2><p class="muted" style="margin-top:0">${esc(label)} \u00b7 ${hits.length} charge${hits.length===1?"":"s"} \u00b7 <b class="mono" style="color:var(--ink)">${money(total)}</b></p>
+      ${top.length>1?`<div class="xcat-top">${top.map(([v,x])=>`<div><span>${esc(v)}</span><span class="mono">${money(x)}</span></div>`).join("")}</div>`:""}
+      <div class="xcat-list">${hits.map(({e,t})=>`<button class="xcat-row" type="button" data-xe="${esc(e.id)}"><span class="xcat-d">${dd(t)}</span><span class="xcat-v"><b>${esc(e.vendor||"\u2013")}</b>${e.description?`<small>${esc(e.description)}</small>`:""}${e.repeat==="monthly"?'<small>Monthly bill</small>':""}</span><span class="mono xcat-a">${money(Number(e.amount||0))}</span></button>`).join("")||'<div class="muted">No charges in this category for these dates.</div>'}</div>
+      <div class="row end" style="margin-top:12px"><button class="btn ghost" data-close type="button">Close</button></div>`, root=>{
+      root.querySelectorAll("[data-xe]").forEach(r=>r.onclick=()=>{ const e=(expenses||[]).find(x=>x.id===r.dataset.xe); if(!e) return; closeModal(); editExpense(e,()=>viewReports()); });
+    });
   }
   function editExpense(e,done){
     const isNew=!e; e=e||{date:todayStr(),category:"Other",vendor:"",description:"",amount:"",method:"",repeat:"",repeat_until:""};
@@ -3905,6 +3924,7 @@
     $("#view").querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>approvalRecord(b.dataset.rec));
     $("#view").querySelectorAll("[data-deal]").forEach(b=>b.onclick=()=>editCarDeal(b.dataset.deal));
     if(fin&&cat==="expenses") bindBank();
+    $("#view").querySelectorAll("[data-xcat]").forEach(b=>b.onclick=()=>expCatModal(b.dataset.xcat,+b.dataset.xa,+b.dataset.xb,b.dataset.xl));
     $("#view").querySelectorAll("[data-exp]").forEach(b=>b.onclick=()=>editExpense(b.dataset.exp?(expenses||[]).find(e=>e.id===b.dataset.exp):null, ()=>viewReports()));
     const aq=$("#apprQ"); if(aq) aq.oninput=()=>{ const q=aq.value.trim().toLowerCase(); $("#view").querySelectorAll("[data-apc]").forEach(d=>{ d.style.display=!q||d.dataset.apc.includes(q)?"":"none"; if(q) d.open=true; }); };
     // CSV of any report table (opens in Excel / Google Sheets / QuickBooks)
