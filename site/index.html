@@ -1181,6 +1181,7 @@
   .bs-strip{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;margin-top:14px}.bs-strip div{display:flex;flex-direction:column}.bs-strip span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}.bs-strip .btn{margin-left:auto}
   @media (max-width:760px){.bs-cols{grid-template-columns:1fr}.bs-strip .btn{margin-left:0}}
   .ph-bar{height:6px;background:var(--sub);margin-top:10px}.ph-bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+  .pay-line.refund>span:first-child{color:var(--red)}.pay-line .pay-ref{padding:2px 8px;font-size:11.5px;margin-left:6px}.pay-line>span:last-child{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -3794,7 +3795,7 @@
     const payroll=fin?r2(db.users.reduce((s,u)=>s+payFor(u.id,R.a,R.b).total,0)):0;
     const gp=r2(exTax-pCost-payroll), gpPct=exTax?Math.round(gp/exTax*100):0;
     const pays=(db.payments||[]).filter(p=>!p.voided_at&&inR(new Date(p.created_at).getTime()));
-    const collected=r2(pays.reduce((s,p)=>s+Number(p.amount||0),0));
+    const collected=r2(pays.reduce((s,p)=>s+paySign(p)*Number(p.amount||0),0));
     const owing=db.jobs.filter(j=>doneWO(j)).map(j=>({j,bal:r2(tot(j).total-paidOf(j))})).filter(x=>x.bal>0.01);
     const ers=(db.estimates||[]).filter(r=>r.status!=="cancelled"&&inR(new Date(r.created_at).getTime()));
     const decided=ers.filter(r=>r.status==="approved"||r.status==="declined");
@@ -3848,10 +3849,10 @@
     S.overview+=card("Tickets in this report", tbl([["Date"],["Invoice"],["Customer"],["Vehicle"]].concat(fin?[["Labor","num"],["Parts","num"],["Tax","num"],["Total","num"],["Paid","num"],["Balance","num"]]:[["Billed hrs","num"]]), reg, regFoot), "Every completed work order counted in the numbers above. Tap a number or a row to see its tickets.");
     // ---- Payments ----
     if(fin){
-      const byM={}; pays.forEach(p=>{ const x=byM[p.method||"other"]=byM[p.method||"other"]||{n:0,amt:0,fee:0,l:[]}; x.n++; { const pj=db.jobs.find(y=>y.id===p.wo_id); if(pj&&!x.l.includes(pj)) x.l.push(pj); } x.amt+=Number(p.amount||0); x.fee+=Number(p.fee||0); });
+      const byM={}; pays.forEach(p=>{ const x=byM[p.method||"other"]=byM[p.method||"other"]||{n:0,amt:0,fee:0,l:[]}; x.n++; { const pj=db.jobs.find(y=>y.id===p.wo_id); if(pj&&!x.l.includes(pj)) x.l.push(pj); } x.amt+=paySign(p)*Number(p.amount||0); x.fee+=Number(p.fee||0); });
       S.payments=card("Payments by method", tbl([["Method"],["Payments","num"],["Amount","num"],["Card fees","num"]], Object.entries(byM).sort((a,b)=>b[1].amt-a[1].amt).map(([m,x])=>trowT([esc(payLabel(m)),[x.n],[money(r2(x.amt))],[money(r2(x.fee))]],x.l)),
           trow(["<b>Total</b>",[pays.length],[`<b>${money(collected)}</b>`],[money(r2(pays.reduce((s,p)=>s+Number(p.fee||0),0)))]])))
-        +card("Payment list", tbl([["Date"],["Invoice"],["Customer"],["Method"],["Amount","num"]], pays.slice().sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))).map(p=>{ const j=db.jobs.find(x=>x.id===p.wo_id)||{}; return trow1([new Date(p.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}),no(j),name(j),esc(payLabel(p.method)),[money(Number(p.amount||0))]],j); })))
+        +card("Payment list", tbl([["Date"],["Invoice"],["Customer"],["Method"],["Amount","num"]], pays.slice().sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))).map(p=>{ const j=db.jobs.find(x=>x.id===p.wo_id)||{}; return trow1([new Date(p.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}),no(j),name(j),esc(payLabel(p.method))+(p.kind==="refund"?" refund":""),[(p.kind==="refund"?"\u2212":"")+money(Number(p.amount||0))]],j); })))
         +card("Unpaid balances (accounts receivable)", tbl([["Completed"],["Invoice"],["Customer"],["Phone"],["Status"],["Total","num"],["Paid","num"],["Balance","num"],["Days","num"]],
           owing.sort((a,b)=>doneAt(a.j)-doneAt(b.j)).map(({j,bal})=>trow1([dt(doneAt(j)),no(j),name(j),`<span class="mono">${esc(fmtPhone((custOf(j)||{}).phone)||"")}</span>`,statusPill(j.status),[money(tot(j).total)],[money(paidOf(j))],[`<b>${money(bal)}</b>`],[Math.max(0,Math.floor((Date.now()-doneAt(j))/86400000))]],j)),
           trow(["<b>Total</b>","","","","","","",[`<b>${money(r2(owing.reduce((s,x)=>s+x.bal,0)))}</b>`],""])), "All time: every finished car with money still owed, oldest first. Imported Mitchell 1 work orders count here until their payments are recorded.");
@@ -4443,7 +4444,8 @@
   const cashDiscPct = () => 0;   // no cash / Zelle discount
   const discMethod = m => m==="cash"||m==="zelle";
   const paysOf = j => (db.payments||[]).filter(p=>p.wo_id===j.id&&!p.voided_at).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
-  const paidOf = j => r2(paysOf(j).reduce((s,p)=>s+Number(p.amount||0)+Number(p.discount||0),0));   // cash/Zelle discount counts toward the balance
+  const paySign = p => p&&p.kind==="refund"?-1:1;
+  const paidOf = j => r2(paysOf(j).reduce((s,p)=>s+paySign(p)*(Number(p.amount||0)+Number(p.discount||0)),0));   // cash/Zelle discount counts toward the balance
   function custSnapshot(j){
     const s=snapshotFor(j), g=jobGroups(j), c=custOf(j)||{}, v=db.vehicles.find(x=>x.id===j.vehicleId)||{};
     s.jobs.forEach((x,i)=>{ const raw=(g[i]||{}).labor||[]; x.labor.forEach((l,k)=>{ if(raw[k]) l.id=raw[k][4]; }); });
@@ -4638,8 +4640,8 @@
   function payCard(j){
     const t=woTotals(j), pays=paysOf(j), paid=paidOf(j), bal=r2(t.total-paid), fees=r2(pays.reduce((s,p)=>s+Number(p.fee||0),0)), discs=r2(pays.reduce((s,p)=>s+Number(p.discount||0),0));
     const l=(db.custLinks||{})[j.id];
-    return `${pays.map(p=>`<div class="tl pay-line"><span>${esc(payLabel(p.method))} payment${p.kind==="deposit"?" (deposit)":""}<small class="muted">${new Date(p.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}${p.note?" \u00b7 "+esc(p.note):""}</small></span>
-        <span class="mono">\u2212${money(r2(Number(p.amount)+Number(p.discount||0)))} <button class="x" data-payvoid="${p.id}" type="button" aria-label="Void payment" title="Void">\u00d7</button></span></div>`).join("")}
+    return `${pays.map(p=>`<div class="tl pay-line ${p.kind==="refund"?"refund":""}"><span>${p.kind==="refund"?"Refund \u00b7 "+esc(payLabel(p.method)):esc(payLabel(p.method))+" payment"+(p.kind==="deposit"?" (deposit)":"")}<small class="muted">${new Date(p.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}${p.note?" \u00b7 "+esc(p.note):""}</small></span>
+        <span class="mono">${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}${p.kind!=="refund"&&can("pay")&&refundable(p)>0.004?` <button class="btn ghost sm pay-ref" data-payref="${p.id}" type="button">Refund</button>`:""} <button class="x" data-payvoid="${p.id}" type="button" aria-label="Void ${p.kind==="refund"?"refund":"payment"}" title="Void">\u00d7</button></span></div>`).join("")}
       <div class="tl grand"><span>Balance due</span><span class="mono" id="tBal" style="${bal<-0.004?"color:var(--red)":""}">${money(bal)}</span></div>
       ${j.status==="estimate"?"":`<div class="pay-steps">${stepBtns(j)}</div>`}
       ${fees?`<div class="hint">Card fees collected earlier: ${money(fees)} (not part of the balance).</div>`:""}
@@ -4738,7 +4740,7 @@
   const r2=n=>Math.round((Number(n)||0)*100)/100;
   const fmtWhen=v=>{ if(!v) return ""; const d=new Date(typeof v==="number"?v:v); return isNaN(d)?String(v):d.toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}); };
   const fmtDay=v=>{ if(!v) return ""; const d=new Date(/^\d{4}-\d\d-\d\d$/.test(v)?v+"T12:00":v); return isNaN(d)?String(v):`${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}/${d.getFullYear()}`; };
-  const paidOf=pays=>r2(pays.reduce((a,p)=>a+Number(p.amount||0)+Number(p.discount||0),0));
+  const paidOf=pays=>r2(pays.reduce((a,p)=>a+(p.kind==="refund"?-1:1)*(Number(p.amount||0)+Number(p.discount||0)),0));
   // the printable invoice, laid out like the shop's invoice
   // condition when the shop received the car (pre-repair inspection and test drive), for the receipt
   const PRE_LABELS={pdash:"Warning lights on the dash",pstart:"Starts and idles normally",pengine:"Engine power and acceleration",ptrans:"Transmission shifting",pbrakes:"Brakes (pedal feel, noise)",psteer:"Steering, pulls to one side",psusp:"Suspension noise over bumps and in turns",pvib:"Vibration at speed",phvac:"A/C and heat",pnoise:"Other noises or smells",pbody:"Body damage (dents, scratches, curb rash)",pglass:"Glass and windshield chips",pint:"Interior condition",pfuel:"Fuel or charge level"};
@@ -4785,7 +4787,7 @@
         <div><span>Subtotal</span><span>${money(sub)}</span></div>
         <div><span>Taxes</span><span>${money(s.tax)}</span></div>
         <div class="g"><span>Order total</span><span>${money(total)}</span></div>
-        ${pays.map(p=>`<div><span>${esc(M_LABEL[p.method]||p.method)} ${esc(fmtDay(p.at))}</span><span>\u2212${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
+        ${pays.map(p=>`<div><span>${p.kind==="refund"?"Refund \u00b7 ":""}${esc(M_LABEL[p.method]||p.method)} ${esc(fmtDay(p.at))}</span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
         ${pays.length?`<div class="g"><span>Balance due</span><span>${money(bal)}</span></div>`:""}</div>
       <div class="inv-fine">${esc(opt.fine||FINE_PRINT)}</div>
       <div class="inv-sign"><div>Signature</div><div>Date</div><div>Time</div></div></div>
@@ -4869,6 +4871,34 @@
         pay:{cash_discount_pct:cashDiscPct()}, pre:(((db.worksheets||{})[live.id]||{}).data||{}).pre||null};
       await CustReceipt.printReceipt(d);
     }catch(e){ toast("Couldn't print the receipt: "+(e.message||e)); }
+  }
+  // ---- refunds: money given back on a payment. Recorded here; card refunds are sent from Square, Zelle/cash by hand.
+  const refundable=p=>r2(Number(p.amount||0)-(db.payments||[]).filter(r=>r.refund_of===p.id&&r.kind==="refund"&&!r.voided_at).reduce((s,r)=>s+Number(r.amount||0),0));
+  function refundPayment(id, after){
+    const p=(db.payments||[]).find(x=>x.id===id); if(!p) return; const j=db.jobs.find(x=>x.id===p.wo_id); if(!j) return;
+    const max=refundable(p), card=p.method==="credit"||p.method==="debit";
+    const how={credit:"Refund the card in the Square app (Transactions \u203a this sale \u203a Issue refund). The money goes back to the same card.",debit:"Refund the card in the Square app (Transactions \u203a this sale \u203a Issue refund). The money goes back to the same card.",zelle:"Send the money back by Zelle from the shop's account, then record it here.",cash:"Give the cash back, then record it here.",snap:"Cancel or refund it in the Snap Finance merchant portal.",affirm:"Refund it in the Affirm merchant portal.",other:"Send the money back the same way it was paid."}[p.method]||"";
+    modal(`<h2>Issue refund</h2><p class="muted" style="margin-top:0">${esc(payLabel(p.method))} payment of <b class="mono" style="color:var(--ink)">${money(Number(p.amount))}</b> on ${new Date(p.created_at).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"})} \u00b7 #${j.number||""} ${esc(vehOf(j))}</p>
+      <div class="two"><div><label>Refund amount</label><input id="rfAmt" class="mono" inputmode="decimal" value="${max.toFixed(2)}"></div>
+        <div><label>Refund method</label><select id="rfMeth">${PAY_METHODS.map(([k,l])=>`<option value="${k}" ${k===p.method?"selected":""}>${l}</option>`).join("")}</select></div></div>
+      <label>Reason</label><input id="rfWhy" placeholder="e.g. part not needed, charged twice, goodwill">
+      <label class="agree" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13.5px;text-transform:none;letter-spacing:0;color:var(--ink)"><input type="checkbox" id="rfBill" style="width:18px;height:18px;margin-top:2px"> <span>Also take it off the bill (a discount for the same amount) so the customer doesn't owe it again. Leave unticked if the bill is still owed (e.g. charged the wrong card).</span></label>
+      <div class="hint" style="margin-top:10px">${esc(how)}</div><div class="err" id="rfErr"></div>
+      <div class="row end" style="margin-top:12px"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="rfOk" type="button">Record refund</button></div>`, root=>{
+      const q=s=>root.querySelector(s);
+      q("#rfOk").onclick=async()=>{ const a=r2(parseFloat(String(q("#rfAmt").value).replace(/[^0-9.]/g,""))||0), e=q("#rfErr");
+        if(!(a>0)) return e.textContent="Enter the amount to refund."; if(a>max+0.004) return e.textContent=`You can refund up to ${money(max)} on this payment.`;
+        const b=q("#rfOk"); if(b.disabled) return; b.disabled=true;
+        const why=q("#rfWhy").value.trim();
+        const row={wo_id:j.id,amount:a,fee:0,discount:0,method:q("#rfMeth").value,kind:"refund",refund_of:p.id,note:why||null,received_by:me.id};
+        await flushPush();
+        const {data,error}=await sb.from("payments").insert(row).select().single();
+        if(error){ b.disabled=false; e.textContent="Couldn't save: "+error.message; return; }
+        db.payments=db.payments||[]; if(!db.payments.some(x=>x.id===data.id)) db.payments.push(data);
+        if(q("#rfBill").checked){ j.discounts=j.discounts||[]; j.discounts.push({desc:"Refund"+(why?" \u2013 "+why:""),applies:"all",type:"$",value:String(a),_k:lineId()}); queuePush(); }
+        logAct&&logAct("refund",`${money(a)} on #${j.number||""}`);
+        closeModal(); toast(card?"Refund recorded \u2013 now issue it in the Square app.":"Refund recorded"); after&&after(); };
+    });
   }
   async function voidPayment(id, after){
     const p=(db.payments||[]).find(x=>x.id===id); if(!p) return;
@@ -6452,6 +6482,7 @@
       const qy=$("#qboSync"); if(qy) qy.onclick=async()=>{ qy.disabled=true; await qboSync([j.id]); toast("QuickBooks is up to date"); reopen(); };
       const pa=$("#payAdd"); if(pa) pa.onclick=()=>{ if(!persistWO()) return; recordPayment(db.jobs.find(x=>x.id===j.id)||existing, reopen); };
       $("#view").querySelectorAll("[data-payvoid]").forEach(b=>b.onclick=()=>voidPayment(b.dataset.payvoid, reopen));
+      $("#view").querySelectorAll("[data-payref]").forEach(b=>b.onclick=()=>{ if(!persistWO()) return; refundPayment(b.dataset.payref, reopen); });
       const cls=$("#custLinkSend"); if(cls) cls.onclick=()=>{ if(!persistWO(true)) return; sendCustLink(db.jobs.find(x=>x.id===j.id)||existing); };
       const clc=$("#custLinkCopy"); if(clc) clc.onclick=async()=>{ const l=(db.custLinks||{})[j.id]; if(!l) return; const u=STATUS_URL(l.token); try{ await navigator.clipboard.writeText(u); toast("Repair link copied"); }catch(e){ prompt("Copy this link:",u); } };
       const wp=$("#woPublish"); if(wp) wp.onclick=async()=>{ if(!persistWO(true)) return; const live=db.jobs.find(x=>x.id===j.id)||existing; wp.disabled=true; wp.textContent="Updating\u2026";

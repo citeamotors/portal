@@ -429,7 +429,7 @@
   const stepsHTML=status=>{ const cur=STEP_OF[status]??0; return `<section><div class="card" style="margin-top:14px">
       <div class="steps">${STEPS.map((x,i)=>`<div class="${i<cur?"on":i===cur?"cur":""}"></div>`).join("")}</div>
       <div class="stepnames">${STEPS.map((x,i)=>`<span class="${i===cur?"cur":""}">${x[1]}</span>`).join("")}</div></div></section>`; };
-  const paidOf=pays=>r2(pays.reduce((a,p)=>a+Number(p.amount||0)+Number(p.discount||0),0));
+  const paidOf=pays=>r2(pays.reduce((a,p)=>a+(p.kind==="refund"?-1:1)*(Number(p.amount||0)+Number(p.discount||0)),0));
   const lineRows=x=>`${x.notes?`<div class="jnotes"><b>Notes</b>${esc(x.notes)}</div>`:""}${shownLabor(x).map(l=>`<div class="ln"><span>${esc(l.desc)}<small>Labor${l.flat?"":` \u00b7 ${Number(l.hours).toFixed(1)} hr`}</small></span><span>${money(l.amount)}</span></div>`).join("")}
     ${(x.parts||[]).map(p=>`<div class="ln"><span>${esc(p.desc)}<small>Part \u00b7 qty ${esc(p.qty)}</small></span><span>${money(p.amount)}</span></div>`).join("")}
     ${x.tax?`<div class="ln"><span>Sales tax<small>On parts</small></span><span>${money(x.tax)}</span></div>`:""}
@@ -526,7 +526,7 @@
         <div><span>Subtotal</span><span>${money(sub)}</span></div>
         <div><span>Taxes</span><span>${money(s.tax)}</span></div>
         <div class="g"><span>Order total</span><span>${money(total)}</span></div>
-        ${pays.map(p=>`<div><span>${esc(M_LABEL[p.method]||p.method)} ${esc(fmtDay(p.at))}</span><span>\u2212${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
+        ${pays.map(p=>`<div><span>${p.kind==="refund"?"Refund \u00b7 ":""}${esc(M_LABEL[p.method]||p.method)} ${esc(fmtDay(p.at))}</span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
         ${pays.length?`<div class="g"><span>Balance due</span><span>${money(bal)}</span></div>`:""}</div>
       <div class="inv-fine">${esc(opt.fine||FINE_PRINT)}</div>
       <div class="inv-sign"><div>Signature</div><div>Date</div><div>Time</div></div></div>
@@ -643,7 +643,7 @@
         <div class="card sum">
           ${s.whole_discount?`<div class="ln"><span>Discount</span><span>\u2212${money(s.whole_discount)}</span></div>`:""}
           <div class="ln"><span>Estimate total</span><span>${money(total)}</span></div>
-          ${pays.map(p=>`<div class="ln"><span>${p.kind==="deposit"?"Deposit":"Payment"} \u00b7 ${esc(M_LABEL[p.method]||p.method)}<small>${esc(fmtWhen(p.at))}</small></span><span>\u2212${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
+          ${pays.map(p=>`<div class="ln"><span>${p.kind==="deposit"?"Deposit":p.kind==="refund"?"Refund":"Payment"} \u00b7 ${esc(M_LABEL[p.method]||p.method)}<small>${esc(fmtWhen(p.at))}</small></span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
           <div class="ln tot"><span>Balance</span><span>${money(bal)}</span></div>
         </div></section>
 
