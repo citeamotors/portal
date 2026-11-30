@@ -1180,6 +1180,7 @@
   .bs-total{display:flex;justify-content:space-between;border-top:2px solid var(--ink);padding-top:10px;margin-top:6px}
   .bs-strip{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;margin-top:14px}.bs-strip div{display:flex;flex-direction:column}.bs-strip span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}.bs-strip .btn{margin-left:auto}
   @media (max-width:760px){.bs-cols{grid-template-columns:1fr}.bs-strip .btn{margin-left:0}}
+  .ph-bar{height:6px;background:var(--sub);margin-top:10px}.ph-bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
 </style>
 </head>
 <body>
@@ -2993,12 +2994,12 @@
     el.querySelector("#bpAdd").onclick=async()=>{ const {data,error}=await sb.from("body_parts").insert({job_id:j.id,descr:"New part"}).select().single(); if(error){ toast("Not added: "+error.message); return; } bdb.parts.push(data); bodyJobView(j); const ins=$("#view").querySelectorAll('[data-pf="descr"]'); if(ins.length){ ins[ins.length-1].select(); } };
   }
   async function bodyPhotoList(j){ const {data}=await sb.from("body_photos").select("*").eq("job_id",j.id).order("created_at"); const rows=data||[];
-    if(!rows.length) return []; const {data:urls}=await sb.storage.from("body-photos").createSignedUrls(rows.map(r=>r.path),3600);
+    if(!rows.length) return []; const {data:urls}=await photoStore("body-photos").createSignedUrls(rows.map(r=>r.path),3600);
     return rows.map((r,i)=>({...r,url:(urls&&urls[i]&&urls[i].signedUrl)||""})); }
   async function bodyUpload(j,files,stage,msgEl){
     let n=0; for(const f of files){ if(msgEl) msgEl.textContent=`Uploading ${++n} of ${files.length}\u2026`;
       const blob=await dataUrlToBlob(await shrinkImage(f,1600,0.82)), path=`${j.id}/${stage||"other"}-${uid()}.jpg`;
-      const up=await sb.storage.from("body-photos").upload(path,blob,{contentType:"image/jpeg"}); if(up.error) throw up.error;
+      const up=await photoStore("body-photos").upload(path,blob,{contentType:"image/jpeg"}); if(up.error) throw up.error;
       const ins=await sb.from("body_photos").insert({job_id:j.id,stage:stage||null,path,taken_by:me.id}); if(ins.error) throw ins.error; }
   }
   function bjPhotos(j,el){
@@ -4204,6 +4205,9 @@
             <div><label>Confirm</label><input id="pinNew2" type="password" maxlength="64" autocomplete="new-password"></div></div>
           <div class="hint">${PW_RULE}</div>
           ${saveRow("pinMsg","pinSave","Change password")}</div>
+        ${me.finance?`<div class="card"><h2>Photo storage</h2><p class="set-desc">Photos are kept on Cloudflare so they load fast and don't count against the database plan. Photos from before the switch can be copied over here; they keep working either way.</p>
+          <div class="row"><span class="muted" id="phStat">Checking\u2026</span><span class="spacer"></span><button class="btn sm" id="phMove" type="button">Copy old photos to Cloudflare</button></div>
+          <div class="ph-bar hidden" id="phBar"><i></i></div></div>`:""}
         <div class="card"><h2>Get the app</h2><p class="set-desc">The portal as an app with its own icon and window. It updates by itself.</p>
           <div class="app-get">
             <div class="app-row" id="agMac"><div><b>Mac</b><div class="muted">Open the download, drag Citea Motors into Applications. The first time, open it from System Settings \u203a Privacy &amp; Security \u203a Open Anyway.</div></div><a class="btn sm" href="download/CiteaMotors.dmg" download>Download for Mac</a></div>
@@ -4253,6 +4257,11 @@
         <div class="row"><span class="hint" id="bakMsg" style="margin:0"></span><span class="spacer"></span>${sampleCount()?'<button class="btn dark" id="rmSample" type="button">Remove sample data</button>':""}</div></div>`:""}
       </div>`:""}
     </div>`;
+    if($("#phMove")){ r2Up().then(ok=>{ const st=$("#phStat"); if(st) st.textContent=ok?"Cloudflare photo storage is on.":"Cloudflare photo storage isn't reachable \u2013 photos are saving to Supabase."; if(!ok) $("#phMove").disabled=true; });
+      $("#phMove").onclick=async()=>{ const b=$("#phMove"), bar=$("#phBar"), st=$("#phStat"); b.disabled=true; bar.classList.remove("hidden");
+        try{ const r=await movePhotosToR2((d,t,a)=>{ st.textContent=t?`Copying ${d} of ${t}\u2026 (${a} already there)`:`All ${a} photos are already on Cloudflare.`; bar.firstElementChild.style.width=(t?Math.round(d/t*100):100)+"%"; });
+          st.textContent=`Done: ${r.moved} copied, ${r.already} already there${r.missing?`, ${r.missing} not found`:""}.`; toast("Photos copied to Cloudflare"); }
+        catch(e){ st.textContent=e.message; } finally{ b.disabled=false; } }; }
     if(/iPhone|iPad|Android/i.test(navigator.userAgent)){ ["#agMac","#agWin"].forEach(k=>$(k)&&$(k).classList.add("hidden")); }
     if(window.__installEvt&&$("#agInst")){ $("#agInst").classList.remove("hidden"); $("#agInstBtn").onclick=async()=>{ const e=window.__installEvt; window.__installEvt=null; e.prompt(); try{ await e.userChoice; }catch(x){} $("#agInst").classList.add("hidden"); }; }
     $("#view").querySelectorAll("[data-theme-set]").forEach(b=>b.onclick=()=>{ applyTheme(b.dataset.themeSet); viewSettings(); });
@@ -4474,7 +4483,7 @@
   async function publishPhotos(j, r){
     const ph=((((db.worksheets||{})[j.id]||{}).data||{}).photos||[]).filter(p=>p.kind!=="after").map(p=>p.path);
     let list=[];
-    if(ph.length){ const {data}=await sb.storage.from("ws-photos").createSignedUrls([...ph,...ph.map(thumbPath)],30*24*3600);
+    if(ph.length){ const {data}=await photoStore("ws-photos").createSignedUrls([...ph,...ph.map(thumbPath)],30*24*3600);
       const u={}; (data||[]).forEach(x=>{ if(x.signedUrl&&!x.error) u[x.path]=x.signedUrl; });
       list=ph.filter(p=>u[p]).map(p=>u[thumbPath(p)]?{f:u[p],t:u[thumbPath(p)]}:u[p]); }
     const {error}=await sb.from("customer_links").update({photos:list}).eq("id",r.id); if(!error) r.photos=list;
@@ -4853,7 +4862,7 @@
       const ap=validApproval(live);
       let photos=[];
       try{ const ph=((((db.worksheets||{})[live.id]||{}).data||{}).photos||[]).filter(p=>p.kind!=="after").map(p=>p.path).slice(0,12);
-        if(ph.length){ const {data}=await sb.storage.from("ws-photos").createSignedUrls(ph,3600); photos=(data||[]).filter(x=>x.signedUrl).map(x=>x.signedUrl); } }catch(e){}
+        if(ph.length){ const {data}=await photoStore("ws-photos").createSignedUrls(ph,3600); photos=(data||[]).filter(x=>x.signedUrl).map(x=>x.signedUrl); } }catch(e){}
       const d={stage:["completed","picked_up"].includes(live.status)?"invoice":"repair", snapshot:custSnapshot(live), photos,
         approval:ap?{status:"approved",at:ap.decided_at,total:ap.approved_total,signer:ap.signer_name}:null,
         payments:paysOf(live).map(p=>({amount:p.amount,fee:p.fee,discount:p.discount,method:p.method,kind:p.kind,at:p.created_at})),
@@ -6135,7 +6144,7 @@
   }
   async function fillGallery(){
     const imgs=[...document.querySelectorAll("img[data-wsp]")], need=imgs.map(i=>i.dataset.wsp).filter(p=>!wsSignedUrls[p]);
-    if(need.length){ const {data}=await sb.storage.from("ws-photos").createSignedUrls([...new Set(need)],PH_TTL); (data||[]).forEach(x=>{ if(x.signedUrl) wsSignedUrls[x.path]=x.signedUrl; }); rememberLinks(data||[]); }
+    if(need.length){ const {data}=await photoStore("ws-photos").createSignedUrls([...new Set(need)],PH_TTL); (data||[]).forEach(x=>{ if(x.signedUrl) wsSignedUrls[x.path]=x.signedUrl; }); rememberLinks(data||[]); }
     try{ await wsThumbsFor(imgs.map(i=>i.dataset.wsp)); }catch(e){}
     imgs.forEach(i=>{ if(wsSignedUrls[i.dataset.wsp]) i.src=wsThumbUrls[i.dataset.wsp]||wsSignedUrls[i.dataset.wsp]; });
   }
@@ -6763,7 +6772,7 @@
     const nt=$("#wsNotes"); if(nt) nt.oninput=()=>{ D().notes=nt.value; wsSave(); };
     $("#view").querySelectorAll(".ws input, .ws textarea").forEach(e=>e.addEventListener("blur",()=>{ if(wsData&&wsData._pending){ const p=wsData._pending; setTimeout(()=>wsRemote(p),50); } }));
     $("#view").querySelectorAll("[data-wsadd]").forEach(inp=>inp.onchange=async()=>{ const kind=inp.dataset.wsadd; for(const f of inp.files){ await wsAddPhoto(j,f,kind); } });
-    $("#view").querySelectorAll("[data-wsdel]").forEach(b=>b.onclick=()=>{ D().photos=D().photos.filter(p=>p.path!==b.dataset.wsdel); wsSave(); renderWorksheetKeep(); sb.storage.from("ws-photos").remove([b.dataset.wsdel,thumbPath(b.dataset.wsdel)]); });
+    $("#view").querySelectorAll("[data-wsdel]").forEach(b=>b.onclick=()=>{ D().photos=D().photos.filter(p=>p.path!==b.dataset.wsdel); wsSave(); renderWorksheetKeep(); photoStore("ws-photos").remove([b.dataset.wsdel,thumbPath(b.dataset.wsdel)]); });
     preBind(); wsLoadThumbs();
   }
   // ---- pre-repair inspection & test drive: the car's condition when we received it, before any work
@@ -6869,28 +6878,71 @@
   async function wsThumbsFor(paths){
     const need=[...new Set(paths)].filter(p=>!(p in wsThumbUrls)); if(!need.length) return;
     const tp=need.map(thumbPath).filter(t=>!wsSignedUrls[t]);
-    if(tp.length){ const {data}=await sb.storage.from("ws-photos").createSignedUrls(tp,PH_TTL); const ok=(data||[]).filter(x=>x.signedUrl&&!x.error); ok.forEach(x=>{ wsSignedUrls[x.path]=x.signedUrl; }); rememberLinks(ok); }
+    if(tp.length){ const {data}=await photoStore("ws-photos").createSignedUrls(tp,PH_TTL); const ok=(data||[]).filter(x=>x.signedUrl&&!x.error); ok.forEach(x=>{ wsSignedUrls[x.path]=x.signedUrl; }); rememberLinks(ok); }
     need.forEach(p=>{ wsThumbUrls[p]=wsSignedUrls[thumbPath(p)]||null; if(!wsThumbUrls[p]) thumbLater(p); });
+  }
+  // ---- photos live in Cloudflare R2 (citea-photos service); anything not moved yet is still read from Supabase.
+  const PHOTO_API="https://citea-photos.durbasir.workers.dev";
+  let r2State=null;   // null = not checked, true = service up, false = down (use Supabase)
+  async function r2Up(){ if(r2State!==null) return r2State; try{ const r=await fetch(PHOTO_API+"/",{cache:"no-store"}); const j=await r.json(); r2State=!!(j&&j.service==="citea-photos"); }catch(e){ r2State=false; } return r2State; }
+  async function r2Auth(){ const {data}=await sb.auth.getSession(); return data&&data.session?{Authorization:"Bearer "+data.session.access_token}:{}; }
+  async function r2Call(path,body){ const r=await fetch(PHOTO_API+path,{method:"POST",headers:{...(await r2Auth()),"Content-Type":"application/json"},body:JSON.stringify(body)}); if(!r.ok) throw new Error("Photo service "+r.status); return r.json(); }
+  function photoStore(bucket){
+    const sup=sb.storage.from(bucket), key=p=>bucket+"/"+p;
+    return {
+      async upload(path,blob,opts){
+        if(await r2Up()){ try{ const r=await fetch(PHOTO_API+"/u/"+key(path).split("/").map(encodeURIComponent).join("/"),{method:"PUT",headers:{...(await r2Auth()),"Content-Type":(opts&&opts.contentType)||blob.type||"image/jpeg"},body:blob});
+          if(r.ok) return {data:{path},error:null}; }catch(e){} }
+        return sup.upload(path,blob,opts);
+      },
+      async createSignedUrls(paths,ttl){
+        paths=[...paths]; const out={}; let rest=paths;
+        if(paths.length&&await r2Up()){ try{ for(let i=0;i<paths.length;i+=400){ const res=await r2Call("/sign",{paths:paths.slice(i,i+400).map(key),ttl}); res.forEach(x=>{ if(x.signedUrl) out[x.path.slice(bucket.length+1)]=x.signedUrl; }); }
+          rest=paths.filter(p=>!out[p]); }catch(e){ rest=paths; } }
+        if(rest.length){ const {data}=await sup.createSignedUrls(rest,ttl); (data||[]).forEach(x=>{ if(x.signedUrl&&!x.error) out[x.path]=x.signedUrl; }); }
+        return {data:paths.map(p=>({path:p,signedUrl:out[p]||null,error:out[p]?null:"Object not found"})),error:null};
+      },
+      async download(path){
+        const {data}=await this.createSignedUrls([path],300); const u=data[0]&&data[0].signedUrl; if(!u) return {data:null,error:{message:"not found"}};
+        try{ const r=await fetch(u); if(!r.ok) return {data:null,error:{message:"HTTP "+r.status}}; return {data:await r.blob(),error:null}; }catch(e){ return {data:null,error:e}; }
+      },
+      async remove(paths){ if(await r2Up()){ try{ await r2Call("/delete",{paths:paths.map(key)}); }catch(e){} } return sup.remove(paths); }
+    };
+  }
+  // owners: copy every photo still in Supabase over to Cloudflare (originals stay until you remove them)
+  async function movePhotosToR2(onProgress){
+    if(!(await r2Up())) throw new Error("The Cloudflare photo service isn't reachable yet.");
+    const ws=[]; Object.values(db.worksheets||{}).forEach(w=>(((w||{}).data||{}).photos||[]).forEach(p=>{ if(p&&p.path){ ws.push(p.path); ws.push(thumbPath(p.path)); } }));
+    let body=[]; try{ const {data}=await sb.from("body_photos").select("path"); body=(data||[]).map(r=>r.path); }catch(e){}
+    const jobs=[...new Set(ws)].map(p=>["ws-photos",p]).concat([...new Set(body)].map(p=>["body-photos",p]));
+    let have=new Set(); for(let i=0;i<jobs.length;i+=800){ const r=await r2Call("/exists",{paths:jobs.slice(i,i+800).map(([b,p])=>b+"/"+p)}); (r.have||[]).forEach(x=>have.add(x)); }
+    const todo=jobs.filter(([b,p])=>!have.has(b+"/"+p)); let done=0, moved=0, missing=0;
+    onProgress&&onProgress(0,todo.length,jobs.length-todo.length);
+    const work=async([b,p])=>{ try{ const {data,error}=await sb.storage.from(b).download(p); if(error||!data){ missing++; return; }
+        const r=await fetch(PHOTO_API+"/u/"+(b+"/"+p).split("/").map(encodeURIComponent).join("/"),{method:"PUT",headers:{...(await r2Auth()),"Content-Type":data.type||"image/jpeg"},body:data}); if(r.ok) moved++; }
+      catch(e){} finally{ done++; onProgress&&onProgress(done,todo.length,jobs.length-todo.length); } };
+    for(let i=0;i<todo.length;i+=6) await Promise.all(todo.slice(i,i+6).map(work));
+    return {moved,missing,already:jobs.length-todo.length,total:jobs.length};
   }
   async function wsUploadPhoto(path,file){
     const blob=await dataUrlToBlob(await shrinkImage(file,1280));
-    const {error}=await sb.storage.from("ws-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000"}); if(error) throw error;
-    try{ const t=await dataUrlToBlob(await shrinkImage(file,360,0.6)); await sb.storage.from("ws-photos").upload(thumbPath(path),t,{contentType:"image/jpeg",cacheControl:"31536000"}); }catch(e){}
+    const {error}=await photoStore("ws-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000"}); if(error) throw error;
+    try{ const t=await dataUrlToBlob(await shrinkImage(file,360,0.6)); await photoStore("ws-photos").upload(thumbPath(path),t,{contentType:"image/jpeg",cacheControl:"31536000"}); }catch(e){}
   }
   const thumbQ=new Set(); let thumbBusy=false;
   function thumbLater(p){ if(!me||me.role!=="manager") return; thumbQ.add(p); if(!thumbBusy) setTimeout(thumbRun,4000); }
   async function thumbRun(){
     if(thumbBusy||!thumbQ.size) return; thumbBusy=true;
     try{ let n=0; for(const p of [...thumbQ]){ if(n++>=8) break; thumbQ.delete(p);
-        const {data:bl,error}=await sb.storage.from("ws-photos").download(p); if(error||!bl) continue;
+        const {data:bl,error}=await photoStore("ws-photos").download(p); if(error||!bl) continue;
         const t=await dataUrlToBlob(await shrinkImage(new File([bl],"t.jpg",{type:"image/jpeg"}),360,0.6));
-        const up=await sb.storage.from("ws-photos").upload(thumbPath(p),t,{contentType:"image/jpeg",cacheControl:"31536000"});
+        const up=await photoStore("ws-photos").upload(thumbPath(p),t,{contentType:"image/jpeg",cacheControl:"31536000"});
         if(!up.error||/exists/i.test(up.error.message||"")) delete wsThumbUrls[p]; } }
     catch(e){} finally{ thumbBusy=false; if(thumbQ.size) setTimeout(thumbRun,60000); }
   }
   async function wsLoadThumbs(){
     const els=[...document.querySelectorAll("[data-wsthumb]")], need=els.map(e=>e.dataset.wsthumb).filter(p=>!wsSignedUrls[p]);
-    if(need.length){ const {data}=await sb.storage.from("ws-photos").createSignedUrls(need,PH_TTL); (data||[]).forEach(x=>{ if(x.signedUrl) wsSignedUrls[x.path]=x.signedUrl; }); rememberLinks(data||[]); }
+    if(need.length){ const {data}=await photoStore("ws-photos").createSignedUrls(need,PH_TTL); (data||[]).forEach(x=>{ if(x.signedUrl) wsSignedUrls[x.path]=x.signedUrl; }); rememberLinks(data||[]); }
     try{ await wsThumbsFor(els.map(e=>e.dataset.wsthumb)); }catch(e){}
     els.forEach(e=>{ const u=wsSignedUrls[e.dataset.wsthumb]; if(u){ e.src=wsThumbUrls[e.dataset.wsthumb]||u; e.parentElement.href=u; } });
   }
