@@ -4361,10 +4361,21 @@
       <div class="hint">On a computer, Google Voice opens the conversation with this customer; on a phone it opens the Google Voice app. Paste (Ctrl/Cmd+V or long-press) and tap send. "Text from this phone" opens your phone's Messages app with everything filled in; it sends from that phone's number.</div>`, root=>{
       const m=()=>root.querySelector("#txMsg").value, hint=h=>root.querySelector("#txHint").textContent=h;
       const copy=async()=>{ try{ await navigator.clipboard.writeText(m()); return true; }catch(e){ const t=root.querySelector("#txMsg"); t.select(); try{ document.execCommand("copy"); return true; }catch(_){ return false; } } };
-      root.querySelector("#txCopy").onclick=async()=>hint(await copy()?"Copied.":"Select the text and copy it.");
+      root.querySelector("#txCopy").onclick=async()=>{ const ok=await copy(); hint(ok?"Message copied \u2013 paste it and send.":"Select the text and copy it."); if(ok&&/Copy message/.test(root.querySelector("#txCopy").textContent)) root.querySelector("#txCopy").textContent="\u2713 Message copied"; };
       const pc=root.querySelector("#txPhCopy"); if(pc) pc.onclick=async()=>{ let ok=false; try{ await navigator.clipboard.writeText(fmtPhone(c.phone)); ok=true; }catch(e){ const t=document.createElement("textarea"); t.value=fmtPhone(c.phone); t.style.cssText="position:fixed;opacity:0"; root.appendChild(t); t.select(); try{ ok=document.execCommand("copy"); }catch(_){} t.remove(); }
         pc.textContent=ok?"\u2713 Copied":"Couldn't copy"; setTimeout(()=>{ pc.textContent="Copy number"; },1800); };
-      root.querySelector("#txGv").onclick=async()=>{ const ok=await copy();
+      const copyText=async t=>{ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const x=document.createElement("textarea"); x.value=t; x.style.cssText="position:fixed;opacity:0"; root.appendChild(x); x.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(_){} x.remove(); return ok; } };
+      root.querySelector("#txGv").onclick=async()=>{ let ok=await copy();
+        // desktop: copy the message, then the number, so the number is ready to paste in the To box first;
+        // when you come back to this tab the message is copied again, ready to paste in the message box
+        const desk=!/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&!(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+        if(desk&&d){ await new Promise(r=>setTimeout(r,150)); const okN=await copyText(fmtPhone(c.phone));
+          const cm=root.querySelector("#txCopy"); cm.className="btn"; cm.textContent="2 \u00b7 Copy message";
+          const back=async()=>{ if(!root.isConnected) return window.removeEventListener("focus",back); if(await copyText(m())){ hint("Message copied \u2013 paste it in Google Voice and send."); cm.textContent="\u2713 Message copied"; } window.removeEventListener("focus",back); };
+          window.addEventListener("focus",back);
+          window.open(`https://voice.google.com/u/0/messages?itemId=t.%2B1${d}`,"_blank","noopener");
+          hint(okN?`1. Number copied \u2013 in Google Voice paste it in the To box (Ctrl/Cmd+V). 2. Come back here (the message gets copied for you) or tap "Copy message", then paste it and send.`:"Copy the number and message above into Google Voice.");
+          onSent&&onSent(); return; }
         const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1), android=/Android/.test(ua);
         if(android){ location.href=`intent:smsto:+1${d}?body=${encodeURIComponent(m())}#Intent;action=android.intent.action.SENDTO;package=com.google.android.apps.googlevoice;S.browser_fallback_url=${encodeURIComponent("https://play.google.com/store/apps/details?id=com.google.android.apps.googlevoice")};end`; }
         else if(ios){ location.href="googlevoice://"; setTimeout(()=>{ if(document.visibilityState==="visible") hint("If Google Voice didn't open, open the Google Voice app yourself, pick "+fmtPhone(c.phone)+", and paste."); },1600); }
