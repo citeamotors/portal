@@ -4208,7 +4208,8 @@
           ${saveRow("pinMsg","pinSave","Change password")}</div>
         ${me.finance?`<div class="card"><h2>Photo storage</h2><p class="set-desc">Photos are kept on Cloudflare so they load fast and don't count against the database plan. Photos from before the switch can be copied over here; they keep working either way.</p>
           <div class="row"><span class="muted" id="phStat">Checking\u2026</span><span class="spacer"></span><button class="btn sm" id="phMove" type="button">Copy old photos to Cloudflare</button></div>
-          <div class="ph-bar hidden" id="phBar"><i></i></div></div>`:""}
+          <div class="ph-bar hidden" id="phBar"><i></i></div>
+          <div class="row" style="margin-top:10px"><span class="muted" style="font-size:12.5px">After copying: remove the Supabase copies (only photos confirmed on Cloudflare are removed).</span><span class="spacer"></span><button class="btn ghost sm" id="phClear" type="button">Remove Supabase copies</button></div></div>`:""}
         <div class="card"><h2>Get the app</h2><p class="set-desc">The portal as an app with its own icon and window. It updates by itself.</p>
           <div class="app-get">
             <div class="app-row" id="agMac"><div><b>Mac</b><div class="muted">Open the download, drag Citea Motors into Applications. The first time, open it from System Settings \u203a Privacy &amp; Security \u203a Open Anyway.</div></div><a class="btn sm" href="download/CiteaMotors.dmg" download>Download for Mac</a></div>
@@ -4263,6 +4264,10 @@
         try{ const r=await movePhotosToR2((d,t,a)=>{ st.textContent=t?`Copying ${d} of ${t}\u2026 (${a} already there)`:`All ${a} photos are already on Cloudflare.`; bar.firstElementChild.style.width=(t?Math.round(d/t*100):100)+"%"; });
           st.textContent=`Done: ${r.moved} copied, ${r.already} already there${r.missing?`, ${r.missing} not found`:""}.`; toast("Photos copied to Cloudflare"); }
         catch(e){ st.textContent=e.message; } finally{ b.disabled=false; } }; }
+    if($("#phClear")) $("#phClear").onclick=async()=>{ const b=$("#phClear"), st=$("#phStat");
+      if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Tap again to delete from Supabase"; return; }
+      b.disabled=true; try{ const r=await clearSupabasePhotos((d,t)=>{ st.textContent=`Removing Supabase copies\u2026 ${d} of ${t}`; }); st.textContent=`Removed ${r.removed} Supabase copies${r.kept?`; kept ${r.kept} that aren't on Cloudflare`:""}.`; toast("Supabase photo copies removed"); }
+      catch(e){ st.textContent=e.message; } finally{ b.disabled=false; b.dataset.sure=""; b.textContent="Remove Supabase copies"; } };
     if(/iPhone|iPad|Android/i.test(navigator.userAgent)){ ["#agMac","#agWin"].forEach(k=>$(k)&&$(k).classList.add("hidden")); }
     if(window.__installEvt&&$("#agInst")){ $("#agInst").classList.remove("hidden"); $("#agInstBtn").onclick=async()=>{ const e=window.__installEvt; window.__installEvt=null; e.prompt(); try{ await e.userChoice; }catch(x){} $("#agInst").classList.add("hidden"); }; }
     $("#view").querySelectorAll("[data-theme-set]").forEach(b=>b.onclick=()=>{ applyTheme(b.dataset.themeSet); viewSettings(); });
@@ -6956,7 +6961,9 @@
     if(!(await r2Up())) throw new Error("The Cloudflare photo service isn't reachable yet.");
     const ws=[]; Object.values(db.worksheets||{}).forEach(w=>(((w||{}).data||{}).photos||[]).forEach(p=>{ if(p&&p.path){ ws.push(p.path); ws.push(thumbPath(p.path)); } }));
     let body=[]; try{ const {data}=await sb.from("body_photos").select("path"); body=(data||[]).map(r=>r.path); }catch(e){}
-    const jobs=[...new Set(ws)].map(p=>["ws-photos",p]).concat([...new Set(body)].map(p=>["body-photos",p]));
+    let stored=[]; try{ const {data}=await sb.rpc("photo_object_names"); stored=Array.isArray(data)?data:[]; }catch(e){}
+    const seen=new Set(), jobs=[];
+    [...ws.map(p=>["ws-photos",p]),...body.map(p=>["body-photos",p]),...stored.map(r=>[r.bucket,r.name])].forEach(([b,p])=>{ const k=b+"/"+p; if(!seen.has(k)){ seen.add(k); jobs.push([b,p]); } });
     let have=new Set(); for(let i=0;i<jobs.length;i+=800){ const r=await r2Call("/exists",{paths:jobs.slice(i,i+800).map(([b,p])=>b+"/"+p)}); (r.have||[]).forEach(x=>have.add(x)); }
     const todo=jobs.filter(([b,p])=>!have.has(b+"/"+p)); let done=0, moved=0, missing=0;
     onProgress&&onProgress(0,todo.length,jobs.length-todo.length);
@@ -6965,6 +6972,17 @@
       catch(e){} finally{ done++; onProgress&&onProgress(done,todo.length,jobs.length-todo.length); } };
     for(let i=0;i<todo.length;i+=6) await Promise.all(todo.slice(i,i+6).map(work));
     return {moved,missing,already:jobs.length-todo.length,total:jobs.length};
+  }
+  // owners: delete the Supabase copy of every photo that is confirmed to be on Cloudflare
+  async function clearSupabasePhotos(onProgress){
+    if(!(await r2Up())) throw new Error("The Cloudflare photo service isn't reachable.");
+    const {data,error}=await sb.rpc("photo_object_names"); if(error) throw error;
+    const rows=Array.isArray(data)?data:[], ok=[];
+    for(let i=0;i<rows.length;i+=800){ const r=await r2Call("/exists",{paths:rows.slice(i,i+800).map(x=>x.bucket+"/"+x.name)}); const h=new Set(r.have||[]); rows.slice(i,i+800).forEach(x=>{ if(h.has(x.bucket+"/"+x.name)) ok.push(x); }); }
+    let removed=0;
+    for(const b of ["ws-photos","body-photos"]){ const names=ok.filter(x=>x.bucket===b).map(x=>x.name);
+      for(let i=0;i<names.length;i+=100){ const {error:e}=await sb.storage.from(b).remove(names.slice(i,i+100)); if(!e) removed+=Math.min(100,names.length-i); onProgress&&onProgress(removed,ok.length); } }
+    return {removed,kept:rows.length-ok.length,total:rows.length};
   }
   async function wsUploadPhoto(path,file){
     const blob=await dataUrlToBlob(await shrinkImage(file,1280));
