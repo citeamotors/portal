@@ -1171,6 +1171,15 @@
   .xcat-row{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--hairline);padding:10px 2px;font:inherit;color:var(--ink);cursor:pointer}.xcat-row:hover{background:var(--sub)}
   .xcat-d{color:var(--steel);font-size:12.5px}.xcat-v{min-width:0}.xcat-v small{display:block;color:var(--steel);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xcat-a{font-weight:700}
   @media (max-width:560px){.xcat-row{grid-template-columns:minmax(0,1fr) auto}.xcat-d{grid-column:1/-1}}
+  .bs-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}.bs-cols>.card{margin:0}
+  .bs-group{border-top:1px solid var(--hairline);padding:10px 0}.bs-group:first-of-type{border-top:0;padding-top:0}
+  .bs-gh{display:flex;justify-content:space-between;gap:12px;margin-bottom:4px}.bs-gh b:first-child,.bs-gh>b{min-width:0}
+  .bs-line{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:4px 0 4px 12px;width:100%;background:none;border:0;color:var(--ink);font:inherit;text-align:left}
+  .bs-line>span:first-child{min-width:0;overflow-wrap:anywhere}.bs-line small{display:block;color:var(--steel);font-size:12px}.bs-line>span:last-child{flex:none}
+  .bs-edit{cursor:pointer}.bs-edit:hover{background:var(--sub)}.bs-note{font-size:12.5px;padding:2px 0 2px 12px}.bs-add{margin:6px 0 0 12px}
+  .bs-total{display:flex;justify-content:space-between;border-top:2px solid var(--ink);padding-top:10px;margin-top:6px}
+  .bs-strip{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;margin-top:14px}.bs-strip div{display:flex;flex-direction:column}.bs-strip span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}.bs-strip .btn{margin-left:auto}
+  @media (max-width:760px){.bs-cols{grid-template-columns:1fr}.bs-strip .btn{margin-left:0}}
 </style>
 </head>
 <body>
@@ -3458,11 +3467,11 @@
     });
   }
   // ---------- report center (modeled on Tekmetric / Shopmonkey / Mitchell 1 Manager SE reports) ----------
-  const REP_CATS=[["pl","Profit & loss"],["expenses","Expenses"],["ourcars","Our cars"],["overview","Overview"],["sales","Sales"],["payments","Payments"],["profit","Profit"],["techs","Technicians"],["customers","Customers"],["estimates","Estimates"],["warranty","Warranty"],["parts","Parts & inventory"],["wip","Work in progress"]];
+  const REP_CATS=[["pl","Profit & loss"],["bs","Balance sheet"],["expenses","Expenses"],["ourcars","Our cars"],["overview","Overview"],["sales","Sales"],["payments","Payments"],["profit","Profit"],["techs","Technicians"],["customers","Customers"],["estimates","Estimates"],["warranty","Warranty"],["parts","Parts & inventory"],["wip","Work in progress"]];
   // ---------------- Accounting (owners): shop expenses outside of repairs, and profit & loss ----------------
   const EXP_CATS=["Rent","Utilities","Insurance","Software & subscriptions","Tools & equipment","Shop supplies","Marketing & advertising","Vehicles & fuel","Building repairs & maintenance","Licenses, permits & fees","Bank & card fees","Professional services","Office","Meals","Taxes","Other"];
-  let expenses=null;
-  async function loadExpenses(){ loadExpenses.busy=true; try{ const {data,error}=await sb.from("expenses").select("*").order("date",{ascending:false}); if(error) throw error; expenses=data||[]; await loadBank(); } finally{ loadExpenses.busy=false; } return expenses; }
+  let expenses=null, balItems=[];
+  async function loadExpenses(){ loadExpenses.busy=true; try{ const {data,error}=await sb.from("expenses").select("*").order("date",{ascending:false}); if(error) throw error; expenses=data||[]; const bi=await sb.from("balance_items").select("*").order("created_at"); balItems=bi.data||[]; await loadBank(); } finally{ loadExpenses.busy=false; } return expenses; }
   // ---- bank and card transactions through Plaid (read-only). The server function keeps the bank tokens.
   let bank={status:null,accounts:[],review:[],rules:[],busy:false,syncedAt:0};
   async function plaidCall(action,body){ const {data,error}=await sb.functions.invoke("plaid",{body:{action,...(body||{})}}); if(error) throw new Error(error.message||"Couldn't reach the bank connection"); if(data&&data.error) throw new Error(data.error); return data; }
@@ -3615,12 +3624,67 @@
     const income=r2(sales+carSales), costs=r2(pCost+carCost+team+fees), gross=r2(income-costs), net=r2(gross-exp);
     return {done,cars,sales,tax,pCost,pMiss,carSales,carCost,team,fees,byCat,expN,exp,income,costs,gross,net,margin:income?Math.round(net/income*100):null};
   }
+  // ---- balance sheet: what the shop owns and owes right now
+  const BS_ASSET_CATS=["Equipment & tools","Vehicles (shop use)","Building improvements","Loans to others","Other"], BS_LIAB_CATS=["Loan","Line of credit","Sales tax owed","Payroll / contractor pay owed","Owed to vendors","Other"];
+  function bsData(){
+    const acc=bank.accounts||[], dep=acc.filter(a=>a.type==="depository"), cc=acc.filter(a=>a.type==="credit"||a.type==="loan");
+    const cash=r2(dep.reduce((x,a)=>x+Number(a.balance||0),0)), cards=r2(cc.reduce((x,a)=>x+Number(a.balance||0),0));
+    const own=j=>isOwnCar(j);
+    const ar=db.jobs.filter(j=>!j.isSample&&doneWO(j)&&!own(j)).map(j=>({j,bal:r2(woTotals(j).total-paidOf(j))})).filter(x=>x.bal>0.01).sort((a,b)=>b.bal-a.bal);
+    const arT=r2(ar.reduce((x,r)=>x+r.bal,0));
+    const inv=db.inventory||[], invRows=inv.filter(p=>Number(p.qty)>0), invT=r2(invRows.reduce((x,p)=>x+Number(p.qty)*Number(p.cost||0),0)), invMiss=invRows.filter(p=>p.cost==null||p.cost==="").length;
+    const cars=db.vehicles.filter(v=>isOwnCustName(((db.customers||[]).find(c=>c.id===v.customerId)||{}).name)).map(ourCarStats).filter(c=>c.sold==null&&(c.buy>0||c.invested>0));
+    const carsT=r2(cars.reduce((x,c)=>x+c.invested,0));
+    const deps=db.jobs.filter(j=>!j.isSample&&!doneWO(j)&&!own(j)&&!["declined","cancelled"].includes(j.status)).map(j=>({j,paid:paidOf(j)})).filter(x=>x.paid>0.01);
+    const depT=r2(deps.reduce((x,d)=>x+d.paid,0));
+    const mA=balItems.filter(b=>b.kind==="asset"), mL=balItems.filter(b=>b.kind==="liability");
+    const mAT=r2(mA.reduce((x,b)=>x+Number(b.amount||0),0)), mLT=r2(mL.reduce((x,b)=>x+Number(b.amount||0),0));
+    const assets=r2(cash+arT+invT+carsT+mAT), liab=r2(cards+depT+mLT);
+    return {dep,cc,cash,cards,ar,arT,invRows,invT,invMiss,cars,carsT,deps,depT,mA,mL,mAT,mLT,assets,liab,equity:r2(assets-liab)};
+  }
+  function bsReport(card,tbl,trow){
+    if(expenses===null) return card("Balance sheet",'<div class="muted">Loading\u2026</div>');
+    const B=bsData(), sm=v=>v<0?"\u2212"+money(-v):money(v), acct=a=>`${esc(a.name||a.subtype)} \u00b7\u00b7${esc(a.mask)}`;
+    const line=(l,v,sub)=>`<div class="bs-line"><span>${l}${sub?`<small>${sub}</small>`:""}</span><span class="mono">${sm(v)}</span></div>`;
+    const group=(title,v,inner)=>`<div class="bs-group"><div class="bs-gh"><b>${title}</b><span class="mono">${sm(v)}</span></div>${inner}</div>`;
+    const item=b=>`<button class="bs-line bs-edit" type="button" data-bsi="${esc(b.id)}"><span>${esc(b.name)}<small>${esc(b.category)}${b.note?" \u00b7 "+esc(b.note):""}</small></span><span class="mono">${sm(Number(b.amount||0))}</span></button>`;
+    const noBank=!(bank.accounts||[]).length?'<div class="muted bs-note">Connect your bank and cards in Expenses to fill these in.</div>':"";
+    const assets=group("Cash in the bank",B.cash,B.dep.map(a=>line(acct(a),Number(a.balance||0))).join("")+noBank)
+      +group("Customers owe us",B.arT,B.ar.slice(0,8).map(r=>line(`#${r.j.number||""} ${esc((custOf(r.j)||{}).name||vehOf(r.j))}`,r.bal,esc(vehOf(r.j)))).join("")+(B.ar.length>8?`<div class="muted bs-note">+ ${B.ar.length-8} more</div>`:"")+(B.ar.length?"":'<div class="muted bs-note">Every finished job is paid.</div>'))
+      +group("Parts on the shelf (our cost)",B.invT,`<div class="muted bs-note">${B.invRows.length} part${B.invRows.length===1?"":"s"} in stock${B.invMiss?` \u00b7 ${B.invMiss} without a cost, counted as $0`:""}</div>`)
+      +group("Cars we own to sell (what we've put in)",B.carsT,B.cars.map(c=>line(esc([c.v.year,c.v.make,c.v.model].filter(Boolean).join(" ")),c.invested,`bought ${money(c.buy)} + parts, labor &amp; other ${money(r2(c.invested-c.buy))}`)).join("")||'<div class="muted bs-note">No unsold cars.</div>')
+      +group("Equipment &amp; other things we own",B.mAT,B.mA.map(item).join("")+'<button class="btn ghost sm bs-add" type="button" data-bsadd="asset">+ Add something we own</button>');
+    const liabs=group("Credit cards",B.cards,B.cc.map(a=>line(acct(a),Number(a.balance||0))).join("")+noBank)
+      +group("Deposits for unfinished work",B.depT,B.deps.map(d=>line(`#${d.j.number||""} ${esc((custOf(d.j)||{}).name||"")}`,d.paid,esc(vehOf(d.j)))).join("")||'<div class="muted bs-note">No deposits on open work orders.</div>')
+      +group("Loans, taxes &amp; other bills we owe",B.mLT,B.mL.map(item).join("")+'<button class="btn ghost sm bs-add" type="button" data-bsadd="liability">+ Add something we owe</button>');
+    return `<div class="stats rep-kpis bs-kpis"><div class="stat"><b>${sm(B.assets)}</b><span>What we own</span></div><div class="stat"><b>${sm(B.liab)}</b><span>What we owe</span></div><div class="stat"><b style="color:${B.equity<0?"#C8201F":"#1E7F4F"}">${sm(B.equity)}</b><span>Net worth (own \u2212 owe)</span></div></div>
+      <div class="bs-cols">${card("What we own \u00b7 assets",assets+`<div class="bs-total"><b>Total assets</b><b class="mono">${sm(B.assets)}</b></div>`)}${card("What we owe \u00b7 liabilities",liabs+`<div class="bs-total"><b>Total liabilities</b><b class="mono">${sm(B.liab)}</b></div>`)}</div>
+      <div class="muted" style="font-size:12.5px;margin-top:8px">As of right now. Bank and card balances come from the last bank sync; parts at what they cost us; cars at what we've put into them. Add equipment, loans and taxes owed with the buttons above.</div>`;
+  }
+  function editBalItem(b,kind){
+    const isNew=!b; b=b||{kind,category:"Other",name:"",amount:"",note:""};
+    const cats=b.kind==="asset"?BS_ASSET_CATS:BS_LIAB_CATS;
+    modal(`<h2>${isNew?(b.kind==="asset"?"Add something we own":"Add something we owe"):"Edit"}</h2>
+      <label>What is it</label><input id="biName" value="${esc(b.name)}" placeholder="${b.kind==="asset"?"Two-post lift, scan tool, shop truck\u2026":"SBA loan, Q4 sales tax, equipment financing\u2026"}">
+      <div class="two"><div><label>Type</label><select id="biCat">${cats.map(c=>`<option ${c===b.category?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+        <div><label>${b.kind==="asset"?"Worth today":"Still owed"}</label><input id="biAmt" class="mono" inputmode="decimal" value="${b.amount===""?"":Number(b.amount)}" placeholder="0.00"></div></div>
+      <label>Note</label><input id="biNote" value="${esc(b.note||"")}">
+      <div class="row end" style="margin-top:12px">${isNew?"":'<button class="btn ghost" id="biDel" type="button">Remove</button><span class="spacer"></span>'}<button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="biOk" type="button">Save</button></div>`, root=>{
+      root.querySelector("#biOk").onclick=async()=>{ const row={kind:b.kind,name:root.querySelector("#biName").value.trim(),category:root.querySelector("#biCat").value,amount:Number(root.querySelector("#biAmt").value)||0,note:root.querySelector("#biNote").value.trim()||null,as_of:todayStr()};
+        if(!row.name){ toast("Add a name"); return; }
+        const r=isNew?await sb.from("balance_items").insert(row).select().single():await sb.from("balance_items").update(row).eq("id",b.id).select().single();
+        if(r.error){ toast("Not saved: "+r.error.message); return; } balItems=isNew?balItems.concat(r.data):balItems.map(x=>x.id===b.id?r.data:x); closeModal(); viewReports(); };
+      const d=root.querySelector("#biDel"); if(d) d.onclick=async()=>{ if(d.dataset.sure!=="1"){ d.dataset.sure="1"; d.textContent="Tap again to remove"; return; }
+        const r=await sb.from("balance_items").delete().eq("id",b.id); if(r.error){ toast(r.error.message); return; } balItems=balItems.filter(x=>x.id!==b.id); closeModal(); viewReports(); };
+    });
+  }
   function plReport(R,card,tbl,trow,kvT,tx){
     if(expenses===null) return card("Profit & loss",'<div class="muted">Loading expenses\u2026</div>');
     const P=plData(R.a,R.b), neg=v=>v<0, sm=v=>v<0?"\u2212"+money(-v):money(v), col=v=>`<b style="color:${v<0?"#C8201F":"#1E7F4F"}">${sm(v)}</b>`;
     const verdict=`<div class="card pl-verdict ${neg(P.net)?"loss":"win"}"><span>${R.label} \u00b7 net ${neg(P.net)?"loss":"profit"}</span><b>${sm(P.net)}</b>
       <small>${P.income?`${P.margin}% of income \u00b7 `:""}${money(P.income)} in \u2212 ${money(P.costs)} cost of the work \u2212 ${money(P.exp)} shop expenses</small></div>`;
     const cats=Object.entries(P.byCat).sort((a,b)=>b[1]-a[1]);
+    const BSd=bsData(), bsStrip=`<div class="card bs-strip"><div><span>What we own</span><b class="mono">${money(BSd.assets)}</b></div><div><span>What we owe</span><b class="mono">${money(BSd.liab)}</b></div><div><span>Net worth</span><b class="mono">${BSd.equity<0?"\u2212"+money(-BSd.equity):money(BSd.equity)}</b></div><div><span>Inventory (parts + cars)</span><b class="mono">${money(r2(BSd.invT+BSd.carsT))}</b></div><button class="btn ghost sm" type="button" data-rcat="bs">Balance sheet \u203a</button></div>`;
     const rows=[
       ["<b>Income</b>",""],
       ["Repair sales (before tax)",money(P.sales),P.done],
@@ -3640,7 +3704,7 @@
     // the last 12 months, to see the trend
     const now=new Date(), months=[]; for(let i=11;i>=0;i--){ const a=new Date(now.getFullYear(),now.getMonth()-i,1).getTime(), b=new Date(now.getFullYear(),now.getMonth()-i+1,1).getTime(); months.push({a,b,P:plData(a,Math.min(b,Date.now()+86400000))}); }
     const trend=months.filter(m=>m.P.income||m.P.exp||m.P.costs);
-    return verdict+card("Profit & loss \u00b7 "+R.label, kvT(rows),
+    return verdict+bsStrip+card("Profit & loss \u00b7 "+R.label, kvT(rows),
         `Sales tax collected (${money(P.tax)}) isn't income, so it's left out. Repairs count on the day the car was finished; monthly bills count on their day each month.${P.pMiss?` ${P.pMiss} part line${P.pMiss>1?"s have":" has"} no cost entered, so profit may read high.`:""} Square and other card fees only count here if they're on the payment or entered as an expense.`)
       +card("Month by month", tbl([["Month"],["Income","num"],["Cost of the work","num"],["Gross profit","num"],["Shop expenses","num"],["Net profit","num"],["Margin","num"]],
         trend.map(m=>trow([new Date(m.a).toLocaleDateString([],{month:"short",year:"numeric"}),[money(m.P.income)],[money(m.P.costs)],[money(m.P.gross)],[money(m.P.exp)],[col(m.P.net)],[m.P.margin!=null?m.P.margin+"%":"\u2013"]])),
@@ -3904,8 +3968,8 @@
     if(fin) S.ourcars=ourCarsReport(card,tbl,trow);
     const rangeBtns=[["today","Today"],["yesterday","Yesterday"],["week","This week"],["lastweek","Last week"],["month","This month"],["lastmonth","Last month"],["ytd","Year to date"],["custom","Custom"]]
       .map(([k,l])=>`<button class="btn ${R.key===k?"":"ghost"} sm" style="margin:0 6px 6px 0" data-range="${k}" type="button">${l}</button>`).join("");
-    if(fin){ S.pl=plReport(R,card,tbl,trow,kvT,tx); S.expenses=expReport(R,card,tbl,trow); }
-    const catBtns=REP_CATS.filter(([k])=>!["ourcars","pl","expenses"].includes(k)||fin).map(([k,l])=>`<button type="button" class="chip ${cat===k?"on":""}" data-rcat="${k}">${l}</button>`).join("");
+    if(fin){ S.pl=plReport(R,card,tbl,trow,kvT,tx); S.bs=bsReport(card,tbl,trow); S.expenses=expReport(R,card,tbl,trow); }
+    const catBtns=REP_CATS.filter(([k])=>!["ourcars","pl","bs","expenses"].includes(k)||fin).map(([k,l])=>`<button type="button" class="chip ${cat===k?"on":""}" data-rcat="${k}">${l}</button>`).join("");
     const catLabel=(REP_CATS.find(c=>c[0]===cat)||REP_CATS[0])[1];
     $("#view").innerHTML = `
       <div class="print-head"><img src="${LOGO_INK}" alt="Citea Motors"><div><b>${esc(catLabel)} report \u00b7 ${R.label}</b><span>${new Date(R.a).toLocaleDateString()} \u2013 ${new Date(R.b-1).toLocaleDateString()} \u00b7 printed ${new Date().toLocaleString()}</span></div></div>
@@ -3924,6 +3988,8 @@
     $("#view").querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>approvalRecord(b.dataset.rec));
     $("#view").querySelectorAll("[data-deal]").forEach(b=>b.onclick=()=>editCarDeal(b.dataset.deal));
     if(fin&&cat==="expenses") bindBank();
+    $("#view").querySelectorAll("[data-bsi]").forEach(b=>b.onclick=()=>editBalItem(balItems.find(x=>x.id===b.dataset.bsi)));
+    $("#view").querySelectorAll("[data-bsadd]").forEach(b=>b.onclick=()=>editBalItem(null,b.dataset.bsadd));
     $("#view").querySelectorAll("[data-xcat]").forEach(b=>b.onclick=()=>expCatModal(b.dataset.xcat,+b.dataset.xa,+b.dataset.xb,b.dataset.xl));
     $("#view").querySelectorAll("[data-exp]").forEach(b=>b.onclick=()=>editExpense(b.dataset.exp?(expenses||[]).find(e=>e.id===b.dataset.exp):null, ()=>viewReports()));
     const aq=$("#apprQ"); if(aq) aq.oninput=()=>{ const q=aq.value.trim().toLowerCase(); $("#view").querySelectorAll("[data-apc]").forEach(d=>{ d.style.display=!q||d.dataset.apc.includes(q)?"":"none"; if(q) d.open=true; }); };
