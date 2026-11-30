@@ -156,7 +156,7 @@
     .mtabs button:last-child{border-right:0}
     .mtabs button span{font:700 15px var(--mono);color:var(--ink)}
     .mtabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
-    .mtabs button.est.on{border-bottom-color:var(--steel)} .mtabs button.done.on{border-bottom-color:var(--green,#2E7D32)}
+    .mtabs button.est.on{border-bottom-color:var(--steel)} .mtabs button.qc.on{border-bottom-color:var(--ink)} .mtabs button.done.on{border-bottom-color:var(--green,#2E7D32)}
     .kanban.mtab{display:block}
     .kanban.mtab>.kcol:not(.mshow){display:none}
     .kanban.mtab>.kcol>.khead{display:none}
@@ -382,6 +382,7 @@
   .pill.work{background:#1E6FD9;color:#fff;border-color:#1E6FD9;animation:glow 1.6s ease-in-out infinite}
   @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(30,111,217,0);opacity:1}50%{box-shadow:0 0 10px 3px rgba(30,111,217,.8);opacity:.85}}
   .pill.prog{background:var(--ink);color:var(--on-ink)}
+  .pill.qc{background:var(--paper,#fff);color:var(--ink);border-color:var(--ink)}
   .pulse{animation:pulse 1.6s ease-in-out infinite}
   @keyframes pulse{50%{opacity:.55}}
   .dot{width:9px;height:9px;background:#BDBDBA;display:inline-block;flex:none}
@@ -419,8 +420,8 @@
   .stat:first-child{border-left:0}
   .stat b{display:block;font:600 22px/1.2 var(--mono)}
   .stat span{font-size:10.5px;color:var(--steel);text-transform:uppercase;letter-spacing:.12em;font-weight:600}
-  .wip-stats{grid-template-columns:repeat(4,1fr);margin:0 0 18px}
-  @media (max-width:640px){ .wip-stats{grid-template-columns:repeat(2,1fr)} .wip-stats .stat:nth-child(3){border-left:0} .wip-stats .stat:nth-child(n+3){border-top:1px solid var(--hairline)} }
+  .wip-stats{grid-template-columns:repeat(5,1fr);margin:0 0 18px}
+  @media (max-width:640px){ .wip-stats{grid-template-columns:repeat(2,1fr)!important} .wip-stats .stat:nth-child(odd){border-left:0} .wip-stats .stat:nth-child(n+3){border-top:1px solid var(--hairline)} .wip-stats .stat:last-child:nth-child(odd){grid-column:1/-1} }
 
   /* clock */
   .clock-big{text-align:center;padding:28px 18px}
@@ -536,7 +537,8 @@
   .chip .c{font-family:var(--mono);margin-left:6px;opacity:.7}
   .kanban{display:grid;grid-template-columns:repeat(3,minmax(270px,1fr));gap:16px;overflow-x:auto;align-items:stretch;padding-bottom:6px}
   .kanban.four{grid-template-columns:repeat(4,minmax(260px,1fr))}
-  .kanban.five{grid-template-columns:repeat(5,minmax(240px,1fr))}
+  .kanban.five{grid-template-columns:repeat(5,minmax(178px,1fr));gap:12px}
+  .kanban.six{grid-template-columns:repeat(6,minmax(178px,1fr));gap:12px}
   .khead.wait{border-top-color:#C8201F}
   .wait-reasons{display:flex;flex-direction:column;gap:8px}.wait-reasons .btn{display:flex;flex-direction:column;align-items:center;gap:2px}.wait-reasons small{font-size:11.5px;font-weight:400;text-transform:none;letter-spacing:0;opacity:.75}
   .wait-why{display:flex;align-items:center;gap:8px;margin-top:8px}
@@ -559,8 +561,8 @@
     .kanban.mtab.fit .khead{flex:0 0 auto}
     .kanban.mtab.fit .kbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   }
-  .khead{display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--surface);border:1px solid var(--hairline);border-top:4px solid var(--ink);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.14em}
-  .khead.est{border-top-color:#BDBDBA} .khead.done{border-top-color:var(--green)} .khead.closed{border-top-color:var(--hairline)}
+  .khead{display:flex;flex-wrap:wrap;row-gap:4px;align-items:center;gap:8px;padding:12px 14px;background:var(--surface);border:1px solid var(--hairline);border-top:4px solid var(--ink);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.14em}
+  .khead.est{border-top-color:#BDBDBA} .khead.qc{border-top-color:var(--ink)} .khead.done{border-top-color:var(--green)} .khead.closed{border-top-color:var(--hairline)}
   .khead .sum{margin-left:auto;font-family:var(--mono);font-weight:500;letter-spacing:0;color:var(--steel);font-size:12px;text-transform:none}
   .khead .n{font-family:var(--mono);background:var(--sub);padding:1px 7px;letter-spacing:0;font-weight:600}
   .kbody{padding:10px}
@@ -801,6 +803,7 @@
   .pay-in{margin-top:14px;padding-top:12px;border-top:2px solid var(--ink)}
   .pay-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:13px;text-transform:uppercase;letter-spacing:.12em}
   #woPickup:disabled{opacity:.45;cursor:not-allowed}
+  .qc-box{border:1px solid var(--ink);border-left:6px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:8px;width:100%}.qc-box span{color:var(--steel);font-size:13.5px}
   .paycard .x{padding:0 0 0 6px;font-size:18px;vertical-align:-2px}
   .scanrow label.btn,.keyrow label.btn{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;color:var(--ink)}
   .keyrow{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding-top:14px;border-top:1px solid var(--hairline)}
@@ -940,7 +943,7 @@
     .stats .stat:nth-child(n+3){border-top:1px solid var(--hairline)}
     .stat b{font-size:20px}
     /* work in progress: columns stack instead of scrolling sideways */
-    .kanban,.kanban.four,.kanban.five{grid-template-columns:1fr;overflow:visible}
+    .kanban,.kanban.four,.kanban.five,.kanban.six{grid-template-columns:1fr;overflow:visible}
     .kcol{min-height:0}
     /* status steps wrap into a 3 x 2 grid */
     .stepper{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}
@@ -1256,7 +1259,7 @@
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)+Date.now().toString(36));
   // JS field -> column. Fields not listed go into the row's "extra" column (when the table has one).
   const SPEC={
-    customers:{table:"customers",map:{id:"id",name:"name",phone:"phone",email:"email",notes:"notes",isSample:"is_sample"},extra:true},
+    customers:{table:"customers",map:{id:"id",name:"name",phone:"phone",email:"email",notes:"notes",isSample:"is_sample",textedAt:"texted_at"},extra:true},
     vehicles:{table:"vehicles",map:{id:"id",customerId:"customer_id",year:"year",make:"make",model:"model",vin:"vin",engine:"engine",mileage:"mileage",plate:"plate",photo:"photo",isSample:"is_sample"},extra:true},
     inventory:{table:"inventory",map:{id:"id",partNo:"part_no",desc:"description",location:"location",vendor:"vendor",qty:"qty",min:"min",price:"price",isSample:"is_sample"},skip:["cost"],extra:true},
     jobs:{table:"work_orders",map:{id:"id",number:"number",date:"date",title:"title",status:"status",customerId:"customer_id",vehicleId:"vehicle_id",year:"year",make:"make",model:"model",vin:"vin",mileage:"mileage",engine:"engine",plate:"plate",labor:"labor",parts:"parts",rate:"rate",worksheet:"worksheet",promised:"promised",assignee:"assignee",techs:"techs",priority:"priority",notes:"notes",done:"done",completedAt:"completed_at",isSample:"is_sample"},extra:true},
@@ -2201,7 +2204,7 @@
   function flagJobs(uid, from, to){
     const out=[];
     for(const j of db.jobs){
-      if(!isWO(j)||!(j.status==="completed"||j.status==="picked_up")||!j.completedAt||j.completedAt<from||j.completedAt>=to) continue;
+      if(!isWO(j)||!(j.status==="qc"||j.status==="completed"||j.status==="picked_up")||!j.completedAt||j.completedAt<from||j.completedAt>=to) continue;
       const crew=crewIds(j); if(!crew.includes(uid)&&!db.jobTime.some(s=>s.jobId===j.id&&s.userId===uid)) continue;
       for(const l of j.labor||[]){
         if(l[5]||!String(l[0]||"").trim()) continue;
@@ -2358,8 +2361,8 @@
     const find=id=>db.jobs.find(x=>x.id===id);
     $("#view").querySelectorAll("[data-start]").forEach(b=>b.onclick=async()=>{ b.disabled=true; await startJob(find(b.dataset.start)); rerender(); });
     $("#view").querySelectorAll("[data-pause]").forEach(b=>b.onclick=()=>{ const s=stopTask(me.id); save(); toast("Paused \u2014 "+fmtDur(s.end-s.start)+" logged"); rerender(); });
-    $("#view").querySelectorAll("[data-finish]").forEach(b=>b.onclick=()=>{ const j=find(b.dataset.finish); stopTask(me.id); if(isWO(j)) setStatus(j,"completed"); else j.done=true; save(); toast("Done \u2014 "+fmtDur(jobMs(j.id))+" total on this job"); rerender(); });
-    $("#view").querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{ const j=db.jobs.find(x=>x.id===b.dataset.toggle); if(isWO(j)) setStatus(j, j.done?"in_progress":"completed"); else { j.done=!j.done; if(j.done) db.jobTime.filter(s=>s.jobId===j.id&&!s.end).forEach(s=>s.end=Date.now()); } save(); rerender(); });
+    $("#view").querySelectorAll("[data-finish]").forEach(b=>b.onclick=()=>{ const j=find(b.dataset.finish); stopTask(me.id); if(isWO(j)) setStatus(j,"qc"); else j.done=true; save(); toast("Done, sent to Final QC \u2014 "+fmtDur(jobMs(j.id))+" total on this job"); rerender(); });
+    $("#view").querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{ const j=db.jobs.find(x=>x.id===b.dataset.toggle); if(isWO(j)) setStatus(j, j.done?"in_progress":"qc"); else { j.done=!j.done; if(j.done) db.jobTime.filter(s=>s.jobId===j.id&&!s.end).forEach(s=>s.end=Date.now()); } save(); rerender(); });
     $("#view").querySelectorAll("[data-ws]").forEach(b=>b.onclick=()=>openWorksheet(b.dataset.ws));
     $("#view").querySelectorAll("[data-keyview]").forEach(b=>b.onclick=()=>{ const jj=db.jobs.find(x=>x.id===b.dataset.keyview); if(jj) showKeyPhoto(jj); });
     $("#view").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{ const j=db.jobs.find(x=>x.id===b.dataset.edit); if(isWO(j)) openWO(j.id); else jobModal(j, rerender); });
@@ -2543,7 +2546,7 @@
     const big=(src,title)=>modal(`<h2>${esc(title)}</h2><img src="${src}" alt="" style="width:100%;display:block;border:1px solid var(--hairline)"><div class="row end" style="margin-top:12px"><button class="btn" data-close type="button">Close</button></div>`);
     $("#view").querySelectorAll("[data-big]").forEach(b=>b.onclick=e=>{ if(e.target.closest(".tjd-keyadd")) return; const k=b.dataset.big==="key"; const s=k?key:car; if(s) big(s,(k?"Key \u00b7 ":"")+vehOf(j)); });
     const keep=()=>renderWorksheetKeep(), gOf=k=>groups.find(g=>g.key===k), idx=k=>groups.findIndex(g=>g.key===k)+1;
-    const finishCar=()=>{ if(wsMissing(j,d).length){ toast("Fill in the out odometer and inspection first."); return keep(); } stopTask(me.id); setStatus(j,"completed"); save(); toast("Car finished \u2014 "+fmtDur(jobMs(j.id))+" total"); back(); };
+    const finishCar=()=>{ if(wsMissing(j,d).length){ toast("Fill in the out odometer and inspection first."); return keep(); } stopTask(me.id); setStatus(j,"qc"); save(); toast("Car finished, sent to Final QC \u2014 "+fmtDur(jobMs(j.id))+" total"); back(); };
     const stopLine=k=>{ const r=runningTask(me.id); if(r&&r.jobId===j.id&&r.lineKey===k){ stopTask(me.id); save(); } sb.rpc("close_job_line",{p_wo:j.id,p_key:k}).then(()=>{},()=>{}); };
     const setDone=(g,val)=>{ const ls=linesOf(g); if(ls.length) ls.forEach(l=>d.labor[l[4]]=val); else d.labor[g.key]=val; if(val) stopLine(g.key); wsSave(true); };
     const askOdo=then=>modal(`<h2>Out odometer</h2><p class="muted" style="margin-top:0">Enter the mileage before closing out ${esc(vehOf(j))}.</p>
@@ -3390,7 +3393,7 @@
     const k=R[key]?key:"week";
     return {...R[k], key:k, a:R[k].from.getTime(), b:R[k].to.getTime()};
   }
-  const doneWO = j => isWO(j) && (j.status==="completed"||j.status==="picked_up");
+  const doneWO = j => isWO(j) && (j.status==="qc"||j.status==="completed"||j.status==="picked_up");
   const doneAt = j => j.completedAt || (j.date ? new Date(j.date+"T12:00").getTime() : 0);
   function partCost(j,p){ const m=(db.woCosts||{})[j.id]||{}; if(m[p.lid]!=null&&m[p.lid]!=="") return Number(m[p.lid]); const inv=p.partId&&db.inventory.find(x=>x.id===p.partId); return inv&&inv.cost!=null?Number(inv.cost):null; }
   function moreReports(R, done, open, fin, card, tbl, sec){
@@ -4543,7 +4546,14 @@
         pc.textContent=ok?"\u2713 Copied":"Couldn't copy"; setTimeout(()=>{ pc.textContent="Copy number"; },1800); };
       const copyText=async t=>{ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const x=document.createElement("textarea"); x.value=t; x.style.cssText="position:fixed;opacity:0"; root.appendChild(x); x.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(_){} x.remove(); return ok; } };
       root.querySelector("#txGv").onclick=async()=>{ let ok=await copy();
-        // desktop: copy the message, then the number, so the number is ready to paste in the To box first;
+        // a customer we've texted before already has a Google Voice conversation: it opens on that thread, so only the message is needed
+        const cust=(db.customers||[]).find(x=>x.id===c.id)||c, known=!!cust.textedAt||(db.customers||[]).some(x=>x.textedAt&&d&&phoneDigits(x.phone)===d)||db.jobs.some(j=>(j.customerId&&j.customerId===c.id)&&(j.custTextAt||j.readyTextAt||j.reviewAsked));
+        const mark=()=>{ if(c.id&&(db.customers||[]).some(x=>x.id===c.id)){ cust.textedAt=Date.now(); save(); } };
+        const desk0=!/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&!(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+        if(desk0&&d&&known){ window.open(`https://voice.google.com/u/0/messages?itemId=t.%2B1${d}`,"_blank","noopener"); mark();
+          hint(ok?`Message copied \u2013 Google Voice opens your conversation with ${fmtPhone(c.phone)}. Paste (Ctrl/Cmd+V) and send.`:"Copy the message above, then paste it in Google Voice.");
+          onSent&&onSent(); return; }
+        // new customer on a computer: copy the message, then the number, so the number is ready to paste in the To box first;
         // when you come back to this tab the message is copied again, ready to paste in the message box
         const desk=!/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&!(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
         if(desk&&d){ await new Promise(r=>setTimeout(r,150)); const okN=await copyText(fmtPhone(c.phone));
@@ -4551,13 +4561,13 @@
           const back=async()=>{ if(!root.isConnected) return window.removeEventListener("focus",back); if(await copyText(m())){ hint("Message copied \u2013 paste it in Google Voice and send."); cm.textContent="\u2713 Message copied"; } window.removeEventListener("focus",back); };
           window.addEventListener("focus",back);
           window.open(`https://voice.google.com/u/0/messages?itemId=t.%2B1${d}`,"_blank","noopener");
-          hint(okN?`1. Number copied \u2013 in Google Voice paste it in the To box (Ctrl/Cmd+V). 2. Come back here (the message gets copied for you) or tap "Copy message", then paste it and send.`:"Copy the number and message above into Google Voice.");
-          onSent&&onSent(); return; }
+          hint(okN?`New customer: 1. Number copied \u2013 in Google Voice paste it in the To box (Ctrl/Cmd+V). 2. Come back here (the message gets copied for you) or tap "Copy message", then paste it and send.`:"Copy the number and message above into Google Voice.");
+          mark(); onSent&&onSent(); return; }
         const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1), android=/Android/.test(ua);
         if(android){ location.href=`intent:smsto:+1${d}?body=${encodeURIComponent(m())}#Intent;action=android.intent.action.SENDTO;package=com.google.android.apps.googlevoice;S.browser_fallback_url=${encodeURIComponent("https://play.google.com/store/apps/details?id=com.google.android.apps.googlevoice")};end`; }
         else if(ios){ location.href="googlevoice://"; setTimeout(()=>{ if(document.visibilityState==="visible") hint("If Google Voice didn't open, open the Google Voice app yourself, pick "+fmtPhone(c.phone)+", and paste."); },1600); }
         else window.open(`https://voice.google.com/u/0/messages?itemId=t.%2B1${d}`,"_blank","noopener");
-        hint(ok?`Message copied. In Google Voice, open ${fmtPhone(c.phone)}, paste and send.`:"Copy the message above, then paste it in Google Voice."); onSent&&onSent(); };
+        hint(ok?`Message copied. In Google Voice, open ${fmtPhone(c.phone)}, paste and send.`:"Copy the message above, then paste it in Google Voice."); mark(); onSent&&onSent(); };
       const sl=root.querySelector("#txSms"); sl.onclick=e=>{ if(!d){ e.preventDefault(); return; } sl.href=`sms:+1${d}${/iPhone|iPad|Mac/.test(navigator.userAgent)?"&":"?"}body=${encodeURIComponent(m())}`; onSent&&onSent(); };
     });
   }
@@ -5428,7 +5438,7 @@
   const SET = () => Object.assign({rateStd:179,rateTesla:199,tax:0.08375}, db.settings||{});
   const STATUS = [
     ["estimate","Estimate","est"],["approved","Approved","appr"],["in_progress","In progress","prog"],
-    ["waiting_parts","Waiting","red"],["completed","Ready for pickup","green"],["picked_up","Picked up",""]
+    ["waiting_parts","Waiting","red"],["qc","Final QC","qc"],["completed","Ready for pickup","green"],["picked_up","Picked up",""]
   ];
   const statusOf = k => STATUS.find(s=>s[0]===k) || STATUS[1];
   // why a car is waiting. "diag" is never shown to the customer.
@@ -5628,7 +5638,7 @@
   // picked-up cars drop off the board after a week (the work order, payments and sales stay)
   const onBoard=j=>j.status!=="picked_up"||(Date.now()-Number((j.pickup&&j.pickup.at)||j.completedAt||0))<7*864e5;
   function setStatus(j,st){
-    j.status=st; j.done = (st==="completed"||st==="picked_up");
+    j.status=st; j.done = (st==="qc"||st==="completed"||st==="picked_up");
     if(j.done && !j.completedAt) j.completedAt=Date.now(); if(!j.done) j.completedAt=null;
     if(j.done) db.jobTime.filter(s=>s.jobId===j.id&&!s.end&&(me.role==="manager"||s.userId===me.id)).forEach(s=>s.end=Date.now());
   }
@@ -5661,6 +5671,7 @@
       ["Estimates","est",["estimate"]],
       ["Waiting","wait",["waiting_parts"]],
       ["Work in progress","",["approved","in_progress"]],
+      ["Final QC","qc",["qc"]],
       ["Ready for pickup","done",["completed"]],
       ...(viewWip.showClosed?[["Picked up","closed",["picked_up"]]]:[])
     ];
@@ -5669,6 +5680,7 @@
       <div class="stats wip-stats">
         <div class="stat"><b>${open.length}</b><span>Cars in shop</span></div>
         <div class="stat"><b>${open.filter(j=>j.status==="waiting_parts").length}</b><span>Waiting</span></div>
+        <div class="stat"><b>${open.filter(j=>j.status==="qc").length}</b><span>Final QC</span></div>
         <div class="stat"><b>${open.filter(j=>j.status==="completed").length}</b><span>Ready for pickup</span></div>
         ${isFin()?`<div class="stat"><b>${money(openVal)}</b><span>Open work</span></div>`:`<div class="stat"><b>${(db.appointments||[]).filter(a=>a.date===todayStr()&&!["cancelled","no_show"].includes(a.status)).length}</b><span>Appointments today</span></div>`}
       </div>
@@ -5681,7 +5693,7 @@
       </div>
       ${(()=>{ const n=sts=>db.jobs.filter(j=>isWO(j)&&sts.includes(j.status)&&pass(j)&&onBoard(j)).length; const mc=Math.min(viewWip.mcol??2,cols.length-1);
         return `<div class="mtabs" role="tablist">${cols.map(([label,cls,sts],i)=>`<button type="button" role="tab" data-mcol="${i}" class="${cls} ${i===mc?"on":""}">${label==="Work in progress"?"In progress":label}<span>${n(sts)}</span></button>`).join("")}</div>`; })()}
-      <div class="kanban mtab ${cols.length===5?"five":cols.length===4?"four":""}">${cols.map(([label,cls,sts],ci)=>{
+      <div class="kanban mtab ${cols.length===6?"six":cols.length===5?"five":cols.length===4?"four":""}">${cols.map(([label,cls,sts],ci)=>{
         const items=db.jobs.filter(j=>isWO(j)&&sts.includes(j.status)&&pass(j)&&onBoard(j))
           .sort((a,b)=>(workingOn(b)-workingOn(a)) || (prioRank[a.priority]-prioRank[b.priority]) || (sts.indexOf(a.status)-sts.indexOf(b.status)));
         const sum=items.reduce((s,j)=>s+woTotals(j).total,0);
@@ -6522,6 +6534,7 @@
                 <button class="btn" id="woSave" ${existing?'hidden aria-hidden="true"':""}>Create work order</button>
                 ${existing&&me.role==="manager"&&j.pickup?`<button class="pickup-rec" id="woPickupRec" type="button"><span class="pill green">Picked up</span> Signed by <b>${esc(j.pickup.name)}</b> \u00b7 ${esc(new Date(j.pickup.at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}<span class="muted">View</span></button>`
                   :existing&&me.role==="manager"&&j.customerId&&j.status==="completed"?(r2(woTotals(j).total-paidOf(j))>0.004?`<button class="btn" id="woPickup" type="button" disabled title="Collect the balance first">Vehicle picked up \u00b7 balance due</button>`:`<button class="btn" id="woPickup" type="button">Vehicle picked up</button>`):""}
+                ${existing&&me.role==="manager"&&j.status==="qc"?`<div class="qc-box"><b>Final QC</b><span>The technician finished this car. Check the tech notes and the estimate, make any changes, then move it on.</span><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="woQcOk" type="button">QC done \u00b7 ready for pickup</button><button class="btn ghost" id="woQcBack" type="button">Send back to the technician</button></div></div>`:""}
                 ${existing&&me.role==="manager"&&j.customerId&&j.status==="picked_up"?`<button class="btn ghost" id="woReview" type="button">${j.reviewAsked?"Review requested \u2713 \u00b7 ask again":"Ask for a Google review"}</button>`:""}
                 <div class="row" style="gap:8px">${existing&&(me.dbRole==="owner"||me.dbRole==="gm")?'<button class="btn ghost sm" id="woDel">Delete complete work order</button>':""}<span class="spacer"></span><button class="btn ghost sm" id="woCancel">${existing?"Close":"Cancel"}</button></div>
               </div>
@@ -6680,6 +6693,9 @@
       const wrv=$("#woReview"); if(wrv) wrv.onclick=()=>askReview(j);
       const wpu=$("#woPickup"); if(wpu) wpu.onclick=()=>{ if(!persistWO()) return; pickupSign(db.jobs.find(x=>x.id===j.id)||existing); };
       const wpr=$("#woPickupRec"); if(wpr) wpr.onclick=()=>pickupRecord(db.jobs.find(x=>x.id===j.id)||existing);
+      const qok=$("#woQcOk"), qbk=$("#woQcBack");
+      if(qok) qok.onclick=()=>{ if(!persistWO()) return; const live=db.jobs.find(x=>x.id===j.id)||existing; setStatus(live,"completed"); save(); toast("QC done \u2014 #"+(live.number||"")+" is ready for pickup"); openWO(live.id); };
+      if(qbk) qbk.onclick=()=>{ if(!persistWO()) return; const live=db.jobs.find(x=>x.id===j.id)||existing; setStatus(live,"in_progress"); save(); toast("Sent back to the technician"); openWO(live.id); };
       const wr=$("#woReady"); if(wr) wr.onclick=()=>{ if(!persistWO(true)) return; readyForPickup(db.jobs.find(x=>x.id===j.id)||existing); };
       const wsb=$("#wsOpen"); if(wsb) wsb.onclick=()=>{ pull(); if(j.status!=="estimate"){ j.wsViewedAt=Date.now(); j.wsViewedBy=me.id; } if(persistWO()) openWorksheet(j.id); };
       const wsc=$("#wsCopy"); if(wsc) wsc.onclick=async()=>{ try{ await navigator.clipboard.writeText(wsc.dataset.wslink); toast("Worksheet link copied"); }catch(e){ prompt("Copy this link:",wsc.dataset.wslink); } };
@@ -7082,8 +7098,8 @@
     const ae=document.activeElement; if(ae&&/INPUT|TEXTAREA/.test(ae.tagName)&&ae.closest("#view")){ carSyncSoon(j); return; }
     if(j.status==="estimate"||j.status==="picked_up"||!(me.role==="manager"||onCrew(j,me.id))) return;
     const full=wsProgress(j,wsData)>=100;
-    if(full&&!j.done){ stopTask(me.id); setStatus(j,"completed"); save(); toast("Everything's checked \u2014 car marked finished"); viewJobs.open=null; wsOpenId=null; viewJobs(); window.scrollTo(0,0); }
-    else if(!full&&j.done&&j.status==="completed"){ setStatus(j,"in_progress"); save(); toast("Unchecked an item \u2014 car moved back to in progress"); renderWorksheetKeep(); }
+    if(full&&!j.done){ stopTask(me.id); setStatus(j,"qc"); save(); toast("Everything's checked \u2014 car sent to Final QC"); viewJobs.open=null; wsOpenId=null; viewJobs(); window.scrollTo(0,0); }
+    else if(!full&&j.done&&j.status==="qc"){ setStatus(j,"in_progress"); save(); toast("Unchecked an item \u2014 car moved back to in progress"); renderWorksheetKeep(); }
   }
   function renderWorksheetKeep(){ const y=window.scrollY; wsRerender(); window.scrollTo(0,y); }
   function wsPhotos(kind,title,list,can){
@@ -7527,7 +7543,7 @@
     scored.sort((a,b)=>(b.open-a.open)||(b.t>a.t?1:-1));
     return scored[0]?scored[0].j:null;
   }
-  const V_STATUS=[[/\bestimate\b/,"estimate"],[/\bapproved?\b/,"approved"],[/\b(in progress|started|working|in the bay)\b/,"in_progress"],[/\b(waiting|parts)\b/,"waiting_parts"],[/\b(ready|completed?|done|finished)\b/,"completed"],[/\bpicked up\b/,"picked_up"]];
+  const V_STATUS=[[/\bestimate\b/,"estimate"],[/\bapproved?\b/,"approved"],[/\b(in progress|started|working|in the bay)\b/,"in_progress"],[/\b(waiting|parts)\b/,"waiting_parts"],[/\b(qc|quality check|final check)\b/,"qc"],[/\b(ready|completed?|done|finished)\b/,"completed"],[/\bpicked up\b/,"picked_up"]];
   function vPromised(d,t){ const h=t?+t.slice(0,2):16, mi=t?t.slice(3):"00"; const h12=h%12||12;
     return `${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}/${String(d.getFullYear()).slice(2)} ${h12}:${mi} ${h>=12?"P.M.":"A.M."}`; }
 
