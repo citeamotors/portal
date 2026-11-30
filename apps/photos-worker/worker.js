@@ -55,6 +55,24 @@ export default {
     }
 
     if (url.pathname === "/" ) return json({ ok: true, service: "citea-photos" });
+
+    // copy photos straight from Supabase: POST /pull {urls:[Supabase signed links]}.
+    // No login needed: a Supabase signed link already proves Supabase allowed reading that one photo,
+    // and it can only be stored under its own bucket/path.
+    if (req.method === "POST" && url.pathname === "/pull") {
+      const b = await req.json().catch(() => ({})); const urls = (b.urls || []).slice(0, 50);
+      const re = /^https:\/\/asobgojrhatjpazgwnjp\.supabase\.co\/storage\/v1\/object\/sign\/(ws-photos|body-photos)\/([^?]+)\?token=/;
+      const out = await Promise.all(urls.map(async (u) => {
+        const m = typeof u === "string" && u.match(re); if (!m) return { url: u, error: "Not a Supabase photo link" };
+        const path = m[1] + "/" + decodeURIComponent(m[2]); if (!okPath(path)) return { path, error: "Bad path" };
+        const h = await env.PHOTOS.head(path); if (h) return { path, size: h.size, already: true };
+        const r = await fetch(u); if (!r.ok) return { path, error: "Supabase " + r.status };
+        const buf = await r.arrayBuffer();
+        await env.PHOTOS.put(path, buf, { httpMetadata: { contentType: r.headers.get("Content-Type") || "image/jpeg" }, customMetadata: { from: "supabase" } });
+        return { path, size: buf.byteLength };
+      }));
+      return json(out);
+    }
     const user = await verifyJwt(req); if (!user) return json({ error: "Sign in to the team portal" }, 401);
 
     // upload: PUT /u/<path>  (body = the image)
