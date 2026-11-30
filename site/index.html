@@ -4540,7 +4540,7 @@
     textModal("Ask for a Google review", c, msg, live.reviewAsked?`You already asked on ${new Date(live.reviewAsked).toLocaleDateString()}. Send again to`:"Send a review request to", ()=>{ live.reviewAsked=Date.now(); save(); });
   }
   // texting: Google Voice (copy + open the customer's thread) or this phone's Messages app
-  function textModal(title, c, msg, intro, onSent){
+  function textModal(title, c, msg, intro, onSent, opts){
     const d=phoneDigits(c.phone);
     modal(`<h2>${title}</h2>
       <p class="muted" style="margin-top:0">${intro} ${d?`<span class="tx-ph"><b class="mono">${esc(fmtPhone(c.phone))}</b><button class="btn ghost sm" id="txPhCopy" type="button">Copy number</button></span>`:'<span style="color:var(--red)">No phone number on file for this customer.</span>'}</p>
@@ -4582,6 +4582,8 @@
         else window.open(`https://voice.google.com/u/0/messages?itemId=t.%2B1${d}`,"_blank","noopener");
         hint(ok?`Message copied. In Google Voice, open ${fmtPhone(c.phone)}, paste and send.`:"Copy the message above, then paste it in Google Voice."); mark(); onSent&&onSent(); };
       const sl=root.querySelector("#txSms"); sl.onclick=e=>{ if(!d){ e.preventDefault(); return; } sl.href=`sms:+1${d}${/iPhone|iPad|Mac/.test(navigator.userAgent)?"&":"?"}body=${encodeURIComponent(m())}`; onSent&&onSent(); };
+      // send buttons (estimate, customer portal, ready for pickup): go straight to Google Voice, same as tapping "Copy & open Google Voice"
+      const gvb=root.querySelector("#txGv"); if(opts&&opts.auto&&d){ gvb._auto=true; if(!/^(Creating|Getting)/.test(msg)) gvb.click(); }
     });
   }
   // the customer's approval still counts only while the price matches what they approved
@@ -4625,13 +4627,13 @@
     };
     const have=(db.custLinks||{})[j.id];
     if(have&&!have.revoked_at){
-      textModal("Send for approval", c, msgFor(STATUS_URL(have.token)), intro, ()=>{ j.custTextAt=Date.now(); save(); });
+      textModal("Send for approval", c, msgFor(STATUS_URL(have.token)), intro, ()=>{ j.custTextAt=Date.now(); save(); }, {auto:true});
       publishCustLink(j).then(r=>{ markCustStale(j); return track(r); }).catch(e=>{ const h=$("#txHint"); if(h) h.textContent="Customer page not updated: "+(e.message||e); });
       return;
     }
-    textModal("Send for approval", c, "Creating the link\u2026", intro, ()=>{ j.custTextAt=Date.now(); save(); });
+    textModal("Send for approval", c, "Creating the link\u2026", intro, ()=>{ j.custTextAt=Date.now(); save(); }, {auto:true});
     const ta=$("#txMsg"), btns=[...document.querySelectorAll("#txGv,#txSms,#txCopy")]; btns.forEach(b=>b.style.pointerEvents="none"); if(ta) ta.disabled=true;
-    try{ const r=await publishCustLink(j); markCustStale(j); if($("#txMsg")){ ta.disabled=false; ta.value=msgFor(STATUS_URL(r.token)); btns.forEach(b=>b.style.pointerEvents=""); } track(r); }
+    try{ const r=await publishCustLink(j); markCustStale(j); if($("#txMsg")){ ta.disabled=false; ta.value=msgFor(STATUS_URL(r.token)); btns.forEach(b=>b.style.pointerEvents=""); const g=$("#txGv"); if(g&&g._auto) g.click(); } track(r); }
     catch(e){ if(ta){ ta.disabled=false; ta.value=""; } const h=$("#txHint"); if(h) h.textContent="Couldn't create the link: "+(e.message||e); }
   }
   async function readyForPickup(j){
@@ -4641,11 +4643,11 @@
     const intro=`Let ${esc(c.name)} know their car is done. The link opens their final invoice${bal>0.004?" with payment options":""}.`;
     const sent=()=>{ j.readyTextAt=Date.now(); save(); syncEditorFlags(j); };
     const have=(db.custLinks||{})[j.id];
-    if(have&&!have.revoked_at){ textModal("Ready for pickup", c, msgFor(STATUS_URL(have.token)), intro, sent);
+    if(have&&!have.revoked_at){ textModal("Ready for pickup", c, msgFor(STATUS_URL(have.token)), intro, sent, {auto:true});
       publishCustLink(j).then(()=>markCustStale(j)).catch(e=>{ const h=$("#txHint"); if(h) h.textContent="Customer page not updated: "+(e.message||e); }); return; }
-    textModal("Ready for pickup", c, "Creating the link\u2026", intro, sent);
+    textModal("Ready for pickup", c, "Creating the link\u2026", intro, sent, {auto:true});
     const ta=$("#txMsg"), btns=[...document.querySelectorAll("#txGv,#txSms,#txCopy")]; btns.forEach(b=>b.style.pointerEvents="none"); if(ta) ta.disabled=true;
-    try{ const r=await publishCustLink(j); markCustStale(j); if($("#txMsg")){ ta.disabled=false; ta.value=msgFor(STATUS_URL(r.token)); btns.forEach(b=>b.style.pointerEvents=""); } }
+    try{ const r=await publishCustLink(j); markCustStale(j); if($("#txMsg")){ ta.disabled=false; ta.value=msgFor(STATUS_URL(r.token)); btns.forEach(b=>b.style.pointerEvents=""); const g=$("#txGv"); if(g&&g._auto) g.click(); } }
     catch(e){ if(ta){ ta.disabled=false; ta.value=""; } const h=$("#txHint"); if(h) h.textContent="Couldn't create the link: "+(e.message||e); }
   }
   // ---------- customer "follow your repair" link + payments ----------
@@ -4712,10 +4714,10 @@
     const msgFor=link=>`Hi ${c.name.split(" ")[0]}, this is Citea Motors. You can follow the work on your ${vehOf(j)} here \u2014 your estimate, repair progress, invoice and payment options: ${link}`;
     const intro=`Text this to ${esc(c.name)}. It's one link for the whole repair and updates on its own as the team works.`;
     const have=(db.custLinks||{})[j.id];
-    if(have&&!have.revoked_at){ syncCustLink(j); textModal("Send customer their portal", c, msgFor(STATUS_URL(have.token)), intro, ()=>{ j.custTextAt=Date.now(); save(); syncEditorFlags(j); }); return; }
-    textModal("Send customer their portal", c, "Creating the link\u2026", intro, ()=>{ j.custTextAt=Date.now(); save(); syncEditorFlags(j); });
+    if(have&&!have.revoked_at){ syncCustLink(j); textModal("Send customer their portal", c, msgFor(STATUS_URL(have.token)), intro, ()=>{ j.custTextAt=Date.now(); save(); syncEditorFlags(j); }, {auto:true}); return; }
+    textModal("Send customer their portal", c, "Creating the link\u2026", intro, ()=>{ j.custTextAt=Date.now(); save(); syncEditorFlags(j); }, {auto:true});
     const ta=$("#txMsg"), btns=[...document.querySelectorAll("#txGv,#txSms,#txCopy")]; btns.forEach(b=>b.style.pointerEvents="none"); if(ta) ta.disabled=true;
-    try{ const r=await publishCustLink(j); markCustStale(j); if($("#txMsg")){ ta.disabled=false; ta.value=msgFor(STATUS_URL(r.token)); btns.forEach(b=>b.style.pointerEvents=""); } }
+    try{ const r=await publishCustLink(j); markCustStale(j); if($("#txMsg")){ ta.disabled=false; ta.value=msgFor(STATUS_URL(r.token)); btns.forEach(b=>b.style.pointerEvents=""); const g=$("#txGv"); if(g&&g._auto) g.click(); } }
     catch(e){ if(ta){ ta.disabled=false; ta.value=""; } const h=$("#txHint"); if(h) h.textContent="Couldn't create the link: "+(e.message||e); }
   }
   // end-of-job order: 1) open the technician worksheet, 2) notify the customer (this also updates their page), 3) take payment
