@@ -1157,6 +1157,13 @@
     @page{margin:12mm}
   }
   /* RECEIPT-CSS-END */
+  .bk-why{display:block;color:#C8201F!important;font-size:12px;white-space:normal!important;overflow:visible!important}
+  .bk-autos summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:2px}.bk-autos summary::-webkit-details-marker{display:none}.bk-sumh{font-weight:700;font-size:17px}.bk-autos summary .muted{font-size:12.5px}
+  .bk-auto{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line,#ddd)}.bk-auto .btn{width:100%;justify-content:center}.bk-auto .bk-l{min-width:0}.bk-auto .bk-l b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bk-auto .bk-l small{display:block;color:var(--steel);font-size:12px}
+  .ck-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.ck-h{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel);margin:4px 0 6px}
+  .ck{padding:10px 0;border-top:1px solid var(--line,#ddd)}.ck>b{display:block;margin-bottom:4px}.ck-v{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0}.ck-v span:first-child{min-width:0;color:var(--steel)}
+  .ck-ok{color:#1f7a3a;font-size:12.5px;font-weight:600;margin-top:3px}.ck-bad{color:#C8201F;font-size:12.5px;font-weight:600;margin-top:3px}.ck-list{margin:4px 0 0;padding-left:18px;font-size:12.5px}.ck-list li{margin:2px 0;overflow-wrap:anywhere}
+  @media (max-width:760px){ .ck-grid{grid-template-columns:1fr;gap:4px} .bk-auto{grid-template-columns:minmax(0,1fr) auto 64px;gap:8px} }
   .bk-hint{margin-top:4px}
   @media (max-width:760px){
     .bk-row{grid-template-columns:minmax(0,1fr) 118px;gap:8px}
@@ -3471,7 +3478,7 @@
   // ---------- report center (modeled on Tekmetric / Shopmonkey / Mitchell 1 Manager SE reports) ----------
   const REP_CATS=[["pl","Profit & loss"],["bs","Balance sheet"],["expenses","Expenses"],["ourcars","Our cars"],["overview","Overview"],["sales","Sales"],["payments","Payments"],["profit","Profit"],["techs","Technicians"],["customers","Customers"],["estimates","Estimates"],["warranty","Warranty"],["parts","Parts & inventory"],["wip","Work in progress"]];
   // ---------------- Accounting (owners): shop expenses outside of repairs, and profit & loss ----------------
-  const EXP_CATS=["Rent","Utilities","Insurance","Software & subscriptions","Tools & equipment","Shop supplies","Marketing & advertising","Vehicles & fuel","Building repairs & maintenance","Licenses, permits & fees","Bank & card fees","Professional services","Office","Meals","Taxes","Other"];
+  const EXP_CATS=["Rent","Utilities","Insurance","Software & subscriptions","Tools & equipment","Shop supplies","Marketing & advertising","Vehicles & fuel","Building repairs & maintenance","Licenses, permits & fees","Bank & card fees","Professional services","Office","Meals","Taxes","Repair parts (not on a work order)","Other"];
   let expenses=null, balItems=[];
   async function loadExpenses(){ loadExpenses.busy=true; try{ const {data,error}=await sb.from("expenses").select("*").order("date",{ascending:false}); if(error) throw error; expenses=data||[]; const bi=await sb.from("balance_items").select("*").order("created_at"); balItems=bi.data||[]; await loadBank(); } finally{ loadExpenses.busy=false; } return expenses; }
   // ---- bank and card transactions through Plaid (read-only). The server function keeps the bank tokens.
@@ -3479,8 +3486,13 @@
   async function plaidCall(action,body){ const {data,error}=await sb.functions.invoke("plaid",{body:{action,...(body||{})}}); if(error) throw new Error(error.message||"Couldn't reach the bank connection"); if(data&&data.error) throw new Error(data.error); return data; }
   async function loadBank(){
     try{ bank.status=await plaidCall("status"); }catch(e){ bank.status={error:e.message}; return; }
-    const [a,t,r]=await Promise.all([sb.from("bank_accounts").select("*"),sb.from("bank_txns").select("*").eq("status","new").order("date",{ascending:false}).limit(500),sb.from("bank_rules").select("*")]);
-    bank.accounts=a.data||[]; bank.review=t.data||[]; bank.rules=r.data||[];
+    const since=new Date(Date.now()-125*86400000).toISOString().slice(0,10);
+    const [a,t,r,al]=await Promise.all([sb.from("bank_accounts").select("*"),sb.from("bank_txns").select("*").eq("status","new").order("date",{ascending:false}).limit(500),sb.from("bank_rules").select("*"),
+      sb.from("bank_txns").select("*").gte("date",since).order("date",{ascending:false}).limit(3000)]);
+    bank.accounts=a.data||[]; bank.all=al.data||[]; const byId=new Map(bank.all.map(x=>[x.id,x])); bank.review=(t.data||[]).filter(x=>x.status==="new").map(x=>byId.get(x.id)||x); bank.rules=r.data||[]; bank.since=since;
+    // sort what the portal is sure about in the background, then redraw
+    if(!bankAuto.busy&&bank.review.some(x=>!x.pending&&!x.auto&&Number(x.amount)>0)){ bank.sorting=true;
+      bankAuto().then(n=>{ bank.sorting=false; if(n) toast(`Sorted ${n} bank item${n===1?"":"s"} automatically`); if(tab==="reports") viewReports(); }).catch(()=>{ bank.sorting=false; }); }
     // pull new transactions when the tab opens, at most every 6 hours
     if(bank.status.keys&&(bank.status.items||[]).length&&!bank.busy){ const last=Math.max(0,...bank.status.items.map(i=>Date.parse(i.last_sync||0)||0)); if(Date.now()-last>6*3600000) bankSync(true); }
   }
@@ -3528,28 +3540,144 @@
     return tc(n||t.name||"Bank item")+(tail?" \u00b7 "+tc(tail):"");
   }
   const tc=x=>String(x).toLowerCase().replace(/\b([a-z])/g,c=>c.toUpperCase()).replace(/\b(Llc|Inc|Usa|Atm|Ach|Pmt)\b/g,w=>w.toUpperCase());
+  // ---- automatic bookkeeping: the portal sorts the bank and card items it's sure about and leaves the rest for a look
+  const PARTS_CAT="Repair parts (not on a work order)";
+  const PARTS_RX=/o.?reilly|autozone|az auto parts|\bnapa\b|rockauto|advance auto|carquest|worldpac|partstech|\blkq\b|tesla (parts|bodyshop|service)|dealer parts|fcp euro|genesis auto body|ebay|ecs tuning|recycl|racing parts|motorsports|\bauto parts\b|pelican parts|summit racing|pick.?n.?pull|parts ?geek|1a auto|(subaru|toyota|honda|nissan|ford|chevrolet|lexus|acura|hyundai|kia|mazda|dodge|jeep|chrysler|volkswagen|audi|bmw|mercedes|infiniti|gmc|buick|cadillac) of /;
+  const dayMs=86400000, tDay=d=>new Date(String(d).slice(0,10)+"T12:00").getTime();
+  function teamFirsts(){ return (db.users||[]).filter(u=>u.active!==false&&u.role!=="owner").map(u=>String(u.name||"").trim().toLowerCase().split(/\s+/)[0]).filter(x=>x.length>=3&&x!=="test"); }
+  const woNumOf=id=>{ const j=(db.jobs||[]).find(x=>x.id===id); return j&&j.number?j.number:""; };
+  // which work order parts a parts-store charge paid for: one part, or all of one work order's parts (with or without sales tax)
+  function matchParts(t){
+    const amt=Math.abs(Number(t.amount)), d=tDay(t.date), tol=Math.max(0.5,amt*0.005), near=x=>x>0&&(Math.abs(x-amt)<=tol||Math.abs(x*1.08375-amt)<=tol);
+    const used=new Set(); (bank.all||[]).forEach(x=>{ if(x.id!==t.id&&x.ref&&x.ref.startsWith("wo:")) String(x.ref.split(":")[2]||"").split(",").forEach(l=>used.add(l)); });
+    const hits=[];
+    for(const j of db.jobs||[]){
+      const jd=tDay(j.date||j.createdAt||j.created_at||t.date); if(jd<d-30*dayMs||jd>d+5*dayMs) continue;
+      const ps=(j.parts||[]).filter(p=>p.cost!==undefined&&p.cost!==null&&p.cost!==""&&Number(p.cost)>0&&!used.has(p.lid)&&!/cancel|return/.test(p.status||""));
+      const line=p=>Number(p.cost)*Number(p.qty||1);
+      ps.forEach(p=>{ if(near(line(p))) hits.push({j,lids:[p.lid]}); });
+      if(ps.length>1&&near(ps.reduce((s,p)=>s+line(p),0))) hits.push({j,lids:ps.map(p=>p.lid)});
+    }
+    const wos=[...new Set(hits.map(h=>h.j.id))]; if(wos.length!==1) return null;
+    const h=hits[0]; return {ref:"wo:"+h.j.id+":"+h.lids.join(","),num:h.j.number||""};
+  }
+  function matchRefund(t){
+    const amt=Math.abs(Number(t.amount)), d=tDay(t.date), taken=new Set((bank.all||[]).filter(x=>x.id!==t.id&&x.ref&&x.ref.startsWith("pay:")).map(x=>x.ref.slice(4)));
+    const c=(db.payments||[]).filter(p=>p.kind==="refund"&&!p.voided_at&&!taken.has(p.id)&&Math.abs(Math.abs(Number(p.amount))-amt)<0.01&&Math.abs(tDay(p.created_at||p.createdAt)-d)<=7*dayMs);
+    return c.length===1?c[0]:null;
+  }
+  // {cat} = an expense, {ignore,why} = not an expense; sure = the portal files it by itself; wait = give it a few days; look = why it needs an owner
   function bankGuess(t){
-    const n=((t.merchant||"")+" "+(t.name||"")+" "+payeeName(t)).toLowerCase(), c=String(t.pfc||"");
-    const rule=bank.rules.find(r=>r.match&&n.includes(String(r.match).toLowerCase())); if(rule) return rule.action==="ignore"?{ignore:true}:{cat:rule.category};
-    if(/zelle|venmo|cash app|paypal \*?transfer/.test(n)&&!/zelle.*(refund)/.test(n)) return {ignore:true,why:"Team pay"};
-    if(/(capital one|amex|american express|chase card|citi card|discover|card services|crd epay|bank of america credit).*(pmt|payment|autopay)|des:(mobile pmt|payment|autopay|epay)|online banking transfer|transfer (to|from) (sav|chk)/.test(n)) return {ignore:true,why:"Transfer between our accounts"};
-    if(/o.?reilly|autozone|az auto parts|napa|rockauto|advance auto|carquest|worldpac|partstech|lkq|tesla parts|dealer parts/.test(n)) return {ignore:true,why:"Parts for a repair"};
-    if(/google|adobe|microsoft|github|supabase|zoho|intuit|quickbooks|godaddy|openai|anthropic|claude|mitchell|alldata|identifix|cloudflare|apple\.com|square/.test(n)) return {cat:/square/.test(n)?"Bank & card fees":"Software & subscriptions"};
-    if(/circle ?k|smiths? fuel|shell oil|chevron|arco|maverik|76 |sinclair|costco gas|fuel/.test(n)) return {cat:"Vehicles & fuel"};
-    if(/auto paint|finishmaster|sherwin|ppg |paint supply/.test(n)) return {cat:"Shop supplies"};
-    if(/RENT_AND_UTILITIES_RENT/.test(c)) return {cat:"Rent"};
-    if(/RENT_AND_UTILITIES/.test(c)) return {cat:"Utilities"};
-    if(/INSURANCE/.test(c)) return {cat:"Insurance"};
-    if(/TRANSPORTATION|GAS/.test(c)) return {cat:"Vehicles & fuel"};
-    if(/FOOD_AND_DRINK/.test(c)) return {cat:"Meals"};
-    if(/BANK_FEES/.test(c)) return {cat:"Bank & card fees"};
-    if(/TAX_PAYMENT/.test(c)) return {cat:"Taxes"};
-    if(/GOVERNMENT/.test(c)) return {cat:"Licenses, permits & fees"};
-    if(/ACCOUNTING|LEGAL|CONSULTING/.test(c)) return {cat:"Professional services"};
-    if(/HOME_IMPROVEMENT|HARDWARE/.test(c)) return {cat:"Tools & equipment"};
-    if(/GENERAL_MERCHANDISE/.test(c)) return {cat:"Shop supplies"};
-    if(/ADVERTISING|MARKETING/.test(c)) return {cat:"Marketing & advertising"};
-    return {cat:"Other"};
+    const raw=String(t.name||""), n=((t.merchant||"")+" "+raw+" "+payeeName(t)).toLowerCase(), c=String(t.pfc||""), age=(Date.now()-tDay(t.date))/dayMs;
+    const rule=bank.rules.find(r=>r.match&&n.includes(String(r.match).toLowerCase())); if(rule) return rule.action==="ignore"?{ignore:true,why:"Other",sure:true,note:"Your rule: "+rule.match}:{cat:rule.category,sure:true};
+    if(/(capital one|amex|american express|chase card|citi card|discover|card services|crd epay|bank of america credit).*(pmt|pymt|payment|autopay)|des:(mobile pmt|payment|autopay|epay)|online banking transfer|transfer (to|from) (sav|chk)/.test(n)&&!/ebay|amazon|paypal/.test(n)) return {ignore:true,why:"Transfer between our accounts",sure:true};
+    if(/^(zelle|venmo|cash app|paypal \*?transfer|pmnt sent)/i.test(raw)||/apple cash sent/i.test(raw)){
+      const memo=((raw.match(/ for "([^"]*)"/i)||[])[1]||"").toLowerCase();
+      const who=((raw.match(/^Zelle (?:payment )?to (.+?)(?: for "|;| Conf#|$)/i)||raw.match(/^Zelle Transfer .*;\s*([^;]+)$/i)||[])[1]||"").toLowerCase();
+      if(/refund/.test(memo)){ const p=matchRefund(t); return p?{ignore:true,why:"Refund or return",sure:true,ref:"pay:"+p.id,note:"Customer refund"+(woNumOf(p.wo_id)?" \u00b7 #"+woNumOf(p.wo_id):"")}:{ignore:true,why:"Refund or return",look:"A refund that isn't in any work order"}; }
+      const tm=who&&teamFirsts().find(f=>new RegExp("\\b"+f.replace(/[^a-z0-9]/g,"")+"\\b").test(who));
+      if(tm||/^(pay|pau|paid|payroll|flag pay|weekly pay|wages?)\b/.test(memo)) return {ignore:true,why:"Team pay",sure:true,note:"Team pay"+(tm?" \u00b7 "+tc(tm):"")};
+      return {cat:"Other",look:"Money sent to someone who isn't on the team"};
+    }
+    if(PARTS_RX.test(n)&&!/supercharger/.test(n)){
+      const m=matchParts(t); if(m) return {ignore:true,why:"Parts for a repair",sure:true,ref:m.ref,note:m.num?"Parts for #"+m.num:"Parts for a work order"};
+      if(age<7) return {ignore:true,why:"Parts for a repair",wait:true};
+      return {cat:PARTS_CAT,sure:true,note:"No work order has this part's cost"};
+    }
+    if(/google ?ads|facebookad|facebk|meta ads|yelp|carsforsale|cargurus|autotrader|craigslist|nextdoor/.test(n)) return {cat:"Marketing & advertising",sure:true};
+    if(/square|tran fee|des:fee|merchant fee|card fee/.test(n)) return {cat:"Bank & card fees",sure:true};
+    if(/google|adobe|microsoft|github|supabase|zoho|intuit|quickbooks|godaddy|openai|anthropic|claude|mitchell|alldata|identifix|cloudflare|apple\.com|partstech|plaid|twilio|revolt systems/.test(n)) return {cat:"Software & subscriptions",sure:true};
+    if(/circle ?k|smiths? fuel|shell|chevron|arco|maverik|\b76\b|sinclair|costco gas|fuel|supercharger|love'?s #|terrible herbst/.test(n)||/TRANSPORTATION_GAS/.test(c)) return {cat:"Vehicles & fuel",sure:true};
+    if(/at&t|verizon|t-mobile|cox comm|nv energy|nevada power|southwest gas|republic services|lvvwd|water district|spectrum/.test(n)) return {cat:"Utilities",sure:true};
+    if(/auto paint|finishmaster|sherwin|ppg |paint supply|watermill|culligan|sparkletts/.test(n)) return {cat:"Shop supplies",sure:true};
+    if(/harbor freight|home depot|lowe'?s|ace hardware|snap-?on|matco|mac tools/.test(n)) return {cat:"Tools & equipment",sure:true};
+    if(/dept of tax|irs usataxpymt|eftps/.test(n)||/TAX_PAYMENT/.test(c)) return {cat:"Taxes",sure:true};
+    if(/\bdmv\b|secretary of state|business license/.test(n)) return {cat:"Licenses, permits & fees",sure:true};
+    if(/RENT_AND_UTILITIES_RENT/.test(c)) return {cat:"Rent",sure:true};
+    if(/RENT_AND_UTILITIES/.test(c)) return {cat:"Utilities",sure:true};
+    if(/INSURANCE/.test(c)||/progressive|geico|state farm|next insurance|hiscox|the hartford/.test(n)) return {cat:"Insurance",sure:true};
+    if(/BANK_FEES/.test(c)||/fee waiver/.test(n)) return {cat:"Bank & card fees",sure:Number(t.amount)>0};
+    if(/FOOD_AND_DRINK_(RESTAURANT|FAST_FOOD|COFFEE)/.test(c)||/coffee|bakery|taco|pizza|tea bar|burger|grill|cafe|kitchen|chicken|express lv|donut|smoothie|mariscos/.test(n)) return {cat:"Meals",sure:true};
+    const lookAt=w=>({look:w});
+    if(/amazon|amzn|walmart|wal-mart|sam'?s club|costco|target|ebay/.test(n)) return {cat:"Shop supplies",...lookAt("Shop supplies or a part for a repair?")};
+    if(/^wire|withdrwl|withdrawal|\bcheck\b|bkofamerica/i.test(raw)) return {cat:"Other",...lookAt("A wire, check or cash withdrawal \u2014 what was it for?")};
+    if(/auto|motor|automotive|tire|transmission|radiator|compressor/.test(n)) return {cat:PARTS_CAT,...lookAt("Another shop or supplier \u2014 a repair part or a shop cost?")};
+    if(/TRANSPORTATION|TRAVEL/.test(c)) return {cat:"Vehicles & fuel",...lookAt("Ride, rental or travel")};
+    if(/FOOD_AND_DRINK/.test(c)) return {cat:"Meals",...lookAt("Groceries \u2014 shop or personal?")};
+    if(/GOVERNMENT/.test(c)) return {cat:"Licenses, permits & fees",...lookAt("A government payment")};
+    if(/ACCOUNTING|LEGAL|CONSULTING/.test(c)) return {cat:"Professional services",...lookAt("Professional services")};
+    if(/HOME_IMPROVEMENT|HARDWARE/.test(c)) return {cat:"Tools & equipment",...lookAt("Hardware or tools")};
+    if(/GENERAL_MERCHANDISE/.test(c)) return {cat:"Shop supplies",...lookAt("Shop supplies or a part for a repair?")};
+    if(/ADVERTISING|MARKETING/.test(c)) return {cat:"Marketing & advertising",...lookAt("Advertising")};
+    return {cat:"Other",look:"The portal doesn't know this payee yet"};
+  }
+  // stores whose every order has its own number: an "Always do this" rule covers the whole store
+  const bankStore=t=>(payeeName(t).toLowerCase().match(/^(amazon|ebay|walmart|apple cash|costco|sam's club|uber|copart)/)||[])[1]||"";
+  // file one bank item the way bankGuess decided, without asking. The status check stops two open portals filing it twice.
+  async function bankApply(t,g){
+    const acct=bank.accounts.find(a=>a.account_id===t.account_id)||{}, who=(t.merchant||t.name||"").trim();
+    const set={status:g.ignore?"ignored":"expense",auto:"done",note:g.note||g.why||null,ref:g.ref||null,category:g.ignore?null:g.cat};
+    const lock=await sb.from("bank_txns").update(set).eq("id",t.id).eq("status","new").is("auto",null).select("id");
+    if(lock.error||!lock.data||!lock.data.length) return false;
+    if(!g.ignore){
+      const r=await sb.from("expenses").insert({date:t.date,amount:Math.abs(Number(t.amount)),category:g.cat,vendor:(payeeName(t)||who).slice(0,120),description:String(t.name||"").slice(0,200),method:acct.type==="credit"?"Card":"Bank / ACH",bank_txn_id:t.id}).select().single();
+      if(r.error){ await sb.from("bank_txns").update({status:"new",auto:null,note:null,ref:null,category:null}).eq("id",t.id); return false; }
+      expenses=(expenses||[]).concat(r.data).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+      await sb.from("bank_txns").update({expense_id:r.data.id}).eq("id",t.id); set.expense_id=r.data.id;
+    }
+    Object.assign(t,set); bank.review=bank.review.filter(x=>x.id!==t.id);
+    if(!(bank.all||[]).some(x=>x.id===t.id)) (bank.all=bank.all||[]).unshift(t);
+    return true;
+  }
+  async function bankAuto(){
+    if(bankAuto.busy) return 0; bankAuto.busy=true; let n=0;
+    try{
+      for(const t of bank.review.slice()){
+        if(t.pending||t.auto||!(Number(t.amount)>0)) continue;
+        const g=bankGuess(t); if(!g.sure) continue;
+        try{ if(await bankApply(t,g)) n++; }catch(e){ /* left for review */ }
+      }
+      // a parts charge filed as "not on a work order" moves onto its work order once the part's cost is entered there
+      for(const t of (bank.all||[]).filter(x=>x.auto==="done"&&x.status==="expense"&&x.category===PARTS_CAT)){
+        const m=matchParts(t); if(!m) continue;
+        const u=await sb.from("bank_txns").update({status:"ignored",category:null,expense_id:null,ref:m.ref,note:m.num?"Parts for #"+m.num:"Parts for a work order"}).eq("id",t.id).eq("status","expense").select("id");
+        if(u.error||!u.data||!u.data.length) continue;
+        if(t.expense_id){ await sb.from("expenses").delete().eq("id",t.expense_id); expenses=(expenses||[]).filter(e=>e.id!==t.expense_id); }
+        Object.assign(t,{status:"ignored",category:null,expense_id:null,ref:m.ref,note:m.num?"Parts for #"+m.num:"Parts for a work order"}); n++;
+      }
+    }finally{ bankAuto.busy=false; }
+    return n;
+  }
+  async function bankUndo(id){
+    const t=(bank.all||[]).find(x=>x.id===id); if(!t) return;
+    if(t.expense_id){ const d=await sb.from("expenses").delete().eq("id",t.expense_id); if(d.error) throw d.error; expenses=(expenses||[]).filter(e=>e.id!==t.expense_id); }
+    const clear={status:"new",auto:"manual",note:null,ref:null,category:null,expense_id:null};
+    const u=await sb.from("bank_txns").update(clear).eq("id",id); if(u.error) throw u.error;
+    Object.assign(t,clear); if(!bank.review.some(x=>x.id===id)) bank.review.unshift(t);
+  }
+  // the month-end check: does what came into the bank match the payments taken in the portal, and is every charge sorted?
+  function booksCheck(a,b){
+    const all=(bank.all||[]).filter(t=>!t.pending), inR=t=>{ const x=tDay(t.date); return x>=a&&x<b; };
+    const pays=(db.payments||[]).filter(p=>!p.voided_at), start=pays.length?Math.min(...pays.map(p=>tDay(p.created_at||p.createdAt))):Infinity;
+    const from=Math.max(a,start), inP=x=>x>=from&&x<b, sum=xs=>r2(xs.reduce((s,x)=>s+Math.abs(Number(x.amount||0)),0));
+    const ins=all.filter(t=>Number(t.amount)<0&&inR(t)&&tDay(t.date)>=from), nm=t=>String(t.name||"").toLowerCase();
+    const isCard=t=>/square inc|transfer square|intuit .*deposit|gopayment|stripe/.test(nm(t)), isZel=t=>/^zelle (payment )?from/.test(nm(t)), isCash=t=>/counter credit|^deposit|atm deposit|mobile deposit|remote deposit/.test(nm(t));
+    const isXfer=t=>/mobile pymt|mobile pmt|online banking transfer|transfer from|payment thank you|autopay/.test(nm(t)), isFin=t=>/snap loan|affirm|synchrony|acima|koalafi|progressive leasing|klarna/.test(nm(t));
+    const P=pays.filter(p=>inP(tDay(p.created_at||p.createdAt))), sgn=p=>p.kind==="refund"?-1:1;
+    const recBy=m=>r2(P.filter(p=>p.method===m&&(m==="credit"||p.kind!=="refund")).reduce((s,p)=>s+sgn(p)*(Number(p.amount||0)-(p.kind==="refund"?0:Number(p.fee||0))),0));
+    // Zelle one by one: same amount within a few days
+    const zIn=ins.filter(isZel), zPay=P.filter(p=>p.method==="zelle"&&p.kind!=="refund"), used=new Set(), zMiss=[];
+    zIn.forEach(t=>{ const amt=Math.abs(Number(t.amount)), p=zPay.find(p=>!used.has(p.id)&&Math.abs(Number(p.amount)-amt)<0.01&&Math.abs(tDay(p.created_at||p.createdAt)-tDay(t.date))<=5*dayMs); if(p) used.add(p.id); else zMiss.push(t); });
+    const zNot=zPay.filter(p=>!used.has(p.id));
+    const out=all.filter(t=>Number(t.amount)>0&&inR(t)), note=t=>String(t.note||"");
+    const exp=out.filter(t=>t.status==="expense"), team=out.filter(t=>t.status==="ignored"&&/^team pay/i.test(note(t))), xfer=out.filter(t=>t.status==="ignored"&&/transfer/i.test(note(t)));
+    const parts=out.filter(t=>t.status==="ignored"&&/^parts/i.test(note(t))), open=out.filter(t=>t.status==="new"&&!bankGuess(t).wait);
+    // each Friday pays the week before it (Friday to Thursday)
+    let payroll=0; if(typeof payFor==="function") for(let f=a;f<b;f+=dayMs){ const d=new Date(f); if(d.getDay()!==5) continue; const ws=new Date(d); ws.setHours(0,0,0,0); ws.setDate(ws.getDate()-7); payroll+=(db.users||[]).reduce((s,u)=>s+payFor(u.id,ws.getTime(),ws.getTime()+7*dayMs).total,0); }
+    payroll=r2(payroll);
+    return {start,from,card:{rec:recBy("credit"),got:sum(ins.filter(isCard))},zelle:{rec:recBy("zelle"),got:sum(zIn),miss:zMiss,notIn:zNot},cash:{rec:recBy("cash"),got:sum(ins.filter(isCash))},
+      other:{rec:recBy("other"),fin:sum(ins.filter(isFin)),odd:ins.filter(t=>!isCard(t)&&!isZel(t)&&!isCash(t)&&!isXfer(t)&&!isFin(t))},
+      exp:sum(exp),team:sum(team),payroll,parts:sum(parts),partsNoWo:sum(exp.filter(t=>t.category===PARTS_CAT)),xfer:sum(xfer),open,openAmt:sum(open)};
   }
   async function bankDecide(t,choice,remember){
     const acct=bank.accounts.find(a=>a.account_id===t.account_id)||{}, who=(t.merchant||t.name||"").trim();
@@ -3559,12 +3687,13 @@
         if(r.error) throw r.error; expenses=(expenses||[]).concat(r.data).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
         const u=await sb.from("bank_txns").update({status:"expense",category:choice.cat,expense_id:r.data.id}).eq("id",t.id); if(u.error) throw u.error; }
       bank.review=bank.review.filter(x=>x.id!==t.id);
-      if(remember&&who){ const m=payeeName(t).toLowerCase().replace(/\s+#?\d[\d\s-]*$/,"").trim().slice(0,60);
+      if(remember&&who){ const pn=payeeName(t).toLowerCase(), st=bankStore(t);
+        const m=st||pn.replace(/\s+#?\d[\d\s-]*$/,"").trim().slice(0,60);
         if(m.length>=3&&!bank.rules.some(r=>r.match===m)){ const r=await sb.from("bank_rules").insert({match:m,action:choice.ignore?"ignore":"expense",category:choice.ignore?null:choice.cat}).select().single(); if(!r.error&&r.data) bank.rules.push(r.data);
           const more=bank.review.filter(x=>!x.pending&&((x.merchant||"")+" "+(x.name||"")).toLowerCase().includes(m)); for(const x of more) await bankDecide(x,choice,false); } }
     }catch(e){ toast("Couldn't save: "+(e.message||e)); }
   }
-  function bankHTML(){
+  function bankHTML(R){
     const st=bank.status, dd=d=>new Date(d+"T12:00").toLocaleDateString([],{month:"short",day:"numeric"});
     if(!st) return "";
     if(st.error) return `<div class="card rep-card" style="margin-top:14px"><h2 style="margin:0 0 6px">Bank &amp; cards</h2><div class="muted">${esc(st.error)}</div></div>`;
@@ -3576,24 +3705,67 @@
     const accts=items.map(it=>`<div class="bk-item"><div><b>${esc(it.institution||"Bank")}</b>${it.error?` <span class="pill red">${/ITEM_LOGIN_REQUIRED/.test(it.error)?"Sign in again":"Error"}</span>`:""}<small>${it.last_sync?"Synced "+new Date(it.last_sync).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Not synced yet"}</small>
         ${bank.accounts.filter(a=>a.item_id===it.item_id).map(a=>`<div class="bk-acct"><span>${esc(a.name||a.subtype)} \u00b7\u00b7${esc(a.mask)}</span><span class="mono">${a.balance!=null?money(Number(a.balance)):""}</span></div>`).join("")}</div>
         <button class="btn ghost sm" data-bkrm="${esc(it.item_id)}" type="button">Disconnect</button></div>`).join("")||'<div class="muted">No accounts connected yet.</div>';
-    const rv=bank.review.filter(t=>!t.pending);
-    const rows=rv.slice(0,60).map(t=>{ const g=bankGuess(t);
-      return `<div class="bk-row" data-bkt="${esc(t.id)}"><div class="bk-l" title="${esc(t.name||"")}"><b>${esc(payeeName(t))}</b><small>${dd(t.date)} \u00b7 ${acctLbl(t.account_id)}</small>${t.name&&t.name!==payeeName(t)?`<small class="bk-raw">${esc(t.name)}</small>`:""}${g.ignore?`<div class="bk-hint">Looks like: ${esc(g.why||"not an expense")}</div>`:""}</div>
+    const G=new Map(); bank.review.forEach(t=>G.set(t.id,bankGuess(t)));
+    const rv=bank.review.filter(t=>!t.pending&&!(G.get(t.id).wait&&!t.auto)), waiting=bank.review.filter(t=>!t.pending&&G.get(t.id).wait&&!t.auto);
+    const rows=rv.slice(0,60).map(t=>{ const g=G.get(t.id);
+      return `<div class="bk-row" data-bkt="${esc(t.id)}"><div class="bk-l" title="${esc(t.name||"")}"><b>${esc(payeeName(t))}</b><small>${dd(t.date)} \u00b7 ${acctLbl(t.account_id)}</small>${g.look?`<small class="bk-why">${esc(g.look)}</small>`:""}${t.name&&t.name!==payeeName(t)?`<small class="bk-raw">${esc(t.name)}</small>`:""}${g.ignore?`<div class="bk-hint">Looks like: ${esc(g.why||"not an expense")}</div>`:""}</div>
         <span class="mono bk-amt">${money(Number(t.amount))}</span>
         <select class="bk-cat">${EXP_CATS.map(c=>`<option ${(g.ignore?c==="Other":g.cat===c)?"selected":""}>${esc(c)}</option>`).join("")}</select>
         <button class="btn sm ${g.ignore?"ghost":""}" data-bkadd type="button">Add expense</button>
         <span class="bk-skip"><select class="bk-ign">${IGNORE_WHY.map(w=>`<option ${(g.ignore?(g.why||"Other"):"Other")===w?"selected":""}>${esc(w)}</option>`).join("")}</select><button class="btn sm ${g.ignore?"":"ghost"}" data-bkskip type="button">Skip</button></span>
-        <label class="bk-rem"><input type="checkbox"><span>Always do this for ${esc(payeeName(t))}</span></label>
+        <label class="bk-rem"><input type="checkbox"><span>Always do this for ${esc(bankStore(t)?(bankStore(t)==="ebay"?"eBay":tc(bankStore(t))):payeeName(t))}</span></label>
 </div>`; }).join("");
     return `<div class="card rep-card" style="margin-top:14px">${head}${accts}</div>
-      <div class="card rep-card" style="margin-top:14px"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">To review${rv.length?` (${rv.length})`:""}</h2></div>
-        ${rv.length?`<div class="muted" style="font-size:13px;margin-bottom:8px">Money that left the bank or went on a card. Add the shop's costs as expenses; skip team pay, repair parts (already counted on work orders) and transfers. Tick "Always do this" and that payee is handled automatically from then on.</div>${rows}${rv.length>60?`<div class="muted" style="margin-top:8px">Showing the newest 60.</div>`:""}`:'<div class="muted">All caught up.</div>'}</div>`;
+      <div class="card rep-card" style="margin-top:14px"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Needs a look${rv.length?` (${rv.length})`:""}</h2>${bank.sorting?'<span class="spacer"></span><span class="pill amber">Sorting\u2026</span>':""}</div>
+        ${rv.length?`<div class="muted" style="font-size:13px;margin-bottom:8px">The portal sorts everything it's sure about by itself. These are the ones it couldn't tell: add a shop cost as an expense, or skip it. Tick "Always do this" and that payee is sorted automatically from then on.</div>${rows}${rv.length>60?`<div class="muted" style="margin-top:8px">Showing the newest 60.</div>`:""}`:'<div class="muted">All caught up.</div>'}${waiting.length?`<div class="muted" style="font-size:12.5px;margin-top:8px">${waiting.length} parts charge${waiting.length===1?" is":"s are"} waiting a few days to match a work order's part cost. If none matches after 7 days, it's filed as "Repair parts (not on a work order)".</div>`:""}</div>`+bankAutoHTML()+(R?booksCheckHTML(R):"");
+  }
+  // what the portal sorted by itself in the last 30 days, each with an Undo
+  function bankAutoHTML(){
+    const cut=Date.now()-30*dayMs, list=(bank.all||[]).filter(t=>t.auto==="done"&&tDay(t.date)>=cut).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    if(!list.length) return "";
+    const dd=d=>new Date(String(d).slice(0,10)+"T12:00").toLocaleDateString([],{month:"short",day:"numeric"});
+    const what=t=>t.status==="expense"?"Expense \u00b7 "+(t.category||""):(t.note||"Not an expense");
+    const ex=list.filter(t=>t.status==="expense").length;
+    return `<details class="card rep-card bk-autos" style="margin-top:14px"><summary><span class="bk-sumh">Sorted automatically (${list.length})</span><span class="muted">${ex} filed as expenses, ${list.length-ex} skipped \u00b7 last 30 days. Open to check or undo.</span></summary>
+      ${list.slice(0,150).map(t=>`<div class="bk-auto"><div class="bk-l"><b>${esc(payeeName(t))}</b><small>${dd(t.date)} \u00b7 ${esc(what(t))}</small></div><span class="mono bk-amt">${money(Number(t.amount))}</span><button class="btn ghost sm" data-bkundo="${esc(t.id)}" type="button">Undo</button></div>`).join("")}
+      ${list.length>150?`<div class="muted" style="margin-top:8px">Showing the newest 150.</div>`:""}</details>`;
+  }
+  function booksCheckHTML(R){
+    if(!(bank.all||[]).length) return "";
+    if(R.a<tDay(bank.since||"2000-01-01")) return `<div class="card rep-card" style="margin-top:14px"><h2 style="margin:0 0 6px">Books check</h2><div class="muted">Pick a period in the last 4 months to compare the bank with the portal.</div></div>`;
+    const C=booksCheck(R.a,R.b), tol=x=>Math.max(1,x*0.005), dd=d=>new Date(String(d).slice(0,10)+"T12:00").toLocaleDateString([],{month:"short",day:"numeric"});
+    let issues=0;
+    const gap=(rec,got,lagNote,inWord)=>{ const d=r2(got-rec); if(Math.abs(d)<=tol(Math.max(rec,got))) return '<div class="ck-ok">Matches</div>'; issues++;
+      return d<0?`<div class="ck-bad">${money(-d)} taken in the portal isn't in the bank${lagNote?" \u2014 "+lagNote:""}</div>`:`<div class="ck-bad">${money(d)} ${inWord} that isn't recorded in the portal</div>`; };
+    const line=(l,v)=>`<div class="ck-v"><span>${l}</span><span class="mono">${money(v)}</span></div>`;
+    const blk=(h,body)=>`<div class="ck"><b>${h}</b>${body}</div>`;
+    const zl=[]; C.zelle.miss.slice(0,5).forEach(t=>zl.push(`<li>${esc(payeeName(t))} \u00b7 ${dd(t.date)} \u00b7 <span class="mono">${money(Math.abs(Number(t.amount)))}</span> came in, no Zelle payment in the portal</li>`));
+    C.zelle.notIn.slice(0,5).forEach(p=>zl.push(`<li>#${esc(String(woNumOf(p.wo_id)||"?"))} \u00b7 ${dd(p.created_at||p.createdAt)} \u00b7 <span class="mono">${money(Number(p.amount))}</span> marked paid by Zelle, not in the bank</li>`));
+    const zMore=C.zelle.miss.length+C.zelle.notIn.length-zl.length; if(C.zelle.miss.length||C.zelle.notIn.length) issues++;
+    const zelle=`${line("Taken in the portal",C.zelle.rec)}${line("Received in the bank",C.zelle.got)}${zl.length?`<ul class="ck-list">${zl.join("")}${zMore>0?`<li>${zMore} more</li>`:""}</ul>`:'<div class="ck-ok">Every Zelle matches a payment</div>'}`;
+    const odd=C.other.odd; if(odd.length) issues++;
+    const teamGap=C.payroll>0&&Math.abs(C.team-C.payroll)>Math.max(5,C.payroll*0.01); if(teamGap) issues++;
+    if(C.open.length) issues++;
+    const startTxt=C.start>R.a&&C.start<R.b?`<div class="muted" style="font-size:12.5px">The portal started taking payments on ${dd(new Date(C.start).toISOString())}, so money coming in is compared from then.</div>`:"";
+    const moneyIn=C.from>=R.b?'<div class="muted">No payments in the portal for this period yet.</div>':
+      blk("Card payments",`${line("Taken in the portal, after fees",C.card.rec)}${line("Paid out to the bank (Square, QuickBooks)",C.card.got)}${gap(C.card.rec,C.card.got,"card payouts land 1\u20132 business days later","came in from card payouts")}`)
+      +blk("Zelle",zelle)
+      +blk("Cash and checks",`${line("Taken in the portal",C.cash.rec)}${line("Deposited at the bank",C.cash.got)}${gap(C.cash.rec,C.cash.got,"cash that hasn't been deposited yet","was deposited")}`)
+      +(C.other.rec||C.other.fin?blk("Financing and other",`${line("Taken in the portal as Other",C.other.rec)}${line("Financing payouts (Snap and others)",C.other.fin)}`):"")
+      +(odd.length?blk("Other money in",`<ul class="ck-list">${odd.slice(0,6).map(t=>`<li>${esc(payeeName(t))} \u00b7 ${dd(t.date)} \u00b7 <span class="mono">${money(Math.abs(Number(t.amount)))}</span></li>`).join("")}${odd.length>6?`<li>${odd.length-6} more</li>`:""}</ul><div class="muted" style="font-size:12.5px">Refunds from vendors, owner deposits and anything else that isn't a customer payment. Not counted as sales.</div>`):"");
+    const moneyOut=blk("Sorted charges",`${line("Filed as shop expenses",C.exp)}${C.partsNoWo?line("\u2003incl. repair parts not on a work order",C.partsNoWo):""}${line("Parts matched to work orders",C.parts)}${line("Transfers and card payments",C.xfer)}`)
+      +blk("Team pay",`${line("Sent to the team",C.team)}${C.payroll?line("Timesheets say (paid each Friday)",C.payroll):""}${C.payroll?(teamGap?`<div class="ck-bad">${money(Math.abs(r2(C.team-C.payroll)))} ${C.team>C.payroll?"more":"less"} sent than the timesheets \u2014 check pay rates, flag hours or a missed payment</div>`:'<div class="ck-ok">Matches</div>'):""}`)
+      +(C.open.length?`<div class="ck-bad" style="margin-top:6px">${C.open.length} item${C.open.length===1?"":"s"} (${money(C.openAmt)}) still need a look above</div>`:'<div class="ck-ok" style="margin-top:6px">Every charge is sorted</div>');
+    return `<div class="card rep-card bk-check" style="margin-top:14px"><div class="row" style="margin-bottom:6px;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Books check \u00b7 ${esc(R.label)}</h2><span class="spacer"></span><span class="pill ${issues?"amber":"green"}">${issues?issues+" to check":"Everything matches"}</span></div>
+      <div class="muted" style="font-size:13px;margin-bottom:8px">The bank compared with the portal: every payment taken should land in the bank, and every charge should be sorted.</div>${startTxt}
+      <div class="ck-grid"><div><h3 class="ck-h">Money in</h3>${moneyIn}</div><div><h3 class="ck-h">Money out</h3>${moneyOut}</div></div></div>`;
   }
   function bindBank(){
     const v=$("#view");
     const k=$("#bkKeys"); if(k) k.onclick=plaidKeysModal;
     const c=$("#bkConn"); if(c) c.onclick=connectBank;
     const sy=$("#bkSync"); if(sy) sy.onclick=()=>bankSync(false);
+    v.querySelectorAll("[data-bkundo]").forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await bankUndo(b.dataset.bkundo); toast("Undone \u2014 it's back in Needs a look"); }catch(e){ toast("Couldn't undo: "+(e.message||e)); } viewReports(); });
     v.querySelectorAll("[data-bkrm]").forEach(b=>b.onclick=async()=>{ if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Tap again to disconnect"; return; }
       try{ await plaidCall("remove",{item_id:b.dataset.bkrm}); toast("Disconnected"); await loadBank(); viewReports(); }catch(e){ toast(e.message); } });
     v.querySelectorAll("[data-bkt]").forEach(row=>{ const t=bank.review.find(x=>x.id===row.dataset.bkt); if(!t) return; const rem=()=>row.querySelector(".bk-rem input").checked;
@@ -3720,7 +3892,7 @@
     const total=r2(hits.reduce((x,h)=>x+Number(h.e.amount||0),0)), byCat={}; hits.forEach(h=>{ byCat[h.e.category]=r2((byCat[h.e.category]||0)+Number(h.e.amount||0)); });
     const bills=expenses.filter(e=>e.repeat==="monthly"&&(!e.repeat_until||e.repeat_until>=todayStr())), perMonth=r2(bills.reduce((x,e)=>x+Number(e.amount||0),0));
     const dd=t=>new Date(t).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"});
-    return bankHTML()+`<div class="row no-print" style="margin:14px 0 0;gap:8px"><span class="muted">Rent, utilities, insurance, tools, software \u2014 anything the shop pays for outside of customer repairs. Team pay and repair parts are already counted from timesheets and work orders.</span><span class="spacer"></span>${add}</div>
+    return bankHTML(R)+`<div class="row no-print" style="margin:14px 0 0;gap:8px"><span class="muted">Rent, utilities, insurance, tools, software \u2014 anything the shop pays for outside of customer repairs. Team pay and repair parts are already counted from timesheets and work orders.</span><span class="spacer"></span>${add}</div>
       <div class="stats rep-kpis"><div class="stat"><b>${money(total)}</b><span>Expenses \u00b7 ${esc(R.label)}</span></div><div class="stat"><b>${money(perMonth)}</b><span>Monthly bills (${bills.length})</span></div><div class="stat"><b>${hits.length}</b><span>Charges</span></div></div>`
       +card("By category", tbl([["Category"],["Amount","num"],["Share","num"]], Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>trow([`<button class="linkish xcat" type="button" data-xcat="${esc(c)}" data-xa="${R.a}" data-xb="${R.b}" data-xl="${esc(R.label)}">${esc(c)} <span class="xcat-go">\u203a</span></button>`,[money(v)],[total?Math.round(v/total*100)+"%":"\u2013"]])),
         total?trow(["<b>Total</b>",[`<b>${money(total)}</b>`],""]):""))
