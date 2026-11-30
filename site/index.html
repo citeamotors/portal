@@ -803,6 +803,16 @@
   .pay-in{margin-top:14px;padding-top:12px;border-top:2px solid var(--ink)}
   .pay-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:13px;text-transform:uppercase;letter-spacing:.12em}
   #woPickup:disabled{opacity:.45;cursor:not-allowed}
+  .qe label{margin-top:10px}.qe-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qe-row3{display:grid;grid-template-columns:90px 1fr 1fr;gap:10px}
+  .qe-job{border:1px solid var(--hairline);padding:10px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  .qe-jh,.qe-part{display:grid;grid-template-columns:minmax(0,1fr) 108px 84px 30px;gap:6px;width:100%;align-items:center}.qe-part{grid-template-columns:minmax(0,1fr) 56px 84px 30px}
+  .qe-job .x{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--steel);padding:0}.qe-num,.qe-qty{text-align:right}
+  .qe-tots{border-top:2px solid var(--ink);margin-top:10px;padding-top:8px}.qe-tots>div{display:flex;justify-content:space-between;padding:2px 0;font-size:14px}.qe-tots .qe-total{font-size:18px;font-weight:700;border-top:1px solid var(--hairline);margin-top:4px;padding-top:6px}
+  .qe-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .ql-rows{display:flex;flex-direction:column;max-height:60vh;overflow:auto}.ql-row{display:flex;gap:10px;justify-content:space-between;align-items:center;text-align:left;background:none;border:0;border-top:1px solid var(--hairline);padding:10px 2px;cursor:pointer;font:inherit;color:inherit}
+  .ql-row:hover{background:var(--sub)}.ql-l,.ql-r{display:flex;flex-direction:column;min-width:0}.ql-l small{color:var(--steel);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ql-r{align-items:flex-end;flex:0 0 auto}.ql-r small{color:var(--steel)}
+  #qeList .c{font-family:var(--mono);margin-left:6px}
+  @media (max-width:560px){ .qe-jh{grid-template-columns:1fr 1fr 30px}.qe-jh [data-qf=title]{grid-column:1/-1} .qe-row3{grid-template-columns:70px 1fr 1fr} }
   .qc-box{border:1px solid var(--ink);border-left:6px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:8px;width:100%}.qc-box span{color:var(--steel);font-size:13.5px}
   .paycard .x{padding:0 0 0 6px;font-size:18px;vertical-align:-2px}
   .scanrow label.btn,.keyrow label.btn{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;color:var(--ink)}
@@ -4966,7 +4976,7 @@
     const sub=r2(Number(s.labor_total||0)+Number(s.parts_total||0)-Number(s.discount||0));
     return `<div class="inv" id="${opt.id||"invoice"}">
       <div class="inv-head"><img src="${logo}" alt="Citea Motors"><div class="inv-shop">3274 Palm Parkway<br>Las Vegas, NV 89104<br>Phone: (702) 907-2107<br>citeamotors.com</div></div>
-      <div class="inv-title"><span>${esc(kind)}${no}</span><span>Balance Due <b>${money(bal)}</b></span></div>
+      <div class="inv-title"><span>${esc(kind)}${no}</span><span>${/estimate/i.test(kind)?"Estimate total":"Balance Due"} <b>${money(bal)}</b></span></div>
       <div class="inv-bars">
         <div><b>Customer</b>${esc(s.customer||"")}${s.phone?`<br>${esc(s.phone)}`:""}${s.email?`<br>${esc(s.email)}`:""}</div>
         <div><b>Vehicle</b>${esc(veh)}${s.engine?`<br>${esc(s.engine)}`:""}${vin?`<br>VIN <span class="mono">${vinHTML}</span>`:""}${s.mileage?`<br>Odometer in ${esc(s.mileage)}`:""}${String(s.plate||"").trim().length>2?`<br>License plate ${esc(s.plate)}`:""}</div>
@@ -4999,7 +5009,7 @@
   function receiptHTML(d){
     const s=d.snapshot||{}, done=d.stage==="invoice", ap=d.approval, pct=Number((d.pay||{}).cash_discount_pct||0);
     const ph=(d.photos||[]).slice(0,12);
-    const extra=`${preRcHTML(d.pre)}${ap?`<div class="rc-appr">Estimate approved and signed${ap.signer?" by "+esc(ap.signer):""}${ap.at?" on "+esc(fmtWhen(ap.at)):""}.</div>`:""}
+    const extra=`${s.est_note?`<div class="rc-appr">${esc(s.est_note)}</div>`:""}${preRcHTML(d.pre)}${ap?`<div class="rc-appr">Estimate approved and signed${ap.signer?" by "+esc(ap.signer):""}${ap.at?" on "+esc(fmtWhen(ap.at)):""}.</div>`:""}
       ${ph.length?`<div class="rc-ph"><div class="band">Photos of your vehicle</div><div class="rc-gal">${ph.map(u=>`<img src="${esc(u)}" alt="">`).join("")}</div></div>`:""}
 `;
     return invoiceHTML(d,{id:"receiptDoc",title:done?"Invoice":"Estimate",extra,fine:(done?INV_FINE:TERMS_TXT+" "+FINE_PRINT)+" Questions? Call or text (702) 907-2107."});
@@ -5655,6 +5665,123 @@
   }
 
   /* ----- Work in progress ----- */
+  /* ---------- quick estimates: phone quotes with no VIN or full customer details; print, text, or turn into a work order later ---------- */
+  const QE={list:null,busy:false};
+  async function qeLoad(force){
+    if(QE.busy||(QE.list&&!force)) return QE.list; QE.busy=true;
+    try{ const {data,error}=await sb.from("quick_estimates").select("*").order("updated_at",{ascending:false}).limit(300); if(!error) QE.list=data||[]; }
+    finally{ QE.busy=false; }
+    return QE.list;
+  }
+  const qeBlank=()=>({name:"",phone:"",year:"",make:"",model:"",notes:"",jobs:[{title:"",mode:"hrs",hours:"",flat:"",parts:[]}]});
+  // the estimate as a work order shape, so the totals, tax and printout are exactly the work order's
+  function qePseudo(d){
+    const labor=[], parts=[];
+    (d.jobs||[]).forEach(x=>{ const k=x.key||(x.key=lineId()), t=String(x.title||"").trim(); if(!t&&!(x.parts||[]).some(p=>String(p.desc||"").trim())) return;
+      labor.push([t||"Parts",x.mode==="flat"?0:Number(x.hours)||0,x.mode==="flat"&&x.flat!==""?Number(x.flat)||0:null,null,k,null,null,null]);
+      (x.parts||[]).forEach(p=>{ if(String(p.desc||"").trim()) parts.push({lid:p.lid||(p.lid=lineId()),qty:Number(p.qty)||1,desc:String(p.desc).trim(),price:Number(p.price)||0,jobKey:k,partId:null}); }); });
+    return {id:"qe",year:d.year||"",make:d.make||"",model:d.model||"",labor,parts,discounts:[],rate:null,customerId:"",status:"estimate"};
+  }
+  const qeWho=d=>String(d.name||"").trim()||(phoneDigits(d.phone)?fmtPhone(d.phone):"")||"No name";
+  const qeCar=d=>[d.year,d.make,d.model].map(x=>String(x||"").trim()).filter(Boolean).join(" ");
+  function qeSnapshot(d){
+    const j=qePseudo(d), s=snapshotFor(j);
+    Object.assign(s,{customer:String(d.name||"").trim(),first:String(d.name||"").trim().split(/\s+/)[0]||"",phone:fmtPhone(d.phone||""),email:"",address:"",
+      year:d.year||"",make:d.make||"",model:d.model||"",engine:"",plate:"",status:"estimate",wo_date:todayStr(),advisor:me.name||"Basir Dur",rate:woTotals(j).rate,title:"",est_note:String(d.notes||"").trim()});
+    s.labor=s.jobs.flatMap(x=>x.labor); s.parts=s.jobs.flatMap(x=>x.parts); delete s.number;
+    return s;
+  }
+  function qePrint(d){ return CustReceipt.printReceipt({stage:"estimate",snapshot:qeSnapshot(d),photos:[],payments:[],pay:{cash_discount_pct:cashDiscPct()},pre:null}); }
+  function qeText(d){
+    const j=qePseudo(d), t=woTotals(j), g=jobGroups(j), first=String(d.name||"").trim().split(/\s+/)[0], car=qeCar(d);
+    const lines=g.map(x=>`- ${x.title}: ${money(x.total)}`).join("\n");
+    const msg=`Hi${first?" "+first:""}, here's your estimate from Citea Motors${car?" for your "+car:""}:\n${lines}\nTotal: ${money(t.total)}${t.tax?" (incl. "+money(t.tax)+" tax on parts)":""}\n${String(d.notes||"").trim()?String(d.notes).trim()+"\n":""}Call or text (702) 907-2107 to book. 3274 Palm Pkwy, Las Vegas.`;
+    textModal("Text the estimate", {name:d.name||"",phone:d.phone||""}, msg, "Send this estimate to", null);
+  }
+  function qeConvert(rec){
+    const d=rec.data||{}, j=qePseudo(d), dig=phoneDigits(d.phone);
+    const c=dig?db.customers.find(x=>phoneDigits(x.phone)===dig):(String(d.name||"").trim()?db.customers.find(x=>String(x.name||"").trim().toLowerCase()===String(d.name).trim().toLowerCase()):null);
+    const preset={id:uid(),labor:j.labor,parts:j.parts,year:j.year,make:j.make,model:j.model,title:(j.labor[0]||[])[0]||"",notes:String(d.notes||"").trim()};
+    if(c){ preset.customerId=c.id; const v=db.vehicles.find(v=>v.customerId===c.id&&String(v.model||"").toLowerCase()===String(d.model||"").toLowerCase()&&String(v.year||"")===String(d.year||""));
+      if(v) Object.assign(preset,{vehicleId:v.id,vin:v.vin||"",engine:v.engine||"",plate:v.plate||""}); }
+    else { if(String(d.name||"").trim()) preset._cName=String(d.name).trim(); if(dig) preset._cPhone=fmtPhone(d.phone); }
+    sb.from("quick_estimates").update({converted_wo:preset.id,updated_at:new Date().toISOString()}).eq("id",rec.id).then(()=>{ rec.converted_wo=preset.id; });
+    closeModal(); openWO(null,preset);
+    toast(c?"Work order started for "+c.name+" \u2014 add the VIN and mileage, then save":"Work order started \u2014 add the customer, VIN and mileage, then save");
+  }
+  function qeEditor(rec){
+    rec=rec||{id:uid(),data:qeBlank(),isNew:true}; const d=JSON.parse(JSON.stringify(rec.data||qeBlank())); if(!(d.jobs||[]).length) d.jobs=[qeBlank().jobs[0]];
+    const conv=rec.converted_wo&&db.jobs.find(x=>x.id===rec.converted_wo);
+    const jobHTML=(x,i)=>`<div class="qe-job" data-qj="${i}">
+        <div class="qe-jh"><input data-qf="title" placeholder="Job ${i+1}, e.g. Front lower control arms" value="${esc(x.title||"")}">
+          <select data-qf="mode"><option value="hrs" ${x.mode!=="flat"?"selected":""}>Hours</option><option value="flat" ${x.mode==="flat"?"selected":""}>Flat price</option></select>
+          <input data-qf="${x.mode==="flat"?"flat":"hours"}" inputmode="decimal" placeholder="${x.mode==="flat"?"$":"hrs"}" value="${esc(x.mode==="flat"?x.flat:x.hours)}" class="mono qe-num">
+          ${d.jobs.length>1?`<button class="x" data-qjdel="${i}" type="button" aria-label="Remove job">\u00d7</button>`:""}</div>
+        ${(x.parts||[]).map((p,k)=>`<div class="qe-part" data-qp="${k}"><input data-qpf="desc" placeholder="Part" value="${esc(p.desc||"")}"><input data-qpf="qty" inputmode="decimal" placeholder="Qty" value="${esc(p.qty??1)}" class="mono qe-qty"><input data-qpf="price" inputmode="decimal" placeholder="$ each" value="${esc(p.price??"")}" class="mono qe-num"><button class="x" data-qpdel="${k}" type="button" aria-label="Remove part">\u00d7</button></div>`).join("")}
+        <button class="btn ghost sm" data-qpadd="${i}" type="button">+ Part</button></div>`;
+    const totHTML=()=>{ const j=qePseudo(d), t=woTotals(j); return `<div><span>Labor</span><b class="mono">${money(t.labor)}</b></div><div><span>Parts</span><b class="mono">${money(t.parts)}</b></div><div><span>Tax on parts</span><b class="mono">${money(t.tax)}</b></div><div class="qe-total"><span>Total</span><b class="mono">${money(t.total)}</b></div>`; };
+    const rateTxt=()=>{ const r=defaultRate(d.make); return `Labor at ${money(r).replace(".00","")}/hr${isTesla(d.make)?" (Tesla)":""}, tax ${(SET().tax*100).toFixed(3).replace(/0+$/,"")}% on parts only.`; };
+    modal(`<div class="qe"><div class="row" style="align-items:center;margin-bottom:4px"><h2 style="margin:0">Quick estimate</h2><span class="spacer"></span>${conv?`<span class="pill green">Work order #${esc(String(conv.number||""))}</span>`:""}</div>
+      <div class="hint" style="margin:0 0 10px">For phone quotes. Only the jobs are needed; name, phone and car are optional and can be added when it becomes a work order.</div>
+      <div class="qe-row2"><div><label>Name</label><input id="qeName" placeholder="Optional" value="${esc(d.name||"")}"></div><div><label>Phone</label><input id="qePhone" inputmode="tel" placeholder="Optional" value="${esc(d.phone||"")}"></div></div>
+      <div class="qe-row3"><div><label>Year</label><input id="qeYear" inputmode="numeric" value="${esc(d.year||"")}"></div><div><label>Make</label><input id="qeMake" value="${esc(d.make||"")}"></div><div><label>Model</label><input id="qeModel" value="${esc(d.model||"")}"></div></div>
+      <label>Jobs</label><div id="qeJobs"></div>
+      <button class="btn ghost sm" id="qeAddJob" type="button">+ Add job</button>
+      <label>Note on the estimate</label><textarea id="qeNotes" rows="2" placeholder="Optional, e.g. customer is bringing the parts">${esc(d.notes||"")}</textarea>
+      <div class="hint" id="qeRate"></div>
+      <div class="qe-tots" id="qeTots"></div>
+      <div class="qe-btns"><button class="btn" id="qeSave" type="button">Save</button><button class="btn dark" id="qePrint" type="button">Print</button><button class="btn ghost" id="qeText" type="button">Text it</button>
+        <button class="btn ghost" id="qeConv" type="button">${conv?"Open work order #"+esc(String(conv.number||"")):"Turn into a work order"}</button>
+        ${rec.isNew?"":`<button class="btn ghost" id="qeDel" type="button">Delete</button>`}<button class="btn ghost" data-close type="button">Close</button></div></div>`, root=>{
+      const $q=s=>root.querySelector(s);
+      const paint=()=>{ $q("#qeJobs").innerHTML=d.jobs.map(jobHTML).join(""); bindJobs(); totals(); };
+      const totals=()=>{ $q("#qeTots").innerHTML=totHTML(); $q("#qeRate").textContent=rateTxt(); };
+      const top=()=>{ d.name=$q("#qeName").value; d.phone=$q("#qePhone").value; d.year=$q("#qeYear").value.trim(); d.make=$q("#qeMake").value.trim(); d.model=$q("#qeModel").value.trim(); d.notes=$q("#qeNotes").value; };
+      ["#qeName","#qePhone","#qeYear","#qeMake","#qeModel","#qeNotes"].forEach(s=>$q(s).oninput=()=>{ top(); totals(); });
+      function bindJobs(){
+        root.querySelectorAll("[data-qj]").forEach(el=>{ const x=d.jobs[+el.dataset.qj];
+          el.querySelectorAll("[data-qf]").forEach(f=>{ const k=f.dataset.qf;
+            if(k==="mode") f.onchange=()=>{ x.mode=f.value; paint(); };
+            else f.oninput=()=>{ x[k]=f.value; totals(); }; });
+          el.querySelectorAll("[data-qp]").forEach(pr=>{ const p=x.parts[+pr.dataset.qp]; pr.querySelectorAll("[data-qpf]").forEach(f=>f.oninput=()=>{ p[f.dataset.qpf]=f.value; totals(); }); });
+          el.querySelectorAll("[data-qpdel]").forEach(b=>b.onclick=()=>{ x.parts.splice(+b.dataset.qpdel,1); paint(); });
+          const pa=el.querySelector("[data-qpadd]"); pa.onclick=()=>{ (x.parts=x.parts||[]).push({desc:"",qty:1,price:""}); paint(); const ps=root.querySelectorAll(`[data-qj="${el.dataset.qj}"] [data-qpf=desc]`); ps[ps.length-1].focus(); };
+          const del=el.querySelector("[data-qjdel]"); if(del) del.onclick=()=>{ d.jobs.splice(+del.dataset.qjdel,1); paint(); }; });
+      }
+      $q("#qeAddJob").onclick=()=>{ d.jobs.push({title:"",mode:"hrs",hours:"",flat:"",parts:[]}); paint(); const ts=root.querySelectorAll("[data-qf=title]"); ts[ts.length-1].focus(); };
+      const hasWork=()=>qePseudo(d).labor.length>0;
+      const saveIt=async(quiet)=>{ top(); if(!hasWork()){ toast("Add at least one job."); return false; }
+        const t=woTotals(qePseudo(d)), row={id:rec.id,data:d,total:t.total,updated_at:new Date().toISOString()};
+        const {error}=await sb.from("quick_estimates").upsert(row); if(error){ toast("Not saved: "+error.message); return false; }
+        rec.data=JSON.parse(JSON.stringify(d)); rec.total=t.total; if(rec.isNew){ delete rec.isNew; (QE.list=QE.list||[]).unshift(rec); }
+        if(!quiet) toast("Quick estimate saved \u00b7 "+money(t.total)); if(tab==="wip") viewWipCount(); return true; };
+      $q("#qeSave").onclick=async()=>{ if(await saveIt()) closeModal(); };
+      $q("#qePrint").onclick=async()=>{ if(!(await saveIt(true))) return; qePrint(d); };
+      $q("#qeText").onclick=async()=>{ if(!(await saveIt(true))) return; if(!phoneDigits(d.phone)){ toast("Add the customer's phone number first."); return; } qeText(d); };
+      $q("#qeConv").onclick=async()=>{ if(conv){ closeModal(); openWO(conv.id); return; } if(!(await saveIt(true))) return; qeConvert(rec); };
+      const dl=$q("#qeDel"); if(dl) dl.onclick=async()=>{ if(dl.dataset.sure!=="1"){ dl.dataset.sure="1"; dl.textContent="Tap again to delete"; return; }
+        const {error}=await sb.from("quick_estimates").delete().eq("id",rec.id); if(error){ toast(error.message); return; }
+        QE.list=(QE.list||[]).filter(x=>x.id!==rec.id); closeModal(); toast("Quick estimate deleted"); if(tab==="wip") viewWipCount(); };
+      paint(); if(rec.isNew) setTimeout(()=>{ const t=$q("[data-qf=title]"); if(t) t.focus(); },50);
+    });
+  }
+  async function qeListModal(){
+    const list=await qeLoad(true)||[];
+    const when=x=>new Date(x.updated_at||x.created_at).toLocaleDateString([],{month:"short",day:"numeric"});
+    modal(`<div class="row" style="align-items:center;margin-bottom:8px"><h2 style="margin:0">Quick estimates</h2><span class="spacer"></span><button class="btn sm" id="qlNew" type="button">+ New</button></div>
+      <input id="qlQ" type="search" placeholder="Search name, phone, car or job" style="margin-bottom:8px">
+      <div id="qlRows" class="ql-rows"></div><div class="row end" style="margin-top:10px"><button class="btn ghost" data-close type="button">Close</button></div>`, root=>{
+      const draw=q=>{ q=String(q||"").toLowerCase().trim();
+        const rows=list.filter(x=>{ const d=x.data||{}; return !q||[d.name,d.phone,qeCar(d),...(d.jobs||[]).map(j=>j.title)].join(" ").toLowerCase().includes(q); });
+        root.querySelector("#qlRows").innerHTML=rows.map(x=>{ const d=x.data||{}, w=db.jobs.find(j=>j.id===x.converted_wo);
+          return `<button class="ql-row" data-ql="${esc(x.id)}" type="button"><span class="ql-l"><b>${esc(qeWho(d))}</b><small>${esc([qeCar(d),(d.jobs||[]).map(j=>j.title).filter(Boolean).join(", ")].filter(Boolean).join(" \u00b7 "))}</small></span>
+            <span class="ql-r"><b class="mono">${money(x.total)}</b><small>${w?"WO #"+esc(String(w.number||"")):when(x)}</small></span></button>`; }).join("")||'<div class="muted" style="padding:10px 0">No quick estimates yet.</div>'; 
+        root.querySelectorAll("[data-ql]").forEach(b=>b.onclick=()=>qeEditor(list.find(x=>x.id===b.dataset.ql))); };
+      root.querySelector("#qlQ").oninput=e=>draw(e.target.value); root.querySelector("#qlNew").onclick=()=>qeEditor(); draw("");
+    });
+  }
+  // the "Quick estimates" button on the board shows how many are saved
+  function viewWipCount(){ const b=$("#qeList"); if(!b) return; const n=(QE.list||[]).filter(x=>!(x.converted_wo&&db.jobs.some(j=>j.id===x.converted_wo))).length; b.querySelector(".c").textContent=n; }
   function viewWip(){
     // a price change after approval sends the work order back to Estimates until the customer approves again
     const stale=db.jobs.filter(j=>isWO(j)&&!["estimate","picked_up"].includes(j.status)&&lastApproval(j)&&!validApproval(j));
@@ -5691,6 +5818,7 @@
         ${chip("all","All",open.length)}${chip("urgent","Urgent",open.filter(j=>j.priority==="high").length)}${chip("parts","Waiting",open.filter(j=>j.status==="waiting_parts").length)}
         ${techs.slice().sort((a,b)=>techBusy(b)-techBusy(a)).map(u=>chip("u:"+u.id,(techBusy(u)?'<i class="busy-dot" title="Working on a car now"></i>':"")+esc(u.name),open.filter(j=>onCrew(j,u.id)).length)).join("")}
         <span class="spacer"></span>
+        ${me.role==="manager"?`<button class="btn sm" id="qeNew" type="button">+ Quick estimate</button><button class="btn ghost sm" id="qeList" type="button">Quick estimates <span class="c">${(QE.list||[]).filter(x=>!(x.converted_wo&&db.jobs.some(j=>j.id===x.converted_wo))).length}</span></button>`:""}
         <input id="wipQ" placeholder="Filter board\u2026" value="${esc(viewWip.q||"")}" style="width:200px">
         <label class="inline"><input type="checkbox" id="wipClosed" ${viewWip.showClosed?"checked":""}> Picked up</label>
       </div>
@@ -5705,6 +5833,7 @@
     $("#view").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ viewWip.f=b.dataset.f; viewWip(); });
     const qi=$("#wipQ"); qi.oninput=e=>{ viewWip.q=e.target.value; const pos=e.target.selectionStart; viewWip(); const n=$("#wipQ"); n.focus(); n.setSelectionRange(pos,pos); };
     $("#wipClosed").onchange=e=>{ viewWip.showClosed=e.target.checked; viewWip(); };
+    { const qn=$("#qeNew"), ql=$("#qeList"); if(qn) qn.onclick=()=>qeEditor(); if(ql){ ql.onclick=()=>qeListModal(); if(!QE.list) qeLoad().then(viewWipCount); } }
     // computers: size the board to the rest of the screen; keep each column's scroll spot when the board refreshes
     { const kb=document.querySelector(".kanban.mtab"); viewWip.ks=viewWip.ks||{};
       const fitK=()=>{ if(!kb.isConnected) return removeEventListener("resize",fitK); if(innerWidth<=700){ kb.classList.remove("fit"); kb.style.height=""; return; }
@@ -6537,6 +6666,7 @@
                 <button class="btn" id="woSave" ${existing?'hidden aria-hidden="true"':""}>Create work order</button>
                 ${existing&&me.role==="manager"&&j.pickup?`<button class="pickup-rec" id="woPickupRec" type="button"><span class="pill green">Picked up</span> Signed by <b>${esc(j.pickup.name)}</b> \u00b7 ${esc(new Date(j.pickup.at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}<span class="muted">View</span></button>`
                   :existing&&me.role==="manager"&&j.customerId&&j.status==="completed"?(r2(woTotals(j).total-paidOf(j))>0.004?`<button class="btn" id="woPickup" type="button" disabled title="Collect the balance first">Vehicle picked up \u00b7 balance due</button>`:`<button class="btn" id="woPickup" type="button">Vehicle picked up</button>`):""}
+                ${existing&&me.role==="manager"&&!["completed","picked_up"].includes(j.status)?`<button class="btn ghost" id="woPrintEst" type="button">Print estimate</button>`:""}
                 ${existing&&me.role==="manager"&&j.status==="qc"?`<div class="qc-box"><b>Final QC</b><span>The technician finished this car. Check the tech notes and the estimate, make any changes, then move it on.</span><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="woQcOk" type="button">QC done \u00b7 ready for pickup</button><button class="btn ghost" id="woQcBack" type="button">Send back to the technician</button></div></div>`:""}
                 ${existing&&me.role==="manager"&&j.customerId&&j.status==="picked_up"?`<button class="btn ghost" id="woReview" type="button">${j.reviewAsked?"Review requested \u2713 \u00b7 ask again":"Ask for a Google review"}</button>`:""}
                 <div class="row" style="gap:8px">${existing&&(me.dbRole==="owner"||me.dbRole==="gm")?'<button class="btn ghost sm" id="woDel">Delete complete work order</button>':""}<span class="spacer"></span><button class="btn ghost sm" id="woCancel">${existing?"Close":"Cancel"}</button></div>
@@ -6696,6 +6826,7 @@
       const wrv=$("#woReview"); if(wrv) wrv.onclick=()=>askReview(j);
       const wpu=$("#woPickup"); if(wpu) wpu.onclick=()=>{ if(!persistWO()) return; pickupSign(db.jobs.find(x=>x.id===j.id)||existing); };
       const wpr=$("#woPickupRec"); if(wpr) wpr.onclick=()=>pickupRecord(db.jobs.find(x=>x.id===j.id)||existing);
+      const wpe=$("#woPrintEst"); if(wpe) wpe.onclick=()=>{ if(!persistWO()) return; printCustReceipt(db.jobs.find(x=>x.id===j.id)||existing); };
       const qok=$("#woQcOk"), qbk=$("#woQcBack");
       if(qok) qok.onclick=()=>{ if(!persistWO()) return; const live=db.jobs.find(x=>x.id===j.id)||existing; setStatus(live,"completed"); save(); toast("QC done \u2014 #"+(live.number||"")+" is ready for pickup"); openWO(live.id); };
       if(qbk) qbk.onclick=()=>{ if(!persistWO()) return; const live=db.jobs.find(x=>x.id===j.id)||existing; setStatus(live,"in_progress"); save(); toast("Sent back to the technician"); openWO(live.id); };
