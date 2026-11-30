@@ -1,0 +1,8 @@
+# Cloudflare deploys this automatically from GitHub (Workers Builds, root directory apps/photos-worker).
+name = "citea-photos"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "citea-photos"
