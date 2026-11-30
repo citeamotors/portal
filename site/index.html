@@ -3381,11 +3381,13 @@
   /* ---------- team ---------- */
   /* ---------- reports (managers see operations; money sections owners only) ---------- */
   function reportRange(key){
-    const now=new Date(), ws=weekStart(now), lws=new Date(ws); lws.setDate(lws.getDate()-7);
+    // weeks follow the pay week (Friday to Thursday), so a week's sales and its payroll line up
+    const now=new Date(), ws=payWeekStart(now), lws=new Date(ws); lws.setDate(lws.getDate()-7);
+    const wl=(a,l)=>{ const e=new Date(a); e.setDate(e.getDate()+6); const f=d=>d.toLocaleDateString([],{month:"short",day:"numeric"}); return l+" \u00b7 "+f(a)+" \u2013 "+f(e); };
     const mo=new Date(now.getFullYear(),now.getMonth(),1), pmo=new Date(now.getFullYear(),now.getMonth()-1,1);
     const R={
-      week:{from:ws,to:new Date(ws.getTime()+7*86400000),label:"This week"},
-      lastweek:{from:lws,to:ws,label:"Last week"},
+      week:{from:ws,to:new Date(ws.getTime()+7*86400000),label:wl(ws,"This week")},
+      lastweek:{from:lws,to:ws,label:wl(lws,"Last week")},
       month:{from:mo,to:new Date(now.getFullYear(),now.getMonth()+1,1),label:"This month"},
       lastmonth:{from:pmo,to:mo,label:"Last month"},
       ytd:{from:new Date(now.getFullYear(),0,1),to:new Date(now.getTime()+86400000),label:"Year to date"}
@@ -4143,7 +4145,7 @@
     }
     // ---- Our cars: the cars we buy, fix and sell (customer "Citea Motors"): time, parts, labor and profit per car (owners only)
     if(fin) S.ourcars=ourCarsReport(card,tbl,trow);
-    const rangeBtns=[["today","Today"],["yesterday","Yesterday"],["week","This week"],["lastweek","Last week"],["month","This month"],["lastmonth","Last month"],["ytd","Year to date"],["custom","Custom"]]
+    const rangeBtns=[["today","Today"],["yesterday","Yesterday"],["week","This week (Fri\u2013Thu)"],["lastweek","Last week"],["month","This month"],["lastmonth","Last month"],["ytd","Year to date"],["custom","Custom"]]
       .map(([k,l])=>`<button class="btn ${R.key===k?"":"ghost"} sm" style="margin:0 6px 6px 0" data-range="${k}" type="button">${l}</button>`).join("");
     if(fin){ S.pl=plReport(R,card,tbl,trow,kvT,tx); S.bs=bsReport(card,tbl,trow); S.expenses=expReport(R,card,tbl,trow); }
     const catBtns=REP_CATS.filter(([k])=>!["ourcars","pl","bs","expenses"].includes(k)||fin).map(([k,l])=>`<button type="button" class="chip ${cat===k?"on":""}" data-rcat="${k}">${l}</button>`).join("");
@@ -4159,7 +4161,7 @@
     $("#repPrint").onclick=()=>window.print();
     $("#view").querySelectorAll("[data-tix]").forEach(el=>el.onclick=()=>{ const t=el.dataset.tixt||((el.querySelector("td")||el).textContent||"").trim(); repTickets(t.replace(/<[^>]*>/g,""), jobsById(TX[+el.dataset.tix]), R, fin); });
     $("#view").querySelectorAll("[data-wo1]").forEach(el=>el.onclick=()=>{ openWO.from="reports"; openWO(el.dataset.wo1); });
-    $("#view").querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{ viewReports.range=b.dataset.range; if(b.dataset.range==="custom"&&!viewReports.from){ viewReports.from=todayStr(weekStart()); viewReports.to=todayStr(); } viewReports(); });
+    $("#view").querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{ viewReports.range=b.dataset.range; if(b.dataset.range==="custom"&&!viewReports.from){ viewReports.from=todayStr(payWeekStart()); viewReports.to=todayStr(); } viewReports(); });
     $("#view").querySelectorAll("[data-rcat]").forEach(b=>b.onclick=()=>{ viewReports.cat=b.dataset.rcat; viewReports(); window.scrollTo(0,0); setRoute("#"+slugOf("reports")+"/"+viewReports.cat); });
     const rf=$("#repFrom"), rt=$("#repTo"); if(rf) rf.onchange=()=>{ viewReports.from=rf.value; if(viewReports.to<rf.value) viewReports.to=rf.value; viewReports(); }; if(rt) rt.onchange=()=>{ viewReports.to=rt.value; viewReports(); };
     $("#view").querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>approvalRecord(b.dataset.rec));
