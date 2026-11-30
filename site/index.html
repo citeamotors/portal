@@ -2460,7 +2460,8 @@
     const d=wsData||{labor:{},photos:[],items:{},pok:{}};
     const groups=wo?jobGroups(j):[];
     const noteOf=k=>String(((j.labor||[]).find(l=>l&&l[4]===k)||[])[7]||"").trim();
-    const linesOf=g=>g.labor.filter(l=>String(l[0]||"").trim()&&(Number(l[1])||Number(l[2])||!(g.labor.length>1||g.parts.length)));
+    // every named task on the job: billed lines, flat-price lines, tasks with tech (flag) hours, and the extra tasks listed under the job
+    const linesOf=g=>g.labor.filter(l=>String(l[0]||"").trim()&&(Number(l[1])||Number(l[2])||Number(l[3])||l[6]||!(g.labor.length>1||g.parts.length)));
     const gDone=g=>{ const ls=linesOf(g); return ls.length?ls.every(l=>d.labor[l[4]]):!!d.labor[g.key]; };
     const keyMs=k=>db.jobTime.filter(s=>s.jobId===j.id&&s.lineKey===k).reduce((a,s)=>a+((s.end||Date.now())-s.start),0);
     const mine=runningTask(me.id);
