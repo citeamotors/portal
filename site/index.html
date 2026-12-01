@@ -5034,6 +5034,12 @@
     // phones open the print sheet after print() returns, so only undo this once printing is really over
     // (the class only changes the printed page, never the screen)
     const done=()=>{ window.removeEventListener("afterprint",done); document.body.classList.remove("print-inv"); document.title=old; };
+    // the first Mac app (before Dec 2026) can't print: say so instead of doing nothing
+    const wk=window.webkit&&window.webkit.messageHandlers;
+    if(wk&&!wk.citeaPrint&&/Macintosh/.test(navigator.userAgent)&&!/Safari\//.test(navigator.userAgent)){
+      if(typeof toast==="function") toast("Printing needs the updated Mac app: Settings \u2192 Get the app \u2192 Download for Mac. Or open teams.citeamotors.com in Chrome or Safari.");
+      return;
+    }
     document.body.classList.add("print-inv"); window.addEventListener("afterprint",done);
     window.print();
   }
