@@ -1166,7 +1166,7 @@
     body.print-inv #printArea .inv{padding:0}
     body.print-inv .inv-cols{grid-template-columns:52px 1fr 92px 62px 70px 78px} body.print-inv .inv-cols .pn,body.print-inv .inv-cols .sl{display:block} body.print-inv .inv-job .pn,body.print-inv .inv-job .sl{display:table-cell} body.print-inv .inv-job col.pn,body.print-inv .inv-job col.sl{display:table-column}
     body.print-inv .inv-job{break-inside:avoid} body.print-inv .inv-fine,body.print-inv .inv-sign,body.print-inv .inv-close{break-inside:avoid}
-    body.print-inv .inv-bars{grid-template-columns:1fr 1fr 1fr}
+    body.print-inv .inv-bars{grid-template-columns:1fr 1fr 1fr} body.print-inv .inv-bars>div:last-child{grid-column:auto}
     @page{margin:12mm}
   }
   /* RECEIPT-CSS-END */
