@@ -6,7 +6,7 @@ import WebKit
 let HOME = URL(string: "https://teams.citeamotors.com/")!
 let OWN_HOSTS: Set<String> = ["teams.citeamotors.com"]
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var web: WKWebView!
 
@@ -15,6 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         cfg.websiteDataStore = .default()                 // stay logged in between launches
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = true
         cfg.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        // the page's Print buttons call window.print(), which a Mac web view ignores: route it to the Mac print dialog
+        cfg.userContentController.add(self, name: "citeaPrint")
+        cfg.userContentController.addUserScript(WKUserScript(source: "window.print=function(){try{window.webkit.messageHandlers.citeaPrint.postMessage(1)}catch(e){}};",
+                                                             injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web = WKWebView(frame: .zero, configuration: cfg)
         web.navigationDelegate = self
         web.uiDelegate = self
@@ -53,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         sub("Citea", [it("About Citea Motors", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""), .separator(),
                       it("Hide Citea", #selector(NSApplication.hide(_:)), "h"), .separator(),
                       it("Quit Citea", #selector(NSApplication.terminate(_:)), "q")])
+        sub("File", [it("Print\u{2026}", #selector(printPage), "p")])
         sub("Edit", [it("Undo", Selector(("undo:")), "z"), it("Redo", Selector(("redo:")), "z", [.command, .shift]), .separator(),
                      it("Cut", #selector(NSText.cut(_:)), "x"), it("Copy", #selector(NSText.copy(_:)), "c"),
                      it("Paste", #selector(NSText.paste(_:)), "v"), it("Select All", #selector(NSText.selectAll(_:)), "a")])
@@ -64,6 +69,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         NSApp.mainMenu = main
     }
     @objc func reload() { web.reload() }
+
+    // ---- printing (estimates, invoices, receipts): the page sets up what to print, then asks the Mac to print it
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { if m.name == "citeaPrint" { printPage() } }
+    @objc func printPage() {
+        let info = (NSPrintInfo.shared.copy() as? NSPrintInfo) ?? NSPrintInfo.shared
+        info.horizontalPagination = .fit; info.verticalPagination = .automatic
+        info.isHorizontallyCentered = true; info.isVerticallyCentered = false
+        info.topMargin = 18; info.bottomMargin = 18; info.leftMargin = 18; info.rightMargin = 18
+        let op = web.printOperation(with: info)
+        op.showsPrintPanel = true; op.showsProgressPanel = true
+        op.view?.frame = web.bounds
+        op.runModal(for: window, delegate: self, didRun: #selector(printDone(_:success:contextInfo:)), contextInfo: nil)
+    }
+    @objc func printDone(_ op: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) {
+        web.evaluateJavaScript("window.dispatchEvent(new Event('afterprint'))", completionHandler: nil)
+    }
     @objc func goHome() { web.load(URLRequest(url: HOME)) }
     @objc func goBack() { if web.canGoBack { web.goBack() } }
     @objc func goForward() { if web.canGoForward { web.goForward() } }
