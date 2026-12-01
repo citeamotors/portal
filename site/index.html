@@ -1299,7 +1299,13 @@
   }
   // the server stamps updated_at on every change, so after the first load a device only downloads rows changed since
   // last time, plus a short list of ids (to drop deleted rows). Copies are kept per person in IndexedDB.
-  const DELTA_TABLES=new Set(["work_orders","customers","vehicles","inventory","appointments","worksheets","estimate_requests","customer_links"]);
+  const DELTA_TABLES=new Set(["work_orders","customers","vehicles","inventory","appointments","worksheets","estimate_requests","customer_links","customer_names","estimate_status"]);
+  // technicians read trimmed copies: customer names (no phone or email) and estimate approval status (no links, signatures or customer details)
+  const isMgr=()=>!!me&&me.role==="manager";
+  const tblOf=k=>(k==="customers"&&!isMgr())?"customer_names":SPEC[k].table;
+  const EST_LITE="id,wo_id,status,approved_total,approved_jobs,declined_jobs,decided_at,superseded_at,expires_at,seen_at,content_hash,created_at";
+  const fetchEst=mgr=>mgr?fetchFresh("estimate_requests",EST_COLS):fetchFresh("estimate_status",EST_LITE);
+  async function loadOnClock(){ if(isMgr()) return; try{ db.onClock=new Set((await fetchAll("team_on_clock")).map(r=>r.user_id)); }catch(e){} }
   let deltaOK=null;
   async function canDelta(){ if(deltaOK!==null) return deltaOK; try{ const {error}=await sb.from("estimate_requests").select("updated_at").limit(1); deltaOK=!error; }catch(e){ return false; } return deltaOK; }
   const rcDB=()=>new Promise((res,rej)=>{ const r=indexedDB.open("citea-rows",1); r.onupgradeneeded=()=>r.result.createObjectStore("t"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
@@ -1321,7 +1327,7 @@
     const rows=Object.values(m); if(rows.length!==keep.size) return store(await fetchAll(table,sel));   // out of step: start over
     return store(rows);
   }
-  const fetchK=k=>fetchFresh(SPEC[k].table, k==="vehicles"?VEH_COLS_NO_PHOTO():null);
+  const fetchK=k=>fetchFresh(tblOf(k), k==="vehicles"?VEH_COLS_NO_PHOTO():null);
   async function fetchAll(table,cols){
     const out=[]; for(let from=0;;from+=1000){ const {data,error}=await sb.from(table).select(cols||"*").range(from,from+999); if(error) throw error; out.push(...data); if(data.length<1000) break; }
     return out;
@@ -1384,7 +1390,7 @@
     const none=Promise.resolve(null);
     const [pc, est, pay, punch, wsr, links, pays, qbo, woc, deals, pins, skl]=await Promise.all([
       mgrLoad?fetchAll("part_costs"):Promise.resolve([]),
-      safe(fetchFresh("estimate_requests",EST_COLS),[]), safe(fetchAll("team_pay"),[]), safe(fetchAll("punch_edits"),null), safe(fetchFresh("worksheets",null,"wo_id"),[]),
+      safe(fetchEst(mgrLoad),[]), safe(fetchAll("team_pay"),[]), safe(fetchAll("punch_edits"),null), safe(fetchFresh("worksheets",null,"wo_id"),[]),
       mgrLoad?safe(fetchFresh("customer_links",null,"wo_id"),[]):none, mgrLoad?safe(fetchAll("payments"),[]):none, mgrLoad?safe(fetchAll("qbo_links"),[]):none, mgrLoad?safe(fetchAll("wo_costs"),[]):none,
       owner?safe(fetchAll("car_deals"),null):none, owner?safe(fetchAll("team_pins"),[]):none, safe(fetchAll("tech_skills"),[])]);
     if(mgrLoad){ const m=Object.fromEntries((pc||[]).map(r=>[r.part_id,Number(r.cost)])); d.inventory.forEach(p=>{ if(m[p.id]!==undefined) p.cost=m[p.id]; }); }
@@ -1621,7 +1627,8 @@
         rows[i].forEach(r=>applyRemote({table:tb,eventType:"UPDATE",new:r,lite:k==="vehicles"}));
         [...((snap[k]||new Map()).keys())].filter(id=>!ids.has(id)).forEach(id=>applyRemote({table:tb,eventType:"DELETE",old:{id}})); });
       try{ (await fetchFresh("worksheets",null,"wo_id")).forEach(r=>{ const cur=(db.worksheets||{})[r.wo_id]; if(!cur||canonJ(cur.data)!==canonJ(r.data)) applyRemote({table:"worksheets",eventType:"UPDATE",new:r}); }); }catch(e){}
-      try{ db.estimates=await fetchFresh("estimate_requests",EST_COLS); }catch(e){}
+      try{ db.estimates=await fetchEst(isMgr()); }catch(e){}
+      await loadOnClock();
       if(me.role==="manager"){
         try{ db.payments=await fetchAll("payments"); }catch(e){}
         try{ const m={}; (await fetchFresh("customer_links",null,"wo_id")).forEach(r=>{ m[r.wo_id]=r; }); db.custLinks=m; }catch(e){}
@@ -1641,11 +1648,12 @@
       if(!catchUp.since) catchUp.since=Date.now()-10*60000;
       let max=catchUp.since;
       for(const k of ["customers","vehicles","jobs"]){
-        const {data,error}=await sb.from(SPEC[k].table).select(k==="vehicles"?VEH_COLS_NO_PHOTO()+",updated_at":"*").gt("updated_at",new Date(catchUp.since).toISOString()).limit(500);
+        const {data,error}=await sb.from(tblOf(k)).select(k==="vehicles"?VEH_COLS_NO_PHOTO()+",updated_at":"*").gt("updated_at",new Date(catchUp.since).toISOString()).limit(500);
         if(error) throw error;
         (data||[]).forEach(r=>{ const t=ms(r.updated_at); if(t>max) max=t; applyRemote({table:SPEC[k].table,eventType:"UPDATE",new:r,lite:k==="vehicles"}); });
       }
       catchUp.since=max>catchUp.since?max+1:max;   // +1 ms: the server keeps microseconds
+      if(!isMgr()){ try{ db.estimates=await fetchEst(false); }catch(e){} await loadOnClock(); }
       if(channel&&!["joined","joining"].includes(channel.state)) subscribe();
     }catch(e){ /* offline: next round */ }
     finally{ catchUp.busy=false; }
@@ -1825,7 +1833,7 @@
   const fmtTime = ms => new Date(ms).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
   const fmtDur = ms => { const m=Math.max(0,Math.round(ms/60000)); return Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m"; };
   const hrs = ms => (ms/3600000).toFixed(2);
-  const openPunch = uidv => db.punches.find(p=>p.userId===uidv && !p.out);
+  const openPunch = uidv => db.punches.find(p=>p.userId===uidv && !p.out) || (me&&uidv!==me.id&&db.onClock&&db.onClock.has(uidv)?{id:null,userId:uidv,in:0,out:null,onlyStatus:true}:undefined);
   const runningTask = u => db.jobTime.find(s=>s.userId===u && !s.end);
   const jobMs = (jobId,u) => db.jobTime.filter(s=>s.jobId===jobId && (!u||s.userId===u)).reduce((a,s)=>a+((s.end||Date.now())-s.start),0);
   function stopTask(u){ const s=runningTask(u); if(s) s.end=Date.now(); return s; }
@@ -2056,6 +2064,7 @@
   document.addEventListener("focusout",e=>{ const t=e.target; if(t&&t.matches&&t.matches('input[inputmode="tel"]')&&t.value.trim()){ const f=fmtPhone(t.value); if(f!==t.value){ t.value=f; t.dispatchEvent(new Event("input",{bubbles:true})); } } });
   function startApp(){
     $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
+    loadOnClock().then(()=>{ if(db.onClock) scheduleRender(); });
     warmVinScanner();
     voiceSetup();
     $("#whoName").textContent=me.name; $("#whoRole").textContent= roleLabel(me);
