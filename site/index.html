@@ -1301,7 +1301,7 @@
   // last time, plus a short list of ids (to drop deleted rows). Copies are kept per person in IndexedDB.
   const DELTA_TABLES=new Set(["work_orders","customers","vehicles","inventory","appointments","worksheets","estimate_requests","customer_links","customer_names","estimate_status"]);
   // technicians read trimmed copies: customer names (no phone or email) and estimate approval status (no links, signatures or customer details)
-  const isMgr=()=>!!me&&me.role==="manager";
+  const isMgr=()=>!!me&&(me.role==="manager"||me._mgr===true);
   const tblOf=k=>(k==="customers"&&!isMgr())?"customer_names":SPEC[k].table;
   const EST_LITE="id,wo_id,status,approved_total,approved_jobs,declined_jobs,decided_at,superseded_at,expires_at,seen_at,content_hash,created_at";
   const fetchEst=mgr=>mgr?fetchFresh("estimate_requests",EST_COLS):fetchFresh("estimate_status",EST_LITE);
@@ -1378,6 +1378,9 @@
   async function loadAll(){
     // everything at once (one round trip instead of a dozen one after another)
     const safe=(p,fb)=>p.catch(()=>fb);
+    // know whether this is an owner/manager before loading customers: managers need the full records (phone, email),
+    // otherwise a save would write the trimmed copy back over the real one
+    if(me&&me.id&&me._mgr===undefined){ try{ const {data:mps}=await sb.from("profiles").select("id,role").eq("id",me.id).limit(1); const mp=(mps||[]).find(p=>p.id===me.id); me._mgr=!!mp&&(mp.role==="owner"||mp.role==="gm"); }catch(e){} }
     const tables=ORDER.map(fetchK);
     const [, prof, vv, stRows, ...rest]=await Promise.all([loadRoles(), fetchAll("profiles"), fetchAll("video_views"), fetchAll("shop_settings"), ...tables]);
     const st=stRows[0]||{};
