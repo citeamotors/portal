@@ -5029,7 +5029,8 @@
     let pa=$("#printArea"); if(!pa){ pa=document.createElement("div"); pa.id="printArea"; document.body.appendChild(pa); }
     pa.innerHTML=receiptHTML(d);
     // let the photos finish loading so they make it onto the PDF
-    await Promise.all([...pa.querySelectorAll("img")].map(im=>im.complete?0:new Promise(r=>{ im.onload=im.onerror=r; setTimeout(r,5000); })));
+    const imgs=[...pa.querySelectorAll("img")].filter(im=>!im.complete);
+    if(imgs.length) await Promise.race([Promise.all(imgs.map(im=>new Promise(r=>{ im.onload=im.onerror=r; }))), new Promise(r=>setTimeout(r,2500))]);
     const old=document.title; document.title=`Citea Motors ${d.stage==="invoice"?"receipt":"estimate"} - ${((d.snapshot||{}).vehicle)||""}`.trim();
     // phones open the print sheet after print() returns, so only undo this once printing is really over
     // (the class only changes the printed page, never the screen)
@@ -5087,11 +5088,13 @@
   }
   // prints the same receipt the customer gets on their page (same layout code), right here
   async function printCustReceipt(j){
-    const live=db.jobs.find(x=>x.id===j.id)||j;
+    const live=db.jobs.find(x=>x.id===j.id)||j, fin=["completed","picked_up"].includes(live.status);
+    if(printCustReceipt.busy) return; printCustReceipt.busy=true; toast("Opening print\u2026");
     try{
       const ap=validApproval(live);
       let photos=[];
-      try{ const ph=((((db.worksheets||{})[live.id]||{}).data||{}).photos||[]).filter(p=>p.kind!=="after").map(p=>p.path).slice(0,12);
+      // estimates print right away without photos; invoices include up to 6 inspection photos
+      try{ const ph=fin?((((db.worksheets||{})[live.id]||{}).data||{}).photos||[]).filter(p=>p.kind!=="after").map(p=>p.path).slice(0,6):[];
         if(ph.length){ const {data}=await photoStore("ws-photos").createSignedUrls(ph,3600); photos=(data||[]).filter(x=>x.signedUrl).map(x=>x.signedUrl); } }catch(e){}
       const d={stage:["completed","picked_up"].includes(live.status)?"invoice":"repair", snapshot:custSnapshot(live), photos,
         approval:ap?{status:"approved",at:ap.decided_at,total:ap.approved_total,signer:ap.signer_name}:null,
@@ -5099,6 +5102,7 @@
         pay:{cash_discount_pct:cashDiscPct()}, pre:(((db.worksheets||{})[live.id]||{}).data||{}).pre||null};
       await CustReceipt.printReceipt(d);
     }catch(e){ toast("Couldn't print the receipt: "+(e.message||e)); }
+    finally{ printCustReceipt.busy=false; }
   }
   // ---- refunds: money given back on a payment. Recorded here; card refunds are sent from Square, Zelle/cash by hand.
   const refundable=p=>r2(Number(p.amount||0)-(db.payments||[]).filter(r=>r.refund_of===p.id&&r.kind==="refund"&&!r.voided_at).reduce((s,r)=>s+Number(r.amount||0),0));
