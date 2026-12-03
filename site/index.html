@@ -2569,8 +2569,11 @@
       if(!preDone(d)&&!gDone(g)) return `<button class="btn sm" data-tjt="pre" type="button">Do the pre-repair inspection first \u203a</button>`;
       if(!jobOk(g)) return `<div class="hint">${okKeys&&okKeys.size?"New repair \u2014 waiting on the customer to approve it.":"Waiting on the customer to approve the estimate. You can start once it's approved."}</div>`;
       const done=gDone(g), run=isRun(g), tm=keyMs(g.key);
+      // other technicians on this job right now (several can work the same job at once)
+      const others=[...new Set(db.jobTime.filter(x=>x.jobId===j.id&&x.lineKey===g.key&&!x.end&&x.userId!==me.id).map(x=>x.userId))];
+      const with_=others.length?`<div class="hint" style="margin:0 0 6px"><span class="pill work">\u25cf ${others.map(u=>esc(userName(u))).join(", ")} working</span> ${run?"with you":"\u2014 you can join"}</div>`:"";
       if(done) return `<button class="btn ghost sm" data-gundo="${g.key}" type="button">Undo complete</button>`;
-      return `${run?`<button class="btn sm pause" data-gpause="${g.key}" type="button">\u23f8 Pause</button>`:`<button class="btn sm start" data-gstart="${g.key}" type="button">\u25b6 ${tm?"Resume":"Start"} job ${i+1}</button>`}
+      return `${with_}${run?`<button class="btn sm pause" data-gpause="${g.key}" type="button">\u23f8 Pause</button>`:`<button class="btn sm start" data-gstart="${g.key}" type="button">\u25b6 ${tm?"Resume":"Start"} job ${i+1}</button>`}
         <button class="btn sm complete" data-gdone="${g.key}" type="button">\u2713 Mark job ${i+1} complete</button>`; };
     const tabT0=wo?((viewJobDetail.tabFor===j.id&&viewJobDetail.tab)||(j.done?"rep":!preDone(d)?"pre":allDone?"post":"rep")):"rep", tabT=tabT0==="insp"?"pre":tabT0, WI=wsItemsFor(j), inspN=WI.filter(([k])=>d.items[k]&&d.items[k].r).length+preCount(d), inspT=WI.length+PRE_ITEMS.length;
     if(wo){ viewJobDetail.tab=tabT; viewJobDetail.tabFor=j.id; } // stay on this tab while working through it;
