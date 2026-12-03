@@ -1029,6 +1029,38 @@
   .alert-t{flex:1;min-width:0}
   .alert .btn{background:#fff;color:#111;border:0}
   .alert-x{background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:0 4px}
+  /* notifications: bell panel + corner card */
+  .bell.on{border-color:var(--red)}
+  .ntf-panel{position:fixed;top:64px;right:16px;width:400px;max-width:calc(100vw - 24px);max-height:calc(100vh - 84px);overflow:auto;background:var(--surface,#fff);color:var(--ink);border:1px solid var(--ink);box-shadow:0 18px 40px rgba(0,0,0,.18);z-index:60;display:flex;flex-direction:column}
+  .ntf-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:4px solid var(--ink);position:sticky;top:0;background:inherit;z-index:1}
+  .ntf-h h2{margin:0;font-size:15px;letter-spacing:.12em;text-transform:uppercase}
+  .ntf-list{padding:8px}
+  .ntf,.ntf-toast{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--hairline);border-left:4px solid var(--ink);margin-bottom:8px;background:var(--surface,#fff)}
+  .ntf.bad,.ntf-toast.bad{border-left-color:var(--red)}.ntf.good,.ntf-toast.good{border-left-color:#1f8a4c}.ntf.warn,.ntf-toast.warn{border-left-color:#c98a00}
+  .ntf-ic{width:26px;height:26px;flex:0 0 26px;display:grid;place-items:center;background:var(--ink);color:var(--on-ink,#fff);font-size:13px;font-weight:700}
+  .ntf.bad .ntf-ic,.ntf-toast.bad .ntf-ic{background:var(--red)}
+  .ntf-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+  .ntf-b>b,.ntf-b>b *{color:var(--ink)!important}
+  .ntf-b>span{color:var(--steel)}.ntf-b small{color:var(--steel);font-size:11.5px}
+  .ntf-b .btn{align-self:flex-start;margin-top:6px}
+  .ntf-x{background:none;border:0;color:inherit;font-size:20px;line-height:1;cursor:pointer;padding:0 2px;opacity:.55}.ntf-x:hover{opacity:1}
+  .ntf-empty{padding:28px 12px;text-align:center;color:var(--steel)}
+  .ntf-sub{padding:10px 16px 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);border-top:1px solid var(--hairline)}
+  .ntf-hist{padding:0 8px 8px}.ntf-hist button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--hairline);padding:9px 8px;cursor:pointer;color:var(--ink);font-size:13px}
+  .ntf-f{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-top:1px solid var(--hairline);font-size:13px}
+  .ntf-toast{position:fixed;right:16px;bottom:16px;width:360px;max-width:calc(100vw - 24px);z-index:70;margin:0;box-shadow:0 14px 34px rgba(0,0,0,.22);animation:ntfIn .25s ease-out}
+  @keyframes ntfIn{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion:reduce){.ntf-toast{animation:none}}
+  @media (max-width:700px){.ntf-panel{top:56px;right:8px;left:8px;width:auto;max-height:calc(100vh - 70px)}.ntf-toast{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom))}}
+  /* inventory */
+  .inv-cats{flex-wrap:wrap}
+  @media (min-width:901px){.inv-tbl{table-layout:fixed;width:100%}.inv-tbl th:nth-child(1){width:34%}.inv-tbl th:nth-child(2){width:13%}.inv-tbl th:nth-child(3){width:15%}.inv-tbl th:nth-last-child(1){width:auto}}
+  .inv-gh{margin:18px 0 6px;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+  .inv-gh:first-child{margin-top:0}
+  .inv-tbl tr.inv-low td:first-child{box-shadow:inset 3px 0 0 #c98a00}
+  .inv-qty{display:inline-flex;align-items:center;gap:6px}
+  .qbtn{width:26px;height:26px;border:1px solid var(--hairline);background:none;color:var(--ink);font-size:15px;line-height:1;cursor:pointer;padding:0}
+  .qbtn:hover{border-color:var(--ink)}
   .ws-bar{height:6px;background:var(--sub);margin-top:10px}
   .ws-bar i{display:block;height:100%;background:var(--red);transition:width .3s}
   .ws-kv{grid-template-columns:auto 1fr auto 1fr}
@@ -1073,7 +1105,7 @@
   .busy-dot{display:inline-block;width:8px;height:8px;background:#C8201F;margin-right:6px;vertical-align:1px}
   .tb-sum{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0 4px;border-bottom:1px solid var(--hairline,#ddd)}
   .tb-st{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600}.tb-st i{width:10px;height:10px;flex:0 0 10px;display:inline-block}
-  .tb-st.busy i{background:#C8201F}.tb-st.free i{background:#1E7F4F}.tb-st.off i{background:#9A9A98}.tb-st.off{color:var(--muted,#686868);font-weight:500}
+  .tb-st.busy i{background:#C8201F}.tb-st.free i{background:#1E7F4F}.tb-st.off i{background:#9A9A98}.tb-st.off{color:var(--steel);font-weight:500}
   .tb-person{margin-top:14px;padding:10px 12px;border-left:5px solid transparent}
   .tb-person.tb-k0{border-left-color:#C8201F;background:rgba(200,32,31,.05)}.tb-person.tb-k1{border-left-color:#1E7F4F}
   .pre-card .pre-q{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--hairline);margin-bottom:6px}
@@ -1246,7 +1278,7 @@
         <input id="gq" placeholder="Search anything&#x2026;" autocomplete="off"><div class="gresults hidden" id="gres"></div></div>
       <div class="top-right">
         <span class="sync-dot ok" id="syncDot" title="Saved"></span>
-        <button class="icon-btn bell hidden" id="bellBtn" aria-label="Customer approvals" title="Customer approvals"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="bell-n hidden" id="bellCount">0</span></button>
+        <button class="icon-btn bell hidden" id="bellBtn" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="bell-n hidden" id="bellCount">0</span></button>
         <button class="icon-btn" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
         <button class="clockpill" id="clockPill" title="Time clock"><i></i><span class="pl">Clocked out</span><span class="ps">Clocked out</span></button>
         <button class="btn" id="topNew"><span style="font-size:16px;line-height:1">+</span><span class="lbl">Work order</span></button>
@@ -1391,15 +1423,16 @@
     const owner=prof.some(p=>p.id===(me||{}).id&&p.role==="owner");
     const mgrLoad=prof.some(p=>p.id===(me||{}).id&&(p.role==="owner"||p.role==="gm"));
     const none=Promise.resolve(null);
-    const [pc, est, pay, punch, wsr, links, pays, qbo, woc, deals, pins, skl]=await Promise.all([
+    const [pc, est, pay, punch, wsr, links, pays, qbo, woc, deals, pins, skl, icats]=await Promise.all([
       mgrLoad?fetchAll("part_costs"):Promise.resolve([]),
       safe(fetchEst(mgrLoad),[]), safe(fetchAll("team_pay"),[]), safe(fetchAll("punch_edits"),null), safe(fetchFresh("worksheets",null,"wo_id"),[]),
       mgrLoad?safe(fetchFresh("customer_links",null,"wo_id"),[]):none, mgrLoad?safe(fetchAll("payments"),[]):none, mgrLoad?safe(fetchAll("qbo_links"),[]):none, mgrLoad?safe(fetchAll("wo_costs"),[]):none,
-      owner?safe(fetchAll("car_deals"),null):none, owner?safe(fetchAll("team_pins"),[]):none, safe(fetchAll("tech_skills"),[])]);
+      owner?safe(fetchAll("car_deals"),null):none, owner?safe(fetchAll("team_pins"),[]):none, safe(fetchAll("tech_skills"),[]), safe(fetchAll("inventory_categories"),null)]);
     if(mgrLoad){ const m=Object.fromEntries((pc||[]).map(r=>[r.part_id,Number(r.cost)])); d.inventory.forEach(p=>{ if(m[p.id]!==undefined) p.cost=m[p.id]; }); }
     d.estimates=est||[];
     d.pay=Object.fromEntries((pay||[]).map(r=>[r.user_id,r]));
     d.skills=Object.fromEntries((skl||[]).map(r=>[r.user_id,r]));
+    d.invCats=icats||null;
     d.punchEdits=punch||[]; d.punchLogOn=!!punch;
     d.settings.payUrl=st.pay_url||""; d.settings.squareAppId=st.square_app_id||""; d.settings.zelleTo=st.zelle_to||""; d.settings.snapUrl=st.snap_url||""; d.settings.affirmUrl=st.affirm_url||""; d.settings.cardFee=Number(st.card_fee_pct??0); d.settings.cashDisc=Number(st.cash_discount_pct??3); d.settings.openTime=st.open_time||"07:00"; d.settings.closeTime=st.close_time||"17:00";
     d.worksheets=Object.fromEntries((wsr||[]).map(r=>[r.wo_id,r]));
@@ -1561,6 +1594,7 @@
     const t=pl.table, ev=pl.eventType, nw=pl.new||{}, od=pl.old||{};
     if(t==="profiles"){ loadUsersOnly(); return; }
     if(t==="punch_edits"){ db.punchEdits=db.punchEdits||[]; if(ev==="INSERT") db.punchEdits.push(nw); return scheduleRender(); }
+    if(t==="inventory_categories"){ db.invCats=(db.invCats||[]).filter(c=>c.id!==(nw.id||od.id)); if(ev!=="DELETE") db.invCats.push(nw); return scheduleRender(); }
     if(t==="tech_skills"){ db.skills=db.skills||{}; if(ev==="DELETE") delete db.skills[od.user_id]; else db.skills[nw.user_id]=nw; return scheduleRender(); }
     if(t==="team_pay"){ db.pay=db.pay||{}; if(ev==="DELETE") delete db.pay[od.user_id]; else db.pay[nw.user_id]=nw; return scheduleRender(); }
     if(t==="team_roles"){ loadRoles().then(()=>{ if(me){ const u=db.allUsers.find(x=>x.id===me.id); if(u) Object.assign(me,{roleId:u.roleId}); } startApp(); }); return; }
@@ -2089,7 +2123,7 @@
     $("#topNew").onclick = ()=>openWO(null);
     $("#clockPill").onclick = ()=>show("clock");
     $("#clockPill").classList.toggle("hidden", me.dbRole==="owner");
-    $("#bellBtn").onclick = openNotices; updateBell();
+    $("#bellBtn").onclick = ()=>ntfPanel(!$("#ntfPanel")); updateBell();
     $("#searchBtn").classList.toggle("hidden", false);
     $("#searchBtn").onclick = ()=>{ const tb=document.querySelector(".topbar"); tb.classList.toggle("search-open"); if(tb.classList.contains("search-open")) $("#gq").focus(); };
     bindSearch();
@@ -5230,31 +5264,20 @@
         try{ const x=await (await fetch(`https://ipapi.co/${encodeURIComponent((r.ip||"").trim())}/json/`)).json(); out.textContent=x.error?"Not found":[x.city,x.region,x.country_name].filter(Boolean).join(", ")+(x.org?" \u00b7 "+x.org:""); }catch(e){ out.textContent="Lookup failed"; } };
     });
   }
-  // approvals alert: big banner + sound, until someone opens it
+  // ---------- notifications: one bell for everything (approvals, estimates, reviews, clock, low stock) ----------
   function noticeList(){ return (db.estimates||[]).filter(r=>(r.status==="approved"||r.status==="declined")&&r.decided_at).sort((a,b)=>String(b.decided_at).localeCompare(String(a.decided_at))).slice(0,20); }
   function seenAt(){ try{ return localStorage.getItem("citea-notice-seen-"+me.id)||""; }catch(e){ return ""; } }
   function markSeen(){ try{ localStorage.setItem("citea-notice-seen-"+me.id,new Date().toISOString()); }catch(e){} }
+  function ntfPref(){ let p={}; try{ p=JSON.parse(localStorage.getItem("citea-ntf-pref-"+me.id)||"{}")||{}; }catch(e){} return {sound:p.sound!==false,desktop:p.desktop!==false}; }
+  function setNtfPref(k,v){ const p=ntfPref(); p[k]=v; try{ localStorage.setItem("citea-ntf-pref-"+me.id,JSON.stringify(p)); }catch(e){} }
   function updateBell(){
-    const b=$("#bellBtn"); if(!b||!me) return; b.classList.toggle("hidden",me.role!=="manager");
-    const n=noticeList().filter(r=>String(r.decided_at)>seenAt()).length; const c=$("#bellCount"); c.textContent=n; c.classList.toggle("hidden",!n);
+    const b=$("#bellBtn"); if(!b||!me) return; b.classList.remove("hidden");
     renderAlerts();
   }
-  function chime(){ try{ const A=new (window.AudioContext||window.webkitAudioContext)(); [0,0.18,0.36].forEach((t,i)=>{ const o=A.createOscillator(), g=A.createGain(); o.frequency.value=[660,880,1320][i]; o.connect(g); g.connect(A.destination); g.gain.setValueAtTime(0.0001,A.currentTime+t); g.gain.exponentialRampToValueAtTime(0.25,A.currentTime+t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,A.currentTime+t+0.35); o.start(A.currentTime+t); o.stop(A.currentTime+t+0.4); }); }catch(e){} }
-  function notify(title,body){
-    chime(); updateBell();
-    try{ if("Notification" in window && Notification.permission==="granted") new Notification(title,{body,requireInteraction:true}); }catch(e){}
-  }
-  function openNotices(){
-    const list=noticeList(); markSeen(); updateBell();
-    modal(`<h2>Customer approvals</h2>${list.length?list.map(r=>{
-      return `<button class="notice" data-nwo="${r.wo_id}"><span class="pill ${r.status==="approved"?"green":"red"}">${r.status==="approved"?((r.declined_jobs||[]).length?"Partly approved":"Approved"):"Declined"}</span>
-        <b>${esc(r.snapshot.customer||"")}</b> \u00b7 ${esc(r.snapshot.vehicle||"")}<span class="muted">${esc(r.snapshot.title||"")} \u00b7 ${new Date(r.decided_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}${r.status==="approved"?" \u00b7 "+money(Number(r.approved_total||0)):""}</span></button>`; }).join(""):'<p class="muted">No customer decisions yet.</p>'}
-      ${"Notification" in window && Notification.permission!=="granted"?'<div class="hint" style="margin-top:12px"><button class="btn ghost sm" id="nPerm">Turn on desktop notifications</button></div>':""}
-      <div class="row end" style="margin-top:12px"><button class="btn ghost" data-close>Close</button></div>`, root=>{
-      root.querySelectorAll("[data-nwo]").forEach(b=>b.onclick=()=>{ closeModal(); if(db.jobs.some(x=>x.id===b.dataset.nwo)) openWO(b.dataset.nwo); });
-      const np=root.querySelector("#nPerm"); if(np) np.onclick=async()=>{ try{ await Notification.requestPermission(); }catch(e){} closeModal(); openNotices(); };
-    });
-  }
+  function chime(){ if(!ntfPref().sound) return; try{ const A=new (window.AudioContext||window.webkitAudioContext)(); [0,0.18,0.36].forEach((t,i)=>{ const o=A.createOscillator(), g=A.createGain(); o.frequency.value=[660,880,1320][i]; o.connect(g); g.connect(A.destination); g.gain.setValueAtTime(0.0001,A.currentTime+t); g.gain.exponentialRampToValueAtTime(0.25,A.currentTime+t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,A.currentTime+t+0.35); o.start(A.currentTime+t); o.stop(A.currentTime+t+0.4); }); }catch(e){} }
+  // new alerts (sound, corner card, desktop notification) are handled in renderAlerts
+  function notify(){ renderAlerts(); }
+  function openNotices(){ ntfPanel(true); }
   /* ---------- alert bar: approvals and clock reminders ---------- */
   const hm = str => { const [h,m]=String(str||"0:0").split(":").map(Number); const d=new Date(); d.setHours(h||0,m||0,0,0); return d.getTime(); };
   // dismissed alerts: remembered by key for a week (not just until midnight)
@@ -5281,39 +5304,111 @@
         out.push({k:x.k,keys:L.map(y=>y.k),cls:"warn",text:`${esc(userName(uid))} clocked ${x.dir} away from the shop at ${fmtTime(g.at)} (${esc(farTxt(g))})${g.reason?`: \u201c${esc(g.reason)}\u201d`:""}${L.length>1?` <span class="muted">\u00b7 ${L.length-1} more away punch${L.length>2?"es":""} today</span>`:""}`,act:g.lat!=null?["Map","map:"+g.lat+","+g.lon]:null}); } }
     return out.filter(a=>!dis(a.k));
   }
-  function renderAlerts(){
-    const bar=$("#alertBar"); if(!bar||!me) return;
-    const items=[];
-    if(me.role==="manager"&&!seenAt()) markSeen();
-    const fresh=me.role==="manager"?noticeList().filter(r=>String(r.decided_at)>seenAt()):[];
-    if(fresh.length>3) items.push({k:"more",cls:"good",est:true,text:`<b>${fresh.length-3} more</b> customer decisions`,act:["See all","bell"]});
-    fresh.slice(0,3).forEach(r=>{
-      const s=r.snapshot||{}, part=(r.declined_jobs||[]).length;
-      items.push({k:"est-"+r.id,cls:r.status==="approved"?"good":"bad",est:r,
-        text:`<b>${esc(s.customer||"Customer")}</b> ${r.status==="approved"?(part?"approved part of":"approved"):"declined"} the estimate \u00b7 ${esc(s.vehicle||"")}${r.status==="approved"?` \u00b7 <span class="mono">${money(Number(r.approved_total||0))}</span>`:""}`,
-        act:["Open work order","wo:"+r.wo_id]}); });
-    // estimates the customer hasn't answered: one reminder, 4 to 24 hours after the approval text went out
-    if(me.role!=="tech"){ const nowT=Date.now();
-      const waitEst=(db.jobs||[]).filter(j=>{ const c=custOf(j), age=nowT-Number(j.custTextAt||0);
-        return j.status==="estimate"&&j.custTextAt&&!j.estReminderAt&&age>=4*3600000&&age<24*3600000&&c&&c.textOk&&!validApproval(j)&&!(db.estimates||[]).some(r=>r.wo_id===j.id&&(r.status==="declined"||r.status==="approved")); });
-      waitEst.slice(0,3).forEach(j=>{ const c=custOf(j); items.push({k:"estrem-"+j.id,cls:"warn",text:`<b>${esc(c.name)}</b> hasn't answered the estimate yet \u00b7 ${esc(vehOf(j))}`,act:["Send reminder","estrem:"+j.id]}); }); }
-    // Google review request: 3 to 7 days after pickup, one request per customer every 90 days, customers who agreed to texts
-    if(me.role!=="tech"){ const nowR=Date.now(), seenC=new Set();
-      const reviewDue=(db.jobs||[]).filter(j=>{ const at=Number((j.pickup&&j.pickup.at)||0), age=nowR-at, c=custOf(j);
+  const ntfHash=s=>{ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return (h>>>0).toString(36); };
+  // everything that needs someone's attention, newest first
+  function ntfItems(){
+    const items=[], nowT=Date.now(), D=disMap(), base=seenAt();
+    if(me.role==="manager"){
+      noticeList().filter(r=>String(r.decided_at)>base&&nowT-Date.parse(r.decided_at)<7*864e5).forEach(r=>{
+        const s=r.snapshot||{}, part=(r.declined_jobs||[]).length;
+        items.push({k:"est-"+r.id,kind:"approval",cls:r.status==="approved"?"good":"bad",at:Date.parse(r.decided_at),loud:true,
+          title:`${esc(s.customer||"Customer")} ${r.status==="approved"?(part?"approved part of":"approved"):"declined"} the estimate`,
+          text:`${esc(s.vehicle||"")}${r.status==="approved"?` \u00b7 <span class="mono">${money(Number(r.approved_total||0))}</span>`:""}`,act:["Open work order","wo:"+r.wo_id]}); });
+      const low=db.inventory.filter(invLow).sort((a,b)=>a.desc.localeCompare(b.desc));
+      if(low.length){ const out=low.filter(p=>Number(p.qty)<=0), names=low.slice(0,3).map(p=>esc(p.desc)).join(", ")+(low.length>3?` +${low.length-3} more`:"");
+        if(low.some(p=>!D["lowid-"+p.id])) items.push({k:"low-"+ntfHash(low.map(p=>p.id).join(".")),keys:low.map(p=>"lowid-"+p.id),kind:"stock",cls:out.length?"bad":"warn",at:nowT,loud:true,
+          title:`${low.length} item${low.length>1?"s":""} running low${out.length?` \u00b7 ${out.length} out`:""}`,text:names,act:["See low stock","invlow"]}); }
+    }
+    if(me.role!=="tech"){
+      (db.jobs||[]).filter(j=>{ const c=custOf(j), age=nowT-Number(j.custTextAt||0);
+        return j.status==="estimate"&&j.custTextAt&&!j.estReminderAt&&age>=4*3600000&&age<24*3600000&&c&&c.textOk&&!validApproval(j)&&!(db.estimates||[]).some(r=>r.wo_id===j.id&&(r.status==="declined"||r.status==="approved")); })
+        .forEach(j=>{ const c=custOf(j); items.push({k:"estrem-"+j.id,kind:"estimate",cls:"warn",at:Number(j.custTextAt)+4*3600000,
+          title:`${esc(c.name)} hasn't answered the estimate`,text:esc(vehOf(j)),act:["Send reminder","estrem:"+j.id]}); });
+      const seenC=new Set();
+      (db.jobs||[]).filter(j=>{ const at=Number((j.pickup&&j.pickup.at)||0), age=nowT-at, c=custOf(j);
         if(j.status!=="picked_up"||j.reviewAsked||!at||age<3*864e5||age>=7*864e5||!c||!c.textOk||!j.customerId||seenC.has(j.customerId)) return false;
-        if((db.jobs||[]).some(x=>x.customerId===j.customerId&&Number(x.reviewAsked||0)>nowR-90*864e5)) return false;
-        seenC.add(j.customerId); return true; });
-      reviewDue.slice(0,3).forEach(j=>{ const c=custOf(j); items.push({k:"review-"+j.id,cls:"good",text:`<b>${esc(c.name)}</b> picked up ${esc(vehOf(j))} a few days ago \u00b7 ask for a Google review`,act:["Ask for review","review:"+j.id]}); }); }
-    { const ca=clockAlerts(); items.push(...ca.slice(0,3)); if(ca.length>3) items.push({k:"morec",keys:ca.slice(3).flatMap(a=>a.keys||[a.k]),cls:"warn",text:`<b>${ca.length-3} more</b> clock and location alerts`,act:["Timesheets","timesheets"]}); }
-    bar.innerHTML=items.map((a,i)=>`<div class="alert ${a.cls}"><span class="alert-ic">${a.cls==="good"?"\u2713":a.cls==="bad"?"\u2715":"!"}</span><span class="alert-t">${a.text}</span>
-      ${a.act?`<button class="btn sm" data-aact="${i}" type="button">${a.act[0]}</button>`:""}<button class="alert-x" data-adis="${i}" aria-label="Dismiss" type="button">\u00d7</button></div>`).join("");
-    bar.classList.toggle("hidden",!items.length);
-    bar.querySelectorAll("[data-aact]").forEach(b=>b.onclick=()=>{ const a=items[+b.dataset.aact], go=a.act[1];
-      if(go.startsWith("review:")){ const j=(db.jobs||[]).find(x=>x.id===go.slice(7)); if(j) askReview(j); return; }
-      if(go.startsWith("estrem:")){ const j=(db.jobs||[]).find(x=>x.id===go.slice(7)); if(j) sendEstimateReminder(j); return; }
-      if(go==="bell"){ openNotices(); return; } if(go.startsWith("map:")){ window.open("https://maps.google.com/?q="+go.slice(4),"_blank","noopener"); return; } if(a.est) markSeen(); if(go.startsWith("wo:")){ if(db.jobs.some(x=>x.id===go.slice(3))) openWO(go.slice(3)); } else show(go); updateBell(); });
-    bar.querySelectorAll("[data-adis]").forEach(b=>b.onclick=()=>{ const a=items[+b.dataset.adis];
-      if(a.est) markSeen(); else dismissKeys(a.keys||[a.k]); b.closest(".alert").remove(); bar.classList.toggle("hidden",!bar.querySelector(".alert")); updateBell(); });
+        if((db.jobs||[]).some(x=>x.customerId===j.customerId&&Number(x.reviewAsked||0)>nowT-90*864e5)) return false;
+        seenC.add(j.customerId); return true; })
+        .forEach(j=>{ const c=custOf(j); items.push({k:"review-"+j.id,kind:"review",cls:"good",at:Number(j.pickup.at)+3*864e5,
+          title:`Ask ${esc(c.name)} for a Google review`,text:`Picked up ${esc(vehOf(j))} a few days ago`,act:["Ask for review","review:"+j.id]}); });
+    }
+    clockAlerts().forEach(a=>items.push({...a,kind:"clock",at:a.at||nowT,title:a.text,text:""}));
+    return items.filter(a=>!D[a.k]).sort((a,b)=>(b.at||0)-(a.at||0));
+  }
+  function ntfDo(a){
+    const go=a.act[1]; ntfPanel(false);
+    if(a.kind==="approval") dismissKeys([a.k]);
+    if(go.startsWith("review:")){ const j=(db.jobs||[]).find(x=>x.id===go.slice(7)); if(j) askReview(j); }
+    else if(go.startsWith("estrem:")){ const j=(db.jobs||[]).find(x=>x.id===go.slice(7)); if(j) sendEstimateReminder(j); }
+    else if(go.startsWith("map:")) window.open("https://maps.google.com/?q="+go.slice(4),"_blank","noopener");
+    else if(go==="invlow"){ viewInventory.low=true; viewInventory.cat=""; viewInventory.q=""; show("inventory"); }
+    else if(go.startsWith("wo:")){ if(db.jobs.some(x=>x.id===go.slice(3))) openWO(go.slice(3)); }
+    else show(go);
+    renderAlerts();
+  }
+  const ntfIc=a=>({approval:a.cls==="bad"?"\u2715":"\u2713",stock:"\u25a4",estimate:"\u23f2",review:"\u2605",clock:"\u25f7"})[a.kind]||"!";
+  const ntfAgo=t=>{ const m=Math.round((Date.now()-t)/60000); return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" hr ago":new Date(t).toLocaleDateString([],{month:"short",day:"numeric"}); };
+  const ntfRow=(a,i,src)=>`<div class="ntf ${a.cls}"><span class="ntf-ic">${ntfIc(a)}</span><div class="ntf-b"><b>${a.title}</b>${a.text?`<span>${a.text}</span>`:""}${a.kind!=="clock"&&a.kind!=="stock"?`<small>${ntfAgo(a.at)}</small>`:""}
+    ${a.act?`<button class="btn sm" type="button" data-${src}="${i}">${a.act[0]}</button>`:""}</div><button class="ntf-x" type="button" data-${src}x="${i}" aria-label="Dismiss" title="Dismiss">\u00d7</button></div>`;
+  function ntfPanel(open){
+    let p=$("#ntfPanel");
+    if(!open){ if(p) p.remove(); return; }
+    if(!p){ p=document.createElement("div"); p.id="ntfPanel"; p.className="ntf-panel"; p.setAttribute("role","dialog"); p.setAttribute("aria-label","Notifications"); document.body.appendChild(p);
+      setTimeout(()=>document.addEventListener("mousedown",function off(e){ const q=$("#ntfPanel"); if(!q){ document.removeEventListener("mousedown",off); return; } if(!q.contains(e.target)&&!e.target.closest("#bellBtn")){ q.remove(); document.removeEventListener("mousedown",off); } }),0); }
+    const items=ntfItems(), pf=ntfPref(), hist=me.role==="manager"?noticeList().slice(0,8):[], perm=("Notification" in window)?Notification.permission:"none";
+    p.innerHTML=`<div class="ntf-h"><h2>Notifications</h2><span class="spacer"></span>${items.length?'<button class="linkish" id="ntfAll" type="button">Clear all</button>':""}<button class="ntf-x" id="ntfClose" type="button" aria-label="Close">\u00d7</button></div>
+      <div class="ntf-list">${items.length?items.map((a,i)=>ntfRow(a,i,"np")).join(""):'<div class="ntf-empty">You\u2019re all caught up.</div>'}</div>
+      ${hist.length?`<div class="ntf-sub">Recent customer decisions</div><div class="ntf-hist">${hist.map(r=>`<button type="button" data-nh="${r.wo_id}"><span class="pill ${r.status==="approved"?"green":"red"}">${r.status==="approved"?((r.declined_jobs||[]).length?"Partly":"Approved"):"Declined"}</span> <b>${esc((r.snapshot||{}).customer||"")}</b> <span class="muted">${esc((r.snapshot||{}).vehicle||"")} \u00b7 ${ntfAgo(Date.parse(r.decided_at))}</span></button>`).join("")}</div>`:""}
+      <div class="ntf-f"><label class="inline"><input type="checkbox" id="ntfSnd" ${pf.sound?"checked":""}> Sound</label>
+        ${perm==="granted"?`<label class="inline"><input type="checkbox" id="ntfDesk" ${pf.desktop?"checked":""}> Pop-ups when the portal is in the background</label>`:perm==="default"?'<button class="btn ghost sm" id="ntfPerm" type="button">Turn on pop-ups when the portal is in the background</button>':""}</div>`;
+    p.querySelector("#ntfClose").onclick=()=>ntfPanel(false);
+    const all=p.querySelector("#ntfAll"); if(all) all.onclick=()=>{ dismissKeys(items.flatMap(a=>a.keys||[a.k])); renderAlerts(); ntfPanel(true); };
+    p.querySelectorAll("[data-np]").forEach(b=>b.onclick=()=>ntfDo(items[+b.dataset.np]));
+    p.querySelectorAll("[data-npx]").forEach(b=>b.onclick=()=>{ const a=items[+b.dataset.npx]; dismissKeys(a.keys||[a.k]); renderAlerts(); ntfPanel(true); });
+    p.querySelectorAll("[data-nh]").forEach(b=>b.onclick=()=>{ ntfPanel(false); if(db.jobs.some(x=>x.id===b.dataset.nh)) openWO(b.dataset.nh); });
+    p.querySelector("#ntfSnd").onchange=e=>setNtfPref("sound",e.target.checked);
+    const dk=p.querySelector("#ntfDesk"); if(dk) dk.onchange=e=>setNtfPref("desktop",e.target.checked);
+    const pm=p.querySelector("#ntfPerm"); if(pm) pm.onclick=async()=>{ try{ await Notification.requestPermission(); }catch(e){} ntfPanel(true); };
+  }
+  // a new alert slides in once in the corner (and pops up on the desktop if the portal is in the background); it stays in the bell until handled
+  function ntfShownMap(){ let m=null; try{ m=JSON.parse(localStorage.getItem("citea-ntf-shown-"+me.id)||"null"); }catch(e){} return m; }
+  function ntfToast(fresh){
+    const a=fresh[0]; let t=$("#ntfToast"); if(t) t.remove();
+    t=document.createElement("div"); t.id="ntfToast"; t.className="ntf-toast "+a.cls; t.setAttribute("role","status");
+    t.innerHTML=`<span class="ntf-ic">${ntfIc(a)}</span><div class="ntf-b"><b>${a.title}</b>${a.text?`<span>${a.text}</span>`:""}${fresh.length>1?`<small>+${fresh.length-1} more in notifications</small>`:""}
+      <div class="row" style="gap:8px;margin-top:6px">${a.act?`<button class="btn sm" type="button" id="ntfGo">${a.act[0]}</button>`:""}${fresh.length>1?'<button class="btn ghost sm" type="button" id="ntfSee">See all</button>':""}</div></div><button class="ntf-x" type="button" id="ntfTx" aria-label="Close">\u00d7</button>`;
+    document.body.appendChild(t);
+    const close=()=>{ t.remove(); }; clearTimeout(ntfToast.t); ntfToast.t=setTimeout(close,a.loud?15000:8000);
+    t.querySelector("#ntfTx").onclick=close;
+    const g=t.querySelector("#ntfGo"); if(g) g.onclick=()=>{ close(); ntfDo(a); };
+    const s=t.querySelector("#ntfSee"); if(s) s.onclick=()=>{ close(); ntfPanel(true); };
+  }
+  function renderAlerts(){
+    if(!me) return;
+    const bar=$("#alertBar"); if(bar){ bar.innerHTML=""; bar.classList.add("hidden"); }
+    if(me.role==="manager"&&!seenAt()) markSeen();
+    const items=ntfItems(), c=$("#bellCount");
+    if(c){ c.textContent=items.length>99?"99+":items.length; c.classList.toggle("hidden",!items.length); }
+    const b=$("#bellBtn"); if(b){ b.classList.remove("hidden"); b.classList.toggle("on",items.some(a=>a.loud)); b.title=items.length?items.length+" notification"+(items.length>1?"s":""):"Notifications"; }
+    // first time on this device: everything already there counts as shown (no flood of pop-ups)
+    let shown=ntfShownMap(); const first=!shown; shown=shown||{}; const now=Date.now(), prevShown={...shown};
+    // an item that's been restocked can warn again the next time it runs low
+    const lowNow=new Set(db.inventory.filter(invLow).map(p=>"lowid-"+p.id));
+    for(const k in shown) if(now-shown[k]>14*864e5||(k.startsWith("lowid-")&&!lowNow.has(k))) delete shown[k];
+    { const dm=disMap(); let ch=false; for(const k in dm) if(k.startsWith("lowid-")&&!lowNow.has(k)){ delete dm[k]; ch=true; } if(ch) try{ localStorage.setItem("citea-dis2-"+me.id,JSON.stringify(dm)); }catch(e){} }
+    const isNew=a=>a.kind==="stock"?a.keys.some(k=>!shown[k]):!shown[a.k];
+    const fresh=items.filter(isNew); items.forEach(a=>{ (a.kind==="stock"?a.keys:[a.k]).forEach(k=>shown[k]=shown[k]||now); });
+    try{ localStorage.setItem("citea-ntf-shown-"+me.id,JSON.stringify(shown)); }catch(e){}
+    if($("#ntfPanel")) ntfPanel(true);
+    if(first||!fresh.length) return;
+    // say exactly which item just ran low
+    const toastList=fresh.map(a=>{ if(a.kind!=="stock") return a; const nw=db.inventory.filter(p=>invLow(p)&&a.keys.includes("lowid-"+p.id)&&!(prevShown||{})["lowid-"+p.id]);
+      if(!nw.length) return a; const one=nw[0], out=Number(one.qty)<=0;
+      return {...a,title:nw.length>1?`${nw.length} items just ran low`:`${esc(one.desc)} is ${out?"out":"running low"}`,text:nw.length>1?nw.slice(0,3).map(p=>esc(p.desc)).join(", "):`${one.qty}${invUnit(one)} left${a.keys.length>1?` \u00b7 ${a.keys.length} items low in all`:""}`}; });
+    ntfToast(toastList);
+    if(fresh.some(a=>a.loud)) chime();
+    const pf=ntfPref();
+    if(pf.desktop&&document.visibilityState!=="visible") fresh.filter(a=>a.loud).slice(0,3).forEach(a=>{ try{ if("Notification" in window&&Notification.permission==="granted"){ const n=new Notification(a.title.replace(/<[^>]+>/g,""),{body:String(a.text||"").replace(/<[^>]+>/g,""),tag:a.k}); n.onclick=()=>{ window.focus(); ntfDo(a); n.close(); }; } }catch(e){} });
   }
   // Team / Timesheets / Earnings live together under Team
   function teamStrip(cur){
@@ -6529,7 +6624,7 @@
         <div class="jbody"><div class="jmain">
         <div class="jsec lab"><div class="jsub">Labor</div>${labRow(l,li,true)}${kids.map(([c,ci])=>labRow(c,ci,false)).join("")}</div>
         <div class="jsec par"><div class="jsub">Parts</div>${parts.map(([p,i])=>partRow(p,i)).join("")}
-          ${db.inventory.length?`<select class="jinv" data-inv="${key}"><option value="">+ Part from inventory\u2026</option>${db.inventory.map(x=>`<option value="${x.id}">${esc(x.desc)} \u00b7 #${esc(x.partNo)} \u00b7 ${x.qty} on hand \u00b7 ${money(x.price)}</option>`).join("")}</select>`:""}</div>
+          ${db.inventory.some(invForJobs)?`<select class="jinv" data-inv="${key}"><option value="">+ Part from inventory\u2026</option>${db.inventory.filter(invForJobs).map(x=>`<option value="${x.id}">${esc(x.desc)} \u00b7 #${esc(x.partNo)} \u00b7 ${x.qty} on hand \u00b7 ${money(x.price)}</option>`).join("")}</select>`:""}</div>
         <div class="jsec dis"><div class="jsub">Discount</div>${discs.map(([d,i])=>discRow(d,i)).join("")}</div>
         </div><div class="jnote"><label>Notes</label><textarea data-l="${li}" data-f="7" data-k="${l[4]}" placeholder="Notes for this job \u2014 the customer sees these on their estimate and invoice, and techs see them on the worksheet">${esc(l[7]||"")}</textarea></div></div>
         ${!blank&&g?`<div class="jtot"><span>Job ${n} total${g.tax?" incl. tax":""}</span><b class="mono" data-jtot="${key}">${money(g.total)}</b></div>`:""}
@@ -7510,7 +7605,7 @@
     const here=rows.filter(r=>pStat(r.p)==="received");
     const returns=[]; db.jobs.filter(j=>!j.isSample&&(j.done?Date.now()-(j.completedAt||0)<60*86400000:true)).forEach(j=>(j.parts||[]).forEach((p,i)=>{ if(!String(p.desc||"").trim()) return;
       if(pStat(p)==="return"||(Number(p.core)>0&&!p.coreBack&&["received","installed"].includes(pStat(p)))||(p.declined&&["ordered","received"].includes(pStat(p)))) if(hit(j,p)) returns.push({j,p,i}); }));
-    const low=db.inventory.filter(p=>p.min>0&&p.qty<=p.min&&(!q||[p.partNo,p.desc].join(" ").toLowerCase().includes(q)));
+    const low=db.inventory.filter(p=>invForJobs(p)&&p.min>0&&p.qty<=p.min&&(!q||[p.partNo,p.desc].join(" ").toLowerCase().includes(q)));
     const car=j=>`<button class="linkish" data-pwo="${j.id}"><b>#${j.number||"\u2013"}</b> ${esc(vehOf(j)||j.title||"")}</button><div class="muted">${esc((custOf(j)||{}).name||"")}${j.promised?` \u00b7 promised ${esc(j.promised)}`:""}</div>`;
     const partCell=p=>`<b>${esc(p.desc)}</b>${Number(p.qty)>1?` <span class="muted">\u00d7${p.qty}</span>`:""}<div class="muted">${p.partNo?`<span class="mono">#${esc(p.partNo)}</span>`:""}${p.supplier?` ${esc(p.supplier)}`:""}${p.orderNo?` \u00b7 order <span class="mono">${esc(p.orderNo)}</span>`:""}${p.note?` \u00b7 ${esc(p.note)}`:""}</div>`;
     const btn=(k,l,r,cls="")=>`<button class="btn sm ${cls}" type="button" data-pact="${k}" data-pj="${r.j.id}" data-pi="${r.i}">${l}</button>`;
@@ -7552,58 +7647,126 @@
           const bk=root.querySelector("#poBack"); p.status=bk&&bk.checked?"backordered":"ordered"; if(a==="order") p.orderedAt=Date.now(); closeModal(); done(); }; }); });
   }
 
+  // ---------- Inventory: categories, low-stock level per item, order links ----------
+  const invLow=p=>Number(p.min)>0&&Number(p.qty)<=Number(p.min);
+  const INV_DEF_CATS=[{id:"00000000-0000-4000-8000-00000000ca01",name:"Car parts",sort:10,for_jobs:true},{id:"00000000-0000-4000-8000-00000000ca02",name:"Car consumables (fluids & filters)",sort:20,for_jobs:true},{id:"00000000-0000-4000-8000-00000000ca03",name:"Shop necessities",sort:30,for_jobs:false}];
+  const invCats=()=>((db.invCats&&db.invCats.length)?db.invCats:INV_DEF_CATS).slice().sort((a,b)=>(a.sort-b.sort)||a.name.localeCompare(b.name));
+  const invCatOf=p=>{ const cs=invCats(); return cs.find(c=>c.id===p.category)||null; };
+  // items a work order can use: car categories (and anything not sorted yet)
+  const invForJobs=p=>{ const c=invCatOf(p); return !c||c.for_jobs!==false; };
+  const invUnit=p=>p.unit?" "+esc(p.unit):"";
+  const invOrdered=p=>p.reorderedAt&&Date.now()-p.reorderedAt<21*864e5;
+  const safeUrl=u=>{ u=String(u||"").trim(); if(!u) return ""; if(!/^https?:\/\//i.test(u)) u="https://"+u; try{ const x=new URL(u); return /^https?:$/.test(x.protocol)?x.href:""; }catch(e){ return ""; } };
+  function invOrder(p){
+    const url=safeUrl(p.orderUrl);
+    if(url) window.open(url,"_blank","noopener");
+    modal(`<h2>${url?"Did you place the order?":"Order more"}</h2><p class="muted" style="margin-top:0">${esc(p.desc)} \u00b7 ${p.qty}${invUnit(p)} on hand${p.reorderQty?` \u00b7 usually order ${esc(p.reorderQty)}`:""}</p>
+      ${url?'<div class="hint">The order page opened in a new tab. Once it\u2019s ordered, mark it here so nobody orders it twice.</div>':`<label>Order link (Amazon, O\u2019Reilly, Costco\u2026)</label><input id="ioUrl" placeholder="Paste the product page link" value="">
+        <div class="hint">Saved on the item, so next time the Order button opens it right away.</div>`}
+      <div class="row end" style="margin-top:12px"><button class="btn ghost" data-close type="button">Not yet</button>${url?"":'<button class="btn ghost" id="ioOpen" type="button">Save link &amp; open</button>'}<button class="btn" id="ioDone" type="button">Mark ordered</button></div>`, root=>{
+      const saveUrl=()=>{ const i=root.querySelector("#ioUrl"); if(i&&i.value.trim()){ const u=safeUrl(i.value); if(!u){ toast("That link doesn\u2019t look right."); return false; } p.orderUrl=u; } return true; };
+      const op=root.querySelector("#ioOpen"); if(op) op.onclick=()=>{ if(!saveUrl()||!p.orderUrl) return; save(); window.open(p.orderUrl,"_blank","noopener"); closeModal(); invOrder(p); };
+      root.querySelector("#ioDone").onclick=()=>{ if(!saveUrl()) return; p.reorderedAt=Date.now(); p.reorderedBy=me.id; save(); closeModal(); viewInventory(); toast("Marked ordered"); };
+    });
+  }
+  function catModal(c,after,cancel){
+    const x=c||{id:uid(),name:"",sort:(Math.max(0,...invCats().map(z=>z.sort))+10),for_jobs:true}, used=c?db.inventory.filter(p=>p.category===c.id).length:0;
+    modal(`<h2>${c?"Edit category":"New category"}</h2><label>Name</label><input id="cN" value="${esc(x.name)}" placeholder="Tools, Cleaning supplies, Office\u2026">
+      <label class="aa-tog" style="margin-top:12px"><input type="checkbox" id="cJ" ${x.for_jobs!==false?"checked":""}> Can be added to work orders as a part</label>
+      <div class="hint">Turn this off for things the shop uses itself, like toilet paper or drinks.</div><div class="err" id="cErr"></div>
+      <div class="row end" style="margin-top:12px">${c?`<button class="btn ghost" id="cDel" type="button">Delete</button><span class="spacer"></span>`:""}<button class="btn ghost" ${cancel?'id="cCancel"':"data-close"} type="button">Cancel</button><button class="btn" id="cOk" type="button">Save</button></div>`, root=>{
+      root.querySelector("#cOk").onclick=async()=>{ const n=root.querySelector("#cN").value.trim(); if(!n){ root.querySelector("#cErr").textContent="Enter a name."; return; }
+        if(invCats().some(z=>z.id!==x.id&&z.name.toLowerCase()===n.toLowerCase())){ root.querySelector("#cErr").textContent="There\u2019s already a category with that name."; return; }
+        const row={id:x.id,name:n,sort:x.sort,for_jobs:root.querySelector("#cJ").checked,updated_at:new Date().toISOString()};
+        const {error}=await sb.from("inventory_categories").upsert(row); if(error){ root.querySelector("#cErr").textContent="Not saved: "+error.message; return; }
+        db.invCats=(db.invCats||[]).filter(z=>z.id!==row.id).concat([row]); closeModal(); toast(c?"Category saved":"Category added");
+        if(after){ viewInventory(); after(row); return; } if(!c) viewInventory.cat=row.id; viewInventory(); };
+      const cc=root.querySelector("#cCancel"); if(cc) cc.onclick=()=>{ closeModal(); cancel(); };
+      const d=root.querySelector("#cDel"); if(d) d.onclick=async()=>{
+        if(!d.dataset.sure){ d.dataset.sure="1"; d.textContent=used?`Delete \u2013 ${used} item${used>1?"s":""} move to Not sorted`:"Tap again to delete"; d.classList.add("danger"); return; }
+        const {error}=await sb.from("inventory_categories").delete().eq("id",x.id); if(error){ toast("Not deleted: "+error.message); return; }
+        db.invCats=(db.invCats||[]).filter(z=>z.id!==x.id); db.inventory.forEach(p=>{ if(p.category===x.id) p.category=""; }); if(used) save();
+        if(viewInventory.cat===x.id) viewInventory.cat=""; closeModal(); viewInventory(); };
+    });
+  }
   function viewInventory(){
-    const q=(viewInventory.q||"").toLowerCase(), low=viewInventory.low;
-    const items=db.inventory.filter(p=>(!q||[p.partNo,p.desc,p.location,p.vendor].join(" ").toLowerCase().includes(q)) && (!low||(p.min>0&&p.qty<=p.min)))
-      .sort((a,b)=>a.desc.localeCompare(b.desc));
-    const lowCount=db.inventory.filter(p=>(p.min>0&&p.qty<=p.min)).length;
-    const value=db.inventory.reduce((s,p)=>s+Math.max(0,p.qty)*p.cost,0);
+    const q=(viewInventory.q||"").toLowerCase(), low=!!viewInventory.low, cats=invCats(), mgr=me.role==="manager";
+    let cat=viewInventory.cat||""; if(cat&&cat!=="none"&&!cats.some(c=>c.id===cat)) cat=viewInventory.cat="";
+    const inCat=(p,id)=>id==="none"?!invCatOf(p):p.category===id;
+    const match=p=>(!q||[p.partNo,p.desc,p.location,p.vendor].join(" ").toLowerCase().includes(q))&&(!low||invLow(p))&&(!cat||inCat(p,cat));
+    const items=db.inventory.filter(match).sort((a,b)=>(invLow(b)-invLow(a))||a.desc.localeCompare(b.desc));
+    const lowAll=db.inventory.filter(invLow), value=db.inventory.reduce((s,p)=>s+Math.max(0,Number(p.qty)||0)*(Number(p.cost)||0),0), unsorted=db.inventory.filter(p=>!invCatOf(p)).length;
+    const chip=(id,label,n,l)=>`<button type="button" class="chip ${cat===id?"on":""}" data-icat="${id}">${esc(label)} <span class="muted">${n}</span>${l?` <span class="pill amber">${l} low</span>`:""}</button>`;
+    const row=p=>{ const c=invCatOf(p), url=safeUrl(p.orderUrl), lw=invLow(p), out=Number(p.qty)<=0&&Number(p.min)>0;
+      return `<tr class="${lw?"inv-low":""}"><td><b>${esc(p.desc)}</b><div class="muted" style="font-size:12px">${[p.partNo?`<span class="mono">#${esc(p.partNo)}</span>`:"",p.vendor?esc(p.vendor):"",(!cat&&c)?esc(c.name):""].filter(Boolean).join(" \u00b7 ")}</div></td>
+        <td>${esc(p.location||"\u2013")}</td>
+        <td class="num"><div class="inv-qty">${mgr?`<button type="button" class="qbtn" data-iq="${p.id}" data-d="-1" aria-label="One less">\u2212</button>`:""}<span class="${out?"pill red":lw?"pill amber":"mono"}">${p.qty}${invUnit(p)}</span>${mgr?`<button type="button" class="qbtn" data-iq="${p.id}" data-d="1" aria-label="One more">+</button>`:""}</div>
+          <div class="muted" style="font-size:11px">${Number(p.min)>0?`low at ${p.min}`:"no low alert"}</div></td>
+        ${canCost()?`<td class="num mono">${money(p.cost||0)}</td>`:""}${invForJobs(p)?`<td class="num mono">${money(p.price||0)}</td>`:'<td class="num muted">\u2013</td>'}
+        <td class="pact" style="text-align:right;white-space:nowrap">${invOrdered(p)?`<span class="pill blue" title="Marked ordered">Ordered ${esc(new Date(p.reorderedAt).toLocaleDateString([],{month:"short",day:"numeric"}))}</span> `:""}
+          ${mgr?`${lw&&!invOrdered(p)?`<button class="btn sm" type="button" data-iord="${p.id}">${url?"Order \u2197":"Order"}</button> `:url&&!lw?`<button class="btn ghost sm" type="button" data-iord="${p.id}">Order \u2197</button> `:""}<button class="btn ghost sm" type="button" data-recv="${p.id}">Receive</button> <button class="btn ghost sm" type="button" data-ei="${p.id}">Edit</button>`:""}</td></tr>`; };
+    const head=`<thead><tr><th>Item</th><th>Location</th><th class="num">On hand</th>${canCost()?'<th class="num">Cost</th>':""}<th class="num">Price</th><th></th></tr></thead>`;
+    const groups=cat?[[null,items]]:cats.map(c=>[c,items.filter(p=>p.category===c.id)]).concat([[{id:"none",name:"Not sorted"},items.filter(p=>!invCatOf(p))]]).filter(g=>g[1].length);
     $("#view").innerHTML=`
       <div class="stats wip-stats" style="grid-template-columns:repeat(${canCost()?3:2},1fr)">
-        <div class="stat"><b>${db.inventory.length}</b><span>Parts tracked</span></div>
-        <div class="stat"><b style="color:${lowCount?"var(--accent2)":"inherit"}">${lowCount}</b><span>Low / out of stock</span></div>
+        <div class="stat"><b>${db.inventory.length}</b><span>Items tracked</span></div>
+        <button type="button" class="stat" id="iLowStat" style="text-align:left;cursor:pointer"><b style="color:${lowAll.length?"var(--accent2)":"inherit"}">${lowAll.length}</b><span>Low or out \u2013 tap to see</span></button>
         ${canCost()?`<div class="stat"><b>${money(value)}</b><span>Inventory value at cost</span></div>`:""}
       </div>
-      <div class="card" style="margin-top:14px">
-      <div class="row" style="margin-bottom:12px"><h2 style="margin:0">Inventory</h2><span class="spacer"></span>
-        <input id="iQ" placeholder="Search part #, name, location\u2026" value="${esc(viewInventory.q||"")}" style="max-width:260px">
-        <label class="inline"><input type="checkbox" id="iLow" ${low?"checked":""}> Low stock only</label>
-        <button class="btn sm" id="addInv">+ Part</button></div>
-      ${items.length?`<div class="tablewrap"><table><thead><tr><th>Part #</th><th>Description</th><th>Location</th><th class="num">On hand</th>${canCost()?'<th class="num">Cost</th>':""}<th class="num">Price</th><th></th></tr></thead><tbody>
-      ${items.map(p=>`<tr><td>${esc(p.partNo)}</td><td>${esc(p.desc)}${p.vendor?`<div class="muted" style="font-size:12px">${esc(p.vendor)}</div>`:""}</td><td>${esc(p.location||"\u2013")}</td>
-        <td class="num">${p.qty<=0&&p.min>0?`<span class="pill red">${p.qty}</span>`:(p.min>0&&p.qty<=p.min)?`<span class="pill amber">${p.qty}</span>`:p.qty}<div class="muted" style="font-size:11px">min ${p.min}</div></td>
-        ${canCost()?`<td class="num">${money(p.cost)}</td>`:""}<td class="num">${money(p.price)}</td>
-        <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-recv="${p.id}">Receive</button> <button class="btn ghost sm" data-ei="${p.id}">Edit</button></td></tr>`).join("")}
-      </tbody></table></div>`:`<div class="empty">${low?"Nothing is low on stock.":"No parts found."}</div>`}</div>`;
+      <div class="board-tools rep-cats inv-cats" style="margin:14px 0 10px">${chip("","All",db.inventory.length,lowAll.length)}${cats.map(c=>chip(c.id,c.name,db.inventory.filter(p=>p.category===c.id).length,lowAll.filter(p=>p.category===c.id).length)).join("")}${unsorted?chip("none","Not sorted",unsorted,lowAll.filter(p=>!invCatOf(p)).length):""}
+        ${mgr?'<button type="button" class="chip" id="iNewCat">+ Category</button>':""}</div>
+      <div class="card">
+      <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px"><h2 style="margin:0">${cat&&cat!=="none"?esc((cats.find(c=>c.id===cat)||{}).name||""):cat==="none"?"Not sorted":"Inventory"}</h2>
+        ${mgr&&cat&&cat!=="none"?'<button class="linkish" id="iEditCat" type="button">Edit category</button>':""}<span class="spacer"></span>
+        <input id="iQ" placeholder="Search name, part #, location\u2026" value="${esc(viewInventory.q||"")}" style="max-width:260px">
+        <label class="inline"><input type="checkbox" id="iLow" ${low?"checked":""}> Low only</label>
+        ${mgr?'<button class="btn sm" id="addInv" type="button">+ Item</button>':""}</div>
+      ${items.length?groups.map(([g,list])=>`${g?`<h3 class="inv-gh">${esc(g.name)} <span class="muted">${list.length}</span></h3>`:""}<div class="tablewrap"><table class="inv-tbl">${head}<tbody>${list.map(row).join("")}</tbody></table></div>`).join("")
+        :`<div class="empty">${low?"Nothing is low right now.":q?"Nothing matches that search.":"No items here yet."}${mgr&&!q&&!low?' <button class="linkish" id="addInv2" type="button">Add the first one</button>':""}</div>`}</div>`;
+    const V=$("#view");
     $("#iQ").oninput=e=>{ viewInventory.q=e.target.value; const pos=e.target.selectionStart; viewInventory(); const n=$("#iQ"); n.focus(); n.setSelectionRange(pos,pos); };
     $("#iLow").onchange=e=>{ viewInventory.low=e.target.checked; viewInventory(); };
-    $("#addInv").onclick=()=>invModal(null);
-    $("#view").querySelectorAll("[data-ei]").forEach(b=>b.onclick=()=>invModal(db.inventory.find(p=>p.id===b.dataset.ei)));
-    $("#view").querySelectorAll("[data-recv]").forEach(b=>b.onclick=()=>{ const p=db.inventory.find(x=>x.id===b.dataset.recv);
-      modal(`<h2>Receive stock</h2><p class="muted" style="margin:4px 0 0">${esc(p.desc)} \u00b7 #${esc(p.partNo)} \u00b7 ${p.qty} on hand</p>
-        <div class="two"><div><label>Qty received</label><input id="rQ" inputmode="decimal" value="1"></div>${canCost()?`<div><label>Cost each</label><input id="rC" inputmode="decimal" value="${p.cost}"></div>`:"<div></div>"}</div>
-        <div class="row end"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="rOk">Add to stock</button></div>`,
+    $("#iLowStat").onclick=()=>{ viewInventory.low=true; viewInventory.cat=""; viewInventory(); };
+    V.querySelectorAll("[data-icat]").forEach(b=>b.onclick=()=>{ viewInventory.cat=b.dataset.icat; viewInventory(); });
+    const nc=$("#iNewCat"); if(nc) nc.onclick=()=>catModal(null);
+    const ec=$("#iEditCat"); if(ec) ec.onclick=()=>catModal(cats.find(c=>c.id===cat));
+    [$("#addInv"),$("#addInv2")].forEach(b=>{ if(b) b.onclick=()=>invModal(null); });
+    V.querySelectorAll("[data-ei]").forEach(b=>b.onclick=()=>invModal(db.inventory.find(p=>p.id===b.dataset.ei)));
+    V.querySelectorAll("[data-iord]").forEach(b=>b.onclick=()=>{ const p=db.inventory.find(x=>x.id===b.dataset.iord); if(p) invOrder(p); });
+    V.querySelectorAll("[data-iq]").forEach(b=>b.onclick=()=>{ const p=db.inventory.find(x=>x.id===b.dataset.iq); if(!p) return; p.qty=Math.max(0,r2(Number(p.qty||0)+Number(b.dataset.d))); save(); viewInventory(); renderAlerts(); });
+    V.querySelectorAll("[data-recv]").forEach(b=>b.onclick=()=>{ const p=db.inventory.find(x=>x.id===b.dataset.recv); if(!p) return;
+      modal(`<h2>Receive stock</h2><p class="muted" style="margin:4px 0 0">${esc(p.desc)} \u00b7 ${p.qty}${invUnit(p)} on hand</p>
+        <div class="two"><div><label>How many came in</label><input id="rQ" inputmode="decimal" value="${esc(p.reorderQty||1)}"></div>${canCost()?`<div><label>Cost each</label><input id="rC" inputmode="decimal" value="${p.cost||0}"></div>`:"<div></div>"}</div>
+        <div class="row end"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="rOk" type="button">Add to stock</button></div>`,
         root=>root.querySelector("#rOk").onclick=()=>{ const n=parseFloat(root.querySelector("#rQ").value)||0, cst=canCost()?parseFloat(root.querySelector("#rC").value):NaN;
-          p.qty=r2(p.qty+n); if(!isNaN(cst)) p.cost=cst; save(); closeModal(); viewInventory(); toast(`Added ${n} \u2014 ${p.qty} on hand`); }); });
+          p.qty=r2(Number(p.qty||0)+n); if(!isNaN(cst)) p.cost=cst; delete p.reorderedAt; delete p.reorderedBy; save(); closeModal(); viewInventory(); renderAlerts(); toast(`Added ${n} \u2014 ${p.qty} on hand`); }); });
   }
-  function invModal(p){
-    const x=p||{id:uid(),partNo:"",desc:"",location:"",vendor:"",qty:0,min:1,cost:0,price:0};
-    modal(`<h2>${p?"Edit part":"New part"}</h2>
-      <div class="two"><div><label>Part #</label><input id="pN" value="${esc(x.partNo)}"></div><div><label>Location</label><input id="pL" value="${esc(x.location)}" placeholder="Shelf A2"></div></div>
-      <label>Description</label><input id="pD" value="${esc(x.desc)}">
-      <label>Vendor</label><input id="pV" value="${esc(x.vendor||"")}">
-      <div class="two"><div><label>On hand</label><input id="pQ" inputmode="decimal" value="${x.qty}"></div><div><label>Reorder at</label><input id="pM" inputmode="decimal" value="${x.min}"></div></div>
-      <div class="two">${canCost()?`<div><label>Cost</label><input id="pC" inputmode="decimal" value="${x.cost}"></div>`:"<div></div>"}<div><label>Sell price</label><input id="pP" inputmode="decimal" value="${x.price}"></div></div>
+  function invModal(p,draft){
+    const cats=invCats(), cur=viewInventory.cat&&viewInventory.cat!=="none"?viewInventory.cat:"";
+    const x=draft||p||{id:uid(),partNo:"",desc:"",location:"",vendor:"",qty:0,min:1,cost:0,price:0,category:cur,unit:"",orderUrl:"",reorderQty:""};
+    modal(`<h2>${p?"Edit item":"New item"}</h2>
+      <label>Name</label><input id="pD" value="${esc(x.desc)}" placeholder="5W30 synthetic quart, Toilet paper (12 pack)\u2026">
+      <div class="two"><div><label>Category</label><select id="pCat"><option value="">Not sorted</option>${cats.map(c=>`<option value="${c.id}" ${x.category===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}${me.role==="manager"?'<option value="__new">+ New category\u2026</option>':""}</select></div>
+        <div><label>Counted in</label><input id="pU" list="pUnits" value="${esc(x.unit||"")}" placeholder="each"><datalist id="pUnits">${["each","quarts","gallons","bottles","cans","boxes","packs","rolls","cases"].map(u=>`<option value="${u}">`).join("")}</datalist></div></div>
+      <div class="two"><div><label>On hand</label><input id="pQ" inputmode="decimal" value="${x.qty}"></div><div><label>Warn me when it\u2019s at or below</label><input id="pM" inputmode="decimal" value="${x.min}"><div class="hint">0 = never warn</div></div></div>
+      <label>Order link</label><input id="pUrl" value="${esc(x.orderUrl||"")}" placeholder="Paste the Amazon, O\u2019Reilly, Costco\u2026 product page">
+      <div class="two"><div><label>Usually order</label><input id="pRQ" value="${esc(x.reorderQty||"")}" placeholder="e.g. 2 cases"></div><div><label>Where it\u2019s kept</label><input id="pL" value="${esc(x.location)}" placeholder="Shelf A2, break room\u2026"></div></div>
+      <div class="two"><div><label>Vendor</label><input id="pV" value="${esc(x.vendor||"")}"></div><div><label>Part #</label><input id="pN" value="${esc(x.partNo)}"></div></div>
+      <div class="two">${canCost()?`<div><label>Cost each</label><input id="pC" inputmode="decimal" value="${x.cost||0}"></div>`:"<div></div>"}<div id="pPw"><label>Sell price (on work orders)</label><input id="pP" inputmode="decimal" value="${x.price||0}"></div></div>
       <div class="err" id="pErr"></div>
-      <div class="row end">${p?'<button class="btn ghost" id="pDel">Delete</button><span class="spacer"></span>':""}<button class="btn ghost" data-close>Cancel</button><button class="btn" id="pSave">Save</button></div>`,
+      <div class="row end">${p?'<button class="btn ghost" id="pDel" type="button">Delete</button><span class="spacer"></span>':""}<button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="pSave" type="button">Save</button></div>`,
       root=>{
-        const g=s=>root.querySelector(s).value.trim(), n=s=>parseFloat(g(s))||0;
+        const g=s=>root.querySelector(s).value.trim(), n=s=>parseFloat(g(s))||0, sel=root.querySelector("#pCat");
+        const sync=()=>{ const c=cats.find(z=>z.id===sel.value); root.querySelector("#pPw").style.visibility=c&&c.for_jobs===false?"hidden":""; }; sync();
+        const grab=()=>({partNo:g("#pN"),desc:g("#pD"),location:g("#pL"),vendor:g("#pV"),qty:n("#pQ"),min:Math.max(0,n("#pM")),cost:canCost()?n("#pC"):x.cost,price:n("#pP"),category:sel.value,unit:g("#pU"),orderUrl:g("#pUrl"),reorderQty:g("#pRQ")});
+        sel.onchange=()=>{ if(sel.value==="__new"){ sel.value=x.category||""; const dr={...x,...grab()}; closeModal(); catModal(null,row=>{ dr.category=row.id; invModal(p,dr); }, ()=>invModal(p,dr)); return; } sync(); };
         root.querySelector("#pSave").onclick=()=>{
-          if(!g("#pD")) return root.querySelector("#pErr").textContent="Enter a description.";
-          Object.assign(x,{partNo:g("#pN"),desc:g("#pD"),location:g("#pL"),vendor:g("#pV"),qty:n("#pQ"),min:n("#pM"),cost:canCost()?n("#pC"):x.cost,price:n("#pP")});
-          if(!p) db.inventory.push(x); save(); closeModal(); viewInventory(); toast("Part saved");
+          if(!g("#pD")) return root.querySelector("#pErr").textContent="Enter a name.";
+          const u=g("#pUrl"), su=u?safeUrl(u):""; if(u&&!su) return root.querySelector("#pErr").textContent="The order link doesn\u2019t look right.";
+          const tgt=p||x; Object.assign(tgt,grab(),{orderUrl:su});
+          if(!p) db.inventory.push(tgt); save(); closeModal(); viewInventory(); renderAlerts(); toast("Saved");
         };
-        const d=root.querySelector("#pDel"); if(d) d.onclick=()=>{ db.inventory=db.inventory.filter(q=>q.id!==x.id); save(); closeModal(); viewInventory(); };
+        const d=root.querySelector("#pDel"); if(d) d.onclick=()=>{ if(!d.dataset.sure){ d.dataset.sure="1"; d.textContent="Tap again to delete"; d.classList.add("danger"); return; } db.inventory=db.inventory.filter(q=>q.id!==p.id); save(); closeModal(); viewInventory(); renderAlerts(); };
       });
   }
 
