@@ -4648,6 +4648,15 @@
     try{ const r=await publishCustLink(j); markCustStale(j); if($("#txMsg")){ ta.disabled=false; ta.value=msgFor(STATUS_URL(r.token)); btns.forEach(b=>b.style.pointerEvents=""); const g=$("#txGv"); if(g&&g._auto) g.click(); } track(r); }
     catch(e){ if(ta){ ta.disabled=false; ta.value=""; } const h=$("#txHint"); if(h) h.textContent="Couldn't create the link: "+(e.message||e); }
   }
+  // one reminder text for an estimate the customer hasn't answered (the dashboard offers it 4 to 24 hours after the approval text)
+  function sendEstimateReminder(j){
+    const c=custOf(j); if(!c){ toast("Add a customer first"); return; }
+    if(noTextOk(c)) return;
+    const have=(db.custLinks||{})[j.id];
+    if(!have||have.revoked_at){ toast("Send the estimate link again first"); return; }
+    const msg=`Hi ${c.name.split(" ")[0]}, a reminder that your estimate from Citea Motors is still waiting for your review. Review it here: ${STATUS_URL(have.token)}`;
+    textModal("Estimate reminder", c, msg, `Remind ${esc(c.name)} that the estimate is still waiting. This reminder is sent once.`, ()=>{ j.estReminderAt=Date.now(); save(); }, {auto:true});
+  }
   async function readyForPickup(j){
     const c=custOf(j); if(!c){ toast("Add a customer first"); return; }
     const t2=woTotals(j), bal=r2(t2.total-paidOf(j));
@@ -5283,11 +5292,17 @@
       items.push({k:"est-"+r.id,cls:r.status==="approved"?"good":"bad",est:r,
         text:`<b>${esc(s.customer||"Customer")}</b> ${r.status==="approved"?(part?"approved part of":"approved"):"declined"} the estimate \u00b7 ${esc(s.vehicle||"")}${r.status==="approved"?` \u00b7 <span class="mono">${money(Number(r.approved_total||0))}</span>`:""}`,
         act:["Open work order","wo:"+r.wo_id]}); });
+    // estimates the customer hasn't answered: one reminder, 4 to 24 hours after the approval text went out
+    if(me.role!=="tech"){ const nowT=Date.now();
+      const waitEst=(db.jobs||[]).filter(j=>{ const c=custOf(j), age=nowT-Number(j.custTextAt||0);
+        return j.status==="estimate"&&j.custTextAt&&!j.estReminderAt&&age>=4*3600000&&age<24*3600000&&c&&c.textOk&&!validApproval(j)&&!(db.estimates||[]).some(r=>r.wo_id===j.id&&(r.status==="declined"||r.status==="approved")); });
+      waitEst.slice(0,3).forEach(j=>{ const c=custOf(j); items.push({k:"estrem-"+j.id,cls:"warn",text:`<b>${esc(c.name)}</b> hasn't answered the estimate yet \u00b7 ${esc(vehOf(j))}`,act:["Send reminder","estrem:"+j.id]}); }); }
     { const ca=clockAlerts(); items.push(...ca.slice(0,3)); if(ca.length>3) items.push({k:"morec",keys:ca.slice(3).flatMap(a=>a.keys||[a.k]),cls:"warn",text:`<b>${ca.length-3} more</b> clock and location alerts`,act:["Timesheets","timesheets"]}); }
     bar.innerHTML=items.map((a,i)=>`<div class="alert ${a.cls}"><span class="alert-ic">${a.cls==="good"?"\u2713":a.cls==="bad"?"\u2715":"!"}</span><span class="alert-t">${a.text}</span>
       ${a.act?`<button class="btn sm" data-aact="${i}" type="button">${a.act[0]}</button>`:""}<button class="alert-x" data-adis="${i}" aria-label="Dismiss" type="button">\u00d7</button></div>`).join("");
     bar.classList.toggle("hidden",!items.length);
     bar.querySelectorAll("[data-aact]").forEach(b=>b.onclick=()=>{ const a=items[+b.dataset.aact], go=a.act[1];
+      if(go.startsWith("estrem:")){ const j=(db.jobs||[]).find(x=>x.id===go.slice(7)); if(j) sendEstimateReminder(j); return; }
       if(go==="bell"){ openNotices(); return; } if(go.startsWith("map:")){ window.open("https://maps.google.com/?q="+go.slice(4),"_blank","noopener"); return; } if(a.est) markSeen(); if(go.startsWith("wo:")){ if(db.jobs.some(x=>x.id===go.slice(3))) openWO(go.slice(3)); } else show(go); updateBell(); });
     bar.querySelectorAll("[data-adis]").forEach(b=>b.onclick=()=>{ const a=items[+b.dataset.adis];
       if(a.est) markSeen(); else dismissKeys(a.keys||[a.k]); b.closest(".alert").remove(); bar.classList.toggle("hidden",!bar.querySelector(".alert")); updateBell(); });
