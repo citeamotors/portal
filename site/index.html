@@ -2417,8 +2417,8 @@
     const find=id=>db.jobs.find(x=>x.id===id);
     $("#view").querySelectorAll("[data-start]").forEach(b=>b.onclick=async()=>{ b.disabled=true; await startJob(find(b.dataset.start)); rerender(); });
     $("#view").querySelectorAll("[data-pause]").forEach(b=>b.onclick=()=>{ const s=stopTask(me.id); save(); toast("Paused \u2014 "+fmtDur(s.end-s.start)+" logged"); rerender(); });
-    $("#view").querySelectorAll("[data-finish]").forEach(b=>b.onclick=()=>{ const j=find(b.dataset.finish); stopTask(me.id); if(isWO(j)) setStatus(j,"qc"); else j.done=true; save(); toast("Done, sent to Final QC \u2014 "+fmtDur(jobMs(j.id))+" total on this job"); rerender(); });
-    $("#view").querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{ const j=db.jobs.find(x=>x.id===b.dataset.toggle); if(isWO(j)) setStatus(j, j.done?"in_progress":"qc"); else { j.done=!j.done; if(j.done) db.jobTime.filter(s=>s.jobId===j.id&&!s.end).forEach(s=>s.end=Date.now()); } save(); rerender(); });
+    $("#view").querySelectorAll("[data-finish]").forEach(b=>b.onclick=()=>{ const j=find(b.dataset.finish); if(isWO(j)&&me.role!=="manager"&&techSheetMissing(j).length){ setStatus(j,"qc"); viewJobs.open=j.id; viewJobDetail.tab="rep"; viewJobs(); return; } stopTask(me.id); if(isWO(j)) setStatus(j,"qc"); else j.done=true; save(); toast("Done, sent to Final QC \u2014 "+fmtDur(jobMs(j.id))+" total on this job"); rerender(); });
+    $("#view").querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{ const j=db.jobs.find(x=>x.id===b.dataset.toggle); if(isWO(j)){ if(setStatus(j, j.done?"in_progress":"qc")===false) return; } else { j.done=!j.done; if(j.done) db.jobTime.filter(s=>s.jobId===j.id&&!s.end).forEach(s=>s.end=Date.now()); } save(); rerender(); });
     $("#view").querySelectorAll("[data-ws]").forEach(b=>b.onclick=()=>openWorksheet(b.dataset.ws));
     $("#view").querySelectorAll("[data-keyview]").forEach(b=>b.onclick=()=>{ const jj=db.jobs.find(x=>x.id===b.dataset.keyview); if(jj) showKeyPhoto(jj); });
     $("#view").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{ const j=db.jobs.find(x=>x.id===b.dataset.edit); if(isWO(j)) openWO(j.id); else jobModal(j, rerender); });
@@ -2503,8 +2503,24 @@
     const v=db.vehicles.find(x=>x.id===j.vehicleId); if(v){ if(keyUrl) v.keyPhoto=keyUrl; if(carUrl&&!v.photo) v.photo=carUrl; }
     return true;
   }
-  const wsMissing=(j,d)=>{ const it=d.items||{}, n=wsReqItems(j,d).filter(([k])=>!(it[k]&&it[k].r)).length, out=[];
-    if(!preDone(d)) out.push("pre-repair inspection"); if(n) out.push(n+" inspection item"+(n>1?"s":"")); if(!String(d.odo||"").replace(/\D/g,"")) out.push("out odometer"); return out; };
+  // everything the tech sheet needs before a technician can finish the car
+  const wsMissing=(j,d)=>{ const it=d.items||{}, n=wsReqItems(j,d).filter(([k])=>!(it[k]&&it[k].r)).length, out=[], pre=(d&&d.pre)||{};
+    if(!preDone(d)) out.push("pre-repair inspection");
+    else if(pre.drivable==="no"&&!String(pre.why||"").trim()) out.push("why the car isn\u2019t drivable");
+    else { const pf=PRE_ITEMS.filter(([k])=>pre.items&&pre.items[k]&&pre.items[k].r==="issue"&&!String(pre.items[k].f||"").trim()).length; if(pf) out.push(`what you noticed on ${pf} pre-repair issue${pf>1?"s":""}`); }
+    if(n) out.push(n+" inspection item"+(n>1?"s":""));
+    const nf=wsReqItems(j,d).filter(([k])=>it[k]&&(it[k].r==="watch"||it[k].r==="repair")&&!String(it[k].f||"").trim()).length;
+    if(nf) out.push(`findings on ${nf} Watch/Repair item${nf>1?"s":""}`);
+    if(!String(d.odo||"").replace(/\D/g,"")) out.push("out odometer");
+    if(!String(d.notes||"").trim()) out.push("tech notes");
+    return out; };
+  const wsLinesOf=g=>g.labor.filter(l=>String(l[0]||"").trim()&&(Number(l[1])||Number(l[2])||Number(l[3])||l[6]||!(g.labor.length>1||g.parts.length)));
+  function techSheetMissing(j){
+    if(!isWO(j)) return []; normLines(j);
+    const r=(db.worksheets||{})[j.id], d=(wsOpenId===j.id&&wsData)||(r&&r.data)||{}, lab=d.labor||{};
+    const left=jobGroups(j).filter(g=>{ const ls=wsLinesOf(g); return ls.length?!ls.every(l=>lab[l[4]]):!lab[g.key]; }).length;
+    return (left?[`${left} repair job${left>1?"s":""} not checked off`]:[]).concat(wsMissing(j,d));
+  }
   function viewJobDetail(j){
     const car=carImgOf(j), key=keyPhotoOf(j), v=db.vehicles.find(x=>x.id===j.vehicleId)||{}, wo=isWO(j);
     const can=me.role==="manager"||onCrew(j,me.id), dis=can?"":"disabled";
@@ -2603,7 +2619,7 @@
     const big=(src,title)=>modal(`<h2>${esc(title)}</h2><img src="${src}" alt="" style="width:100%;display:block;border:1px solid var(--hairline)"><div class="row end" style="margin-top:12px"><button class="btn" data-close type="button">Close</button></div>`);
     $("#view").querySelectorAll("[data-big]").forEach(b=>b.onclick=e=>{ if(e.target.closest(".tjd-keyadd")) return; const k=b.dataset.big==="key"; const s=k?key:car; if(s) big(s,(k?"Key \u00b7 ":"")+vehOf(j)); });
     const keep=()=>renderWorksheetKeep(), gOf=k=>groups.find(g=>g.key===k), idx=k=>groups.findIndex(g=>g.key===k)+1;
-    const finishCar=()=>{ if(wsMissing(j,d).length){ toast("Fill in the out odometer and inspection first."); return keep(); } stopTask(me.id); setStatus(j,"qc"); save(); toast("Car finished, sent to Final QC \u2014 "+fmtDur(jobMs(j.id))+" total"); back(); };
+    const finishCar=()=>{ const m=techSheetMissing(j); if(m.length){ toast("Still needed: "+m.join(", ")); return keep(); } stopTask(me.id); if(setStatus(j,"qc")===false) return keep(); save(); toast("Car finished, sent to Final QC \u2014 "+fmtDur(jobMs(j.id))+" total"); back(); };
     const stopLine=k=>{ const r=runningTask(me.id); if(r&&r.jobId===j.id&&r.lineKey===k){ stopTask(me.id); save(); } sb.rpc("close_job_line",{p_wo:j.id,p_key:k}).then(()=>{},()=>{}); };
     const setDone=(g,val)=>{ const ls=linesOf(g); if(ls.length) ls.forEach(l=>d.labor[l[4]]=val); else d.labor[g.key]=val; if(val) stopLine(g.key); wsSave(true); };
     const askOdo=then=>modal(`<h2>Out odometer</h2><p class="muted" style="margin-top:0">Enter the mileage before closing out ${esc(vehOf(j))}.</p>
@@ -5792,6 +5808,8 @@
   // picked-up cars drop off the board after a week (the work order, payments and sales stay)
   const onBoard=j=>j.status!=="picked_up"||(Date.now()-Number((j.pickup&&j.pickup.at)||j.completedAt||0))<7*864e5;
   function setStatus(j,st){
+    // technicians can't finish a car until the whole tech sheet is filled out
+    if((st==="qc"||st==="completed")&&me&&me.role!=="manager"&&!j.done&&isWO(j)){ const m=techSheetMissing(j); if(m.length){ toast("Finish the tech sheet first: "+m.join(", ")); return false; } }
     j.status=st; j.done = (st==="qc"||st==="completed"||st==="picked_up");
     if(j.done && !j.completedAt) j.completedAt=Date.now(); if(!j.done) j.completedAt=null;
     if(j.done) db.jobTime.filter(s=>s.jobId===j.id&&!s.end&&(me.role==="manager"||s.userId===me.id)).forEach(s=>s.end=Date.now());
@@ -5999,7 +6017,7 @@
         if(col.dataset.ksts.split(",").includes(j.status)) return;           // already in this column
         const to=col.dataset.kdrop; if(needsSig(j,to)) return toast(SIG_MSG);
         if(to==="waiting_parts") return askWait(j, r=>{ j.waitReason=r; setStatus(j,to); save(); toast(`${(custOf(j)||{}).name||"Work order"} \u2014 ${waitLabel(j)}`); viewWip(); });
-        setStatus(j,to); save(); toast(`${(custOf(j)||{}).name||"Work order"} moved to ${statusOf(to)[1]}`); viewWip(); };
+        if(setStatus(j,to)===false) return viewWip(); save(); toast(`${(custOf(j)||{}).name||"Work order"} moved to ${statusOf(to)[1]}`); viewWip(); };
     });
     clearInterval(tick); tick=setInterval(()=>{ if(!$("#modalRoot").innerHTML && document.activeElement!==$("#wipQ")) viewWip(); },30000);
   }
@@ -7372,7 +7390,7 @@
     const j=db.jobs.find(x=>x.id===id); if(!j||!isWO(j)||!wsData||wsOpenId!==id||!wsInCar()) return;
     const ae=document.activeElement; if(ae&&/INPUT|TEXTAREA/.test(ae.tagName)&&ae.closest("#view")){ carSyncSoon(j); return; }
     if(j.status==="estimate"||j.status==="picked_up"||!(me.role==="manager"||onCrew(j,me.id))) return;
-    const full=wsProgress(j,wsData)>=100;
+    const full=wsProgress(j,wsData)>=100&&(me.role==="manager"||!techSheetMissing(j).length);
     if(full&&!j.done){ stopTask(me.id); setStatus(j,"qc"); save(); toast("Everything's checked \u2014 car sent to Final QC"); viewJobs.open=null; wsOpenId=null; viewJobs(); window.scrollTo(0,0); }
     else if(!full&&j.done&&j.status==="qc"){ setStatus(j,"in_progress"); save(); toast("Unchecked an item \u2014 car moved back to in progress"); renderWorksheetKeep(); }
   }
