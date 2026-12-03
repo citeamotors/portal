@@ -389,7 +389,8 @@
       body.addEventListener("scroll",chk); requestAnimationFrame(chk);
       m.querySelector(".tm-x").onclick=close; m.addEventListener("click",e=>{ if(e.target===m) close(); });
       ok.onchange=()=>{ if(!ok.checked) return; termsRead=true; $("#agree").checked=true; $("#agreeTxt").innerHTML="I have read and agree to the Terms &amp; Conditions."; setTimeout(close,250); reqs(); $("#err").textContent=""; }; };
-    $("#agreeBox").addEventListener("click",e=>{ if(!termsRead){ e.preventDefault(); openTerms(); } });
+    // every tap on the row opens the terms again (the box itself is only set from inside the pop-up)
+    $("#agreeBox").addEventListener("click",e=>{ e.preventDefault(); openTerms(); });
     $("#clear").onclick=()=>{ size(); reqs(); }; requestAnimationFrame(()=>{ size(); reqs(); });
     const sigData=()=>{ const o=document.createElement("canvas"); o.width=600; o.height=Math.round(600*cv.height/cv.width); const c=o.getContext("2d"); c.fillStyle="#fff"; c.fillRect(0,0,o.width,o.height); c.drawImage(cv,0,0,o.width,o.height); return o.toDataURL("image/png"); };
     let geoKnown=null;   // asked as soon as the page opens, so the phone's prompt isn't a surprise at approval time
