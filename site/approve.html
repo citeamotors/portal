@@ -130,7 +130,9 @@
   .tm-body li{margin:0 0 6px}
   .tm-ft{border-top:1px solid #ddd;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
   .tm-hint{font-size:12.5px;color:#C8201F;font-weight:600;margin-bottom:8px;text-align:center}
-  .tm-ft .btn{width:100%}
+  .tm-ok{margin:0;padding:12px;border:2px solid #ccc;color:#999}
+  .tm-ok.on{border-color:#2E7D32;color:#111;background:#F2F8F3}
+  #agreeTxt u{text-underline-offset:2px}
   .err{color:var(--red);font-size:13px;margin-top:10px;min-height:1em}
   .done{padding:28px 16px}
   .check{width:62px;height:62px;background:var(--green);display:grid;place-items:center;margin-bottom:16px}
@@ -343,8 +345,7 @@
       <section><div class="card">
         <div class="free-note hidden" id="freeNote">There's no charge for this work, so no signature is needed. Please read and agree to the terms.</div>
         <div class="terms" style="margin-top:0;font-size:13.5px;color:#111">${TERMS_TXT}</div>
-        <button class="readterms" id="readTerms" style="margin-top:14px" type="button">Read &amp; agree to the Terms &amp; Conditions</button>
-        <label class="agree req" id="agreeBox"><input type="checkbox" id="agree" disabled> I have read and agree to the Terms &amp; Conditions.</label>
+        <label class="agree req" id="agreeBox"><input type="checkbox" id="agree"> <span id="agreeTxt"><u>Read</u> &amp; agree to the Terms &amp; Conditions</span></label>
         <div id="signPart"><label for="name" style="margin-top:22px">Your full name <span class="req-tag" data-rq="name">Required</span></label><input type="text" id="name" class="req" autocomplete="off" autocapitalize="words" placeholder="${esc(s.customer||"First and last name")}">
         <div class="name-hint" style="margin-top:8px;font-size:15px;line-height:1.4;font-weight:700;color:#111">Type your first and last name.</div>
         <label>Signature <span class="req-tag" data-rq="sig">Required</span></label>
@@ -380,15 +381,14 @@
     const openTerms=()=>{ termsOpenedAt=Date.now(); const m=document.createElement("div"); m.className="tm"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); m.setAttribute("aria-label","Terms and Conditions");
       m.innerHTML=`<div class="tm-in"><div class="tm-hd"><b>Terms &amp; Conditions</b><button class="tm-x" type="button" aria-label="Close">\u00d7</button></div>
         <div class="tm-body" tabindex="0">${FULL_TERMS}<p style="margin-top:18px;font-weight:600">${TERMS_TXT}</p></div>
-        <div class="tm-ft"><div class="tm-hint">Scroll to the bottom to continue</div><button class="btn" type="button" disabled>I agree to the Terms &amp; Conditions</button></div></div>`;
+        <div class="tm-ft"><div class="tm-hint">Scroll to the bottom to continue</div><label class="agree tm-ok"><input type="checkbox" disabled> I have read and agree to the Terms &amp; Conditions.</label></div></div>`;
       document.body.appendChild(m); document.body.style.overflow="hidden";
-      const body=m.querySelector(".tm-body"), ok=m.querySelector(".tm-ft .btn"), hint=m.querySelector(".tm-hint");
+      const body=m.querySelector(".tm-body"), ok=m.querySelector(".tm-ok input"), lab=m.querySelector(".tm-ok"), hint=m.querySelector(".tm-hint");
       const close=()=>{ m.remove(); document.body.style.overflow=""; };
-      const chk=()=>{ if(body.scrollTop+body.clientHeight>=body.scrollHeight-8){ ok.disabled=false; hint.textContent="Thanks for reading. Press Agree to continue."; hint.style.color="#2E7D32"; } };
+      const chk=()=>{ if(body.scrollTop+body.clientHeight>=body.scrollHeight-8){ ok.disabled=false; lab.classList.add("on"); hint.textContent="Check the box to agree."; hint.style.color="#2E7D32"; } };
       body.addEventListener("scroll",chk); requestAnimationFrame(chk);
       m.querySelector(".tm-x").onclick=close; m.addEventListener("click",e=>{ if(e.target===m) close(); });
-      ok.onclick=()=>{ termsRead=true; const a=$("#agree"); a.disabled=false; a.checked=true; $("#readTerms").classList.add("done"); $("#readTerms").innerHTML="\u2713 Terms &amp; Conditions agreed"; close(); reqs(); $("#err").textContent=""; }; };
-    $("#readTerms").onclick=openTerms;
+      ok.onchange=()=>{ if(!ok.checked) return; termsRead=true; $("#agree").checked=true; $("#agreeTxt").innerHTML="I have read and agree to the Terms &amp; Conditions."; setTimeout(close,250); reqs(); $("#err").textContent=""; }; };
     $("#agreeBox").addEventListener("click",e=>{ if(!termsRead){ e.preventDefault(); openTerms(); } });
     $("#clear").onclick=()=>{ size(); reqs(); }; requestAnimationFrame(()=>{ size(); reqs(); });
     const sigData=()=>{ const o=document.createElement("canvas"); o.width=600; o.height=Math.round(600*cv.height/cv.width); const c=o.getContext("2d"); c.fillStyle="#fff"; c.fillRect(0,0,o.width,o.height); c.drawImage(cv,0,0,o.width,o.height); return o.toDataURL("image/png"); };
