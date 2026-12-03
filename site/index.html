@@ -5297,11 +5297,19 @@
       const waitEst=(db.jobs||[]).filter(j=>{ const c=custOf(j), age=nowT-Number(j.custTextAt||0);
         return j.status==="estimate"&&j.custTextAt&&!j.estReminderAt&&age>=4*3600000&&age<24*3600000&&c&&c.textOk&&!validApproval(j)&&!(db.estimates||[]).some(r=>r.wo_id===j.id&&(r.status==="declined"||r.status==="approved")); });
       waitEst.slice(0,3).forEach(j=>{ const c=custOf(j); items.push({k:"estrem-"+j.id,cls:"warn",text:`<b>${esc(c.name)}</b> hasn't answered the estimate yet \u00b7 ${esc(vehOf(j))}`,act:["Send reminder","estrem:"+j.id]}); }); }
+    // Google review request: 3 to 7 days after pickup, one request per customer every 90 days, customers who agreed to texts
+    if(me.role!=="tech"){ const nowR=Date.now(), seenC=new Set();
+      const reviewDue=(db.jobs||[]).filter(j=>{ const at=Number((j.pickup&&j.pickup.at)||0), age=nowR-at, c=custOf(j);
+        if(j.status!=="picked_up"||j.reviewAsked||!at||age<3*864e5||age>=7*864e5||!c||!c.textOk||!j.customerId||seenC.has(j.customerId)) return false;
+        if((db.jobs||[]).some(x=>x.customerId===j.customerId&&Number(x.reviewAsked||0)>nowR-90*864e5)) return false;
+        seenC.add(j.customerId); return true; });
+      reviewDue.slice(0,3).forEach(j=>{ const c=custOf(j); items.push({k:"review-"+j.id,cls:"good",text:`<b>${esc(c.name)}</b> picked up ${esc(vehOf(j))} a few days ago \u00b7 ask for a Google review`,act:["Ask for review","review:"+j.id]}); }); }
     { const ca=clockAlerts(); items.push(...ca.slice(0,3)); if(ca.length>3) items.push({k:"morec",keys:ca.slice(3).flatMap(a=>a.keys||[a.k]),cls:"warn",text:`<b>${ca.length-3} more</b> clock and location alerts`,act:["Timesheets","timesheets"]}); }
     bar.innerHTML=items.map((a,i)=>`<div class="alert ${a.cls}"><span class="alert-ic">${a.cls==="good"?"\u2713":a.cls==="bad"?"\u2715":"!"}</span><span class="alert-t">${a.text}</span>
       ${a.act?`<button class="btn sm" data-aact="${i}" type="button">${a.act[0]}</button>`:""}<button class="alert-x" data-adis="${i}" aria-label="Dismiss" type="button">\u00d7</button></div>`).join("");
     bar.classList.toggle("hidden",!items.length);
     bar.querySelectorAll("[data-aact]").forEach(b=>b.onclick=()=>{ const a=items[+b.dataset.aact], go=a.act[1];
+      if(go.startsWith("review:")){ const j=(db.jobs||[]).find(x=>x.id===go.slice(7)); if(j) askReview(j); return; }
       if(go.startsWith("estrem:")){ const j=(db.jobs||[]).find(x=>x.id===go.slice(7)); if(j) sendEstimateReminder(j); return; }
       if(go==="bell"){ openNotices(); return; } if(go.startsWith("map:")){ window.open("https://maps.google.com/?q="+go.slice(4),"_blank","noopener"); return; } if(a.est) markSeen(); if(go.startsWith("wo:")){ if(db.jobs.some(x=>x.id===go.slice(3))) openWO(go.slice(3)); } else show(go); updateBell(); });
     bar.querySelectorAll("[data-adis]").forEach(b=>b.onclick=()=>{ const a=items[+b.dataset.adis];
@@ -5674,7 +5682,6 @@
         const live=db.jobs.find(x=>x.id===j.id)||j;
         live.pickup={name,signature:o.toDataURL("image/png"),at:Date.now(),agreed:true,terms:PICKUP_TERMS,total:t.total,balance:bal,by:me.id,ua:navigator.userAgent.slice(0,200)};
         setStatus(live,"picked_up"); save(); closeModal(); openWO(live.id); toast("Pickup confirmed \u2014 signed by "+name);
-        if(live.customerId&&!live.reviewAsked) setTimeout(()=>askReview(live),600);
       };
     });
   }
