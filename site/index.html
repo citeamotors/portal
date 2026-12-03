@@ -1720,7 +1720,7 @@
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") verCheck().then(()=>{ if(verCheck.stale&&!woCtl) reloadIfStale(); }); });
   addEventListener("focus",()=>{ if(Date.now()-(catchUp.last||0)>5000){ catchUp.last=Date.now(); catchUp(); } });
   let hiddenAt=0;
-  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ hiddenAt=Date.now(); if(woCtl&&woCtl.flush){ try{ woCtl.flush(); }catch(e){} } flushPush(); return; }
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ hiddenAt=Date.now(); if(woCtl&&woCtl.flushNew){ try{ woCtl.flushNew(); }catch(e){} } if(woCtl&&woCtl.flush){ try{ woCtl.flush(); }catch(e){} } flushPush(); return; }
     if(me&&hiddenAt&&Date.now()-hiddenAt>15000) resync(); hiddenAt=0; });
   addEventListener("online",()=>{ if(me){ queuePush(); resync(); } });
   addEventListener("pageshow",e=>{ if(e.persisted&&me) resync(); });
@@ -6737,7 +6737,7 @@
     if(existing) setRoute("#wo/"+encodeURIComponent(woRef(existing)));
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab==="wip"));
     $("#pageTitle").textContent = existing ? "Work order" : "New work order"; window.scrollTo(0,0);
-    let newCust = !j.customerId, newVeh = !j.vehicleId;
+    let newCust = !j.customerId, newVeh = !j.vehicleId, custLive = null;   // custLive: a customer this screen just created (its boxes keep editing it)
     // cars that are ready for pickup open straight to Work order details (payment and pickup)
     let woTab = existing ? (openWO.tabFor===j.id&&openWO.tab||(j.status==="completed"||j.status==="picked_up"?"det":"jobs")) : "cv";   // phones show one section at a time
     const setWoTab=k=>{ woTab=k; openWO.tab=k; openWO.tabFor=j.id; const lay=document.querySelector(".ro-layout"); if(lay) lay.className="ro-layout wosec-"+k;
@@ -6868,7 +6868,7 @@
     const pull=()=>{
       const v=s=>{ const e=$(s); return e?e.value:undefined; };
       j._costs=j._costs||{...((db.woCosts||{})[j.id]||{})};
-      if(newCust){ j._cName=v("#cName")?.trim(); j._cPhone=v("#cPhone")?.trim(); j._cEmail=v("#cEmail")?.trim(); const ct=$("#cTextOk"); if(ct) j._cTextOk=ct.checked; }
+      if(newCust||(custLive&&$("#cName"))){ j._cName=v("#cName")?.trim(); j._cPhone=v("#cPhone")?.trim(); j._cEmail=v("#cEmail")?.trim(); const ct=$("#cTextOk"); if(ct) j._cTextOk=ct.checked; }
       Object.assign(j,{year:v("#vYear").trim(),make:v("#vMake").trim(),model:v("#vModel").trim(),vin:v("#vVin").replace(/\s/g,"").toUpperCase(),mileage:$("#vMiles")?odoVal($("#vMiles")):undefined,engine:(v("#vEngine")||"").trim(),plate:(v("#vPlate")||"").trim().toUpperCase(),
         title:v("#wTitle").trim(),status:v("#wStatus"),assignee:v("#wTech"),needs:[...$("#view").querySelectorAll("[data-need]")].filter(e=>e.checked).map(e=>e.dataset.need),techs:[...$("#view").querySelectorAll("[data-crew]")].filter(e=>e.checked&&e.dataset.crew!==v("#wTech")).map(e=>e.dataset.crew),priority:v("#wPri"),date:v("#wDate")||todayStr(),time:v("#wTime")||"",
         notes:v("#wNotes").trim()});
@@ -6906,9 +6906,9 @@
         if(b.dataset.step==="waiting_parts") return askWait(j, r=>{ j.waitReason=r; j.status="waiting_parts"; render(); });
         j.status=b.dataset.step; render(); });
       { const wr=$("#wWaitWhy"); if(wr) wr.onclick=()=>askWait(j, r=>{ j.waitReason=r; render(); }); }
-      const pickCust=c=>{ pull(); newCust=false; j.customerId=c.id; delete j._cName; delete j._cPhone; delete j._cEmail; delete j._cTextOk;
+      const pickCust=c=>{ pull(); newCust=false; custLive=null; j.customerId=c.id; delete j._cName; delete j._cPhone; delete j._cEmail; delete j._cTextOk;
         const vs=db.vehicles.filter(v=>v.customerId===c.id); if(vs.length===1){ fillVeh(vs[0]); newVeh=false; } else { j.vehicleId=""; newVeh=!vs.length; }
-        render(); toast("Existing customer: "+c.name); };
+        render(); toast("Existing customer: "+c.name); autoSave(); };
       const acFor=(inp)=>{ if(!inp) return; inp.addEventListener("input",()=>{
         const box=$("#cAc"), q=inp.value.trim().toLowerCase(), qd=q.replace(/\D/g,"");
         if(q.length<2){ box.classList.add("hidden"); return; }
@@ -7087,11 +7087,20 @@
       pull(); woDraftPut(j);
       const hasCust=newCust?!!String(j._cName||"").trim():!!j.customerId;
       const hasWork=!!(j.make||j.model||j.vin||String(j.title||"").trim()||(j.labor||[]).some(l=>String(l[0]||"").trim())||(j.parts||[]).some(p=>String(p.desc||"").trim()));
-      if(!hasCust||!hasWork) return;
-      const fk=focusKey(), y=window.scrollY, tb=woTab;
+      if(!hasCust||(!hasWork&&!leaving)) return;
+      // don't save a half-typed customer name: wait until they've moved on from the customer boxes (or left the page)
+      const ae=document.activeElement; if(!leaving&&newCust&&ae&&/^c(Name|Phone|Email)$/.test(ae.id||"")){ autoT=setTimeout(newAuto,1500); return; }
+      const wasNew=newCust;
       if(!persistWO(false,true)) return;
-      existing=db.jobs.find(x=>x.id===j.id)||null; newCust=false; newVeh=false;
-      woDraftClear(); if(leaving){ toast("Work order saved"); return; } openWO.tab=tb; openWO.tabFor=j.id; openWO(j.id); window.scrollTo(0,y); focusBack(fk);
+      // it's a saved work order now: keep the same screen (no redraw, the cursor stays put) and switch to saving changes as they're made
+      existing=db.jobs.find(x=>x.id===j.id)||null; if(!existing) return;
+      custLive=wasNew?j.customerId:null; newCust=false; newVeh=false;
+      woDraftClear(); lastSig=sigOf(); woBase=JSON.parse(JSON.stringify(existing));
+      if(leaving){ toast("Work order saved"); return; }
+      $("#pageTitle").textContent="Work order"; setRoute("#wo/"+encodeURIComponent(woRef(existing)));
+      const sv=$("#woSave"); if(sv){ sv.hidden=true; sv.setAttribute("aria-hidden","true");
+        if(!$("#woAuto")){ const a=document.createElement("div"); a.className="wo-auto ok"; a.id="woAuto"; a.innerHTML="<i></i><span></span>"; sv.parentNode.insertBefore(a,sv); } }
+      setAuto("Saved "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}),"ok");
       toast("Work order saved \u2014 it keeps saving as you type");
     }
     function autoSave(){ if(!existing){ if(lastSig===null||(woCtl&&woCtl.j!==j)) return; pull(); woDraftPut(j); clearTimeout(autoT); autoT=setTimeout(newAuto,1200); return; }
@@ -7117,6 +7126,7 @@
       else if(existing && j.status==="estimate" && j.preApprStatus && (restored=validApproval(j))){ j.status=j.preApprStatus; delete j.preApprStatus; }
       if(canCost()){ const keep={}; j.parts.forEach(p=>{ if(j._costs[p.lid]!=null) keep[p.lid]=j._costs[p.lid]; }); db.woCosts=db.woCosts||{}; if(Object.keys(keep).length) db.woCosts[j.id]=keep; else delete db.woCosts[j.id]; }
       j._costs={...((db.woCosts||{})[j.id]||{})};   // keep the editor's copy: the cost boxes are redrawn from it
+      if(custLive&&!newCust){ const c0=db.customers.find(x=>x.id===custLive); if(c0&&String(j._cName||"").trim()){ c0.name=j._cName; c0.phone=fmtPhone(j._cPhone||""); c0.email=j._cEmail||""; if(j._cTextOk&&!c0.textOk){ c0.textOk=true; c0.textOkAt=Date.now(); } } }
       if(newCust){ const c={id:uid(),name:j._cName,phone:fmtPhone(j._cPhone||""),email:j._cEmail||"",...(j._cTextOk?{textOk:true,textOkAt:Date.now()}:{})}; db.customers.push(c); j.customerId=c.id; }
       delete j._cName; delete j._cPhone; delete j._cEmail; delete j._cTextOk;
       // create or update the vehicle record
