@@ -377,22 +377,24 @@
       $("#main").querySelectorAll("[data-rq]").forEach(t=>{ const d=ok[t.dataset.rq]; t.classList.toggle("done",d); t.textContent=d?"\u2713 Done":"Required"; }); };
     const end=()=>{ drawing=false; box.classList.remove("on"); reqs(); }; cv.addEventListener("pointerup",end); cv.addEventListener("pointercancel",end);
     $("#name").addEventListener("input",reqs); $("#agree").addEventListener("change",reqs);
-    // terms pop-up: the customer has to scroll to the end and press Agree before the box can be checked
-    let termsRead=false, termsOpenedAt=0;
-    const openTerms=()=>{ termsOpenedAt=Date.now(); const m=document.createElement("div"); m.className="tm"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); m.setAttribute("aria-label","Terms and Conditions");
-      m.innerHTML=`<div class="tm-in"><div class="tm-hd"><b>Terms &amp; Conditions</b><button class="tm-x" type="button" aria-label="Close">\u00d7</button></div>
+    // terms pop-up: the first time, the customer scrolls to the end before the box can be checked.
+    // After that, the pop-up opens straight away so the box can be checked or unchecked again.
+    let termsRead=false;
+    const setAgree=v=>{ $("#agree").checked=v; $("#agreeTxt").innerHTML=v?"I have read and agree to the Terms &amp; Conditions.":"<u>Read</u> &amp; agree to the Terms &amp; Conditions"; $("#err").textContent=""; reqs(); };
+    const openTerms=()=>{ if(document.querySelector(".tm")) return; const m=document.createElement("div"); m.className="tm"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); m.setAttribute("aria-label","Terms and Conditions");
+      const was=termsRead, on0=$("#agree").checked;
+      m.innerHTML=`<div class="tm-in"><div class="tm-hd"><b>Terms &amp; Conditions</b><button class="tm-x" type="button" aria-label="Close">×</button></div>
         <div class="tm-body" tabindex="0">${FULL_TERMS}<p style="margin-top:18px;font-weight:600">${TERMS_TXT}</p></div>
-        <div class="tm-ft"><div class="tm-hint">Scroll to the bottom to continue</div><label class="agree tm-ok"><input type="checkbox" disabled> I have read and agree to the Terms &amp; Conditions.</label></div></div>`;
+        <div class="tm-ft"><div class="tm-hint">${was?"":"Scroll to the bottom to continue"}</div><label class="agree tm-ok${was?" on":""}"><input type="checkbox" ${on0?"checked":""} ${was?"":"disabled"}> I have read and agree to the Terms &amp; Conditions.</label></div></div>`;
       document.body.appendChild(m); document.body.style.overflow="hidden";
       const body=m.querySelector(".tm-body"), ok=m.querySelector(".tm-ok input"), lab=m.querySelector(".tm-ok"), hint=m.querySelector(".tm-hint");
       const close=()=>{ m.remove(); document.body.style.overflow=""; };
-      const chk=()=>{ if(body.scrollTop+body.clientHeight>=body.scrollHeight-8){ ok.disabled=false; lab.classList.add("on"); hint.textContent="Check the box to agree."; hint.style.color="#2E7D32"; } };
-      body.addEventListener("scroll",chk); requestAnimationFrame(chk);
+      const hintTxt=()=>{ hint.textContent=ok.checked?"Uncheck the box to withdraw your agreement.":"Check the box to agree."; hint.style.color="#2E7D32"; };
+      const chk=()=>{ if(termsRead) return; if(body.scrollTop+body.clientHeight>=body.scrollHeight-8){ ok.disabled=false; lab.classList.add("on"); hint.textContent="Check the box to agree."; hint.style.color="#2E7D32"; } };
+      if(was){ hintTxt(); } else { body.addEventListener("scroll",chk); requestAnimationFrame(chk); }
       m.querySelector(".tm-x").onclick=close; m.addEventListener("click",e=>{ if(e.target===m) close(); });
-      ok.onchange=()=>{ if(!ok.checked) return; termsRead=true; $("#agree").checked=true; $("#agreeTxt").innerHTML="I have read and agree to the Terms &amp; Conditions."; setTimeout(close,250); reqs(); $("#err").textContent=""; }; };
-    // every tap on the row opens the terms again (the box itself is only set from inside the pop-up)
-    // every tap on the row opens the terms again (the box itself is only set from inside the pop-up)
-    $("#agreeBox").addEventListener("click",e=>{ e.preventDefault(); if(!document.querySelector(".tm")) openTerms(); });
+      ok.onchange=()=>{ termsRead=true; setAgree(ok.checked); setTimeout(close,250); }; };
+    $("#agreeBox").addEventListener("click",e=>{ e.preventDefault(); openTerms(); });
     $("#clear").onclick=()=>{ size(); reqs(); }; requestAnimationFrame(()=>{ size(); reqs(); });
     const sigData=()=>{ const o=document.createElement("canvas"); o.width=600; o.height=Math.round(600*cv.height/cv.width); const c=o.getContext("2d"); c.fillStyle="#fff"; c.fillRect(0,0,o.width,o.height); c.drawImage(cv,0,0,o.width,o.height); return o.toDataURL("image/png"); };
     let geoKnown=null;   // asked as soon as the page opens, so the phone's prompt isn't a surprise at approval time
