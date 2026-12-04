@@ -1035,6 +1035,7 @@
   .ntf-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:4px solid var(--ink);position:sticky;top:0;background:inherit;z-index:1}
   .ntf-h h2{margin:0;font-size:15px;letter-spacing:.12em;text-transform:uppercase}
   .ntf-list{padding:8px}
+  .tax-ex{display:flex;font-size:12.5px;margin:2px 0 6px;color:var(--steel)}
   .wo-draft-note{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px;border-left:4px solid var(--ink)}
   .wo-draft-note span{flex:1;min-width:200px}
   .ntf,.ntf-toast{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--hairline);border-left:4px solid var(--ink);margin-bottom:8px;background:var(--surface,#fff)}
@@ -4877,7 +4878,7 @@
     g.forEach(x=>{
       x.labor.forEach(l=>{ const amt=r2(lineAmt(l,rate)); if(!amt) return; const hrs=Number(l[1])||0;
         out.push({kind:"labor",desc:(g.length>1?x.title+": ":"")+String(l[0]),qty:l[2]!=null&&l[2]!==""?1:(hrs||1),amount:amt,taxable:false}); });
-      x.parts.forEach(p=>{ const q=Number(p.qty)||1, amt=r2(q*Number(p.price||0)); if(!amt) return; out.push({kind:"part",desc:String(p.desc),qty:q,amount:amt,taxable:true}); });
+      x.parts.forEach(p=>{ const q=Number(p.qty)||1, amt=r2(q*Number(p.price||0)); if(!amt) return; out.push({kind:"part",desc:String(p.desc),qty:q,amount:amt,taxable:!j.taxExempt}); });
       if(x.disc>0) out.push({kind:"discount",desc:"Discount \u2013 "+x.title,amount:x.disc});
     });
     const whole=wholeDiscount(j,g); if(whole>0) out.push({kind:"discount",desc:"Discount",amount:whole});
@@ -5730,6 +5731,7 @@
     const base=groups.reduce((s,g)=>s+g.lab+g.par-g.disc,0);
     return r2(Math.min(Math.max(0,base),(j.discounts||[]).filter(d=>(d.applies==="all"||!d.applies)&&discOn(d)).reduce((s,d)=>s+(d.type==="%"?base*Number(d.value||0)/100:Number(d.value||0)),0)));
   }
+  const taxLbl=j=>j.taxExempt?"Tax \u00b7 exempt":`Tax \u00b7 ${+(SET().tax*100).toFixed(3)}% parts`;
   function woTotals(j){
     const rate = j.rate || defaultRate(j.make), g=jobGroups(j), whole=wholeDiscount(j,g);
     const labor=r2(g.reduce((s,x)=>s+x.lab,0)), parts=r2(g.reduce((s,x)=>s+x.par,0)), tax=r2(g.reduce((s,x)=>s+x.tax,0));
@@ -6737,6 +6739,7 @@
     if(existing) setRoute("#wo/"+encodeURIComponent(woRef(existing)));
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab==="wip"));
     $("#pageTitle").textContent = existing ? "Work order" : "New work order"; window.scrollTo(0,0);
+    if(!existing&&j.taxExempt==null){ const c0=db.customers.find(x=>x.id===j.customerId); if(c0&&c0.taxExempt) j.taxExempt=true; }
     let newCust = !j.customerId, newVeh = !j.vehicleId, custLive = null;   // custLive: a customer this screen just created (its boxes keep editing it)
     // cars that are ready for pickup open straight to Work order details (payment and pickup)
     let woTab = existing ? (openWO.tabFor===j.id&&openWO.tab||(j.status==="completed"||j.status==="picked_up"?"det":"jobs")) : "cv";   // phones show one section at a time
@@ -6779,7 +6782,7 @@
               :`<div class="cust-ro"><label style="margin-top:0">Name</label><div class="ro-val">${esc((cust||{}).name||"")}</div>
                 <label>Phone</label><div class="ro-val mono">${esc(fmtPhone((cust||{}).phone)||"\u2014")}</div>
                 <label>Email</label><div class="ro-val">${esc((cust||{}).email||"\u2014")}</div></div>
-                ${cust?`<div class="muted" style="font-size:12.5px;margin-top:8px">${db.jobs.filter(x=>x.customerId===cust.id).length} visit${db.jobs.filter(x=>x.customerId===cust.id).length===1?"":"s"}</div><label class="txtok ${cust.textOk?"on":""}"><input type="checkbox" id="custTextOk" ${cust.textOk?"checked":""}> Text message OK${cust.textOkAt?` <span class="muted">\u00b7 ${esc(new Date(cust.textOkAt).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}))}</span>`:""}</label><button class="btn ghost sm" id="custEdit" type="button" style="margin-top:10px">Edit name, phone or email</button>`:""}`}
+                ${cust?`<div class="muted" style="font-size:12.5px;margin-top:8px">${db.jobs.filter(x=>x.customerId===cust.id).length} visit${db.jobs.filter(x=>x.customerId===cust.id).length===1?"":"s"}</div><label class="txtok ${cust.textOk?"on":""}"><input type="checkbox" id="custTextOk" ${cust.textOk?"checked":""}> Text message OK${cust.textOkAt?` <span class="muted">\u00b7 ${esc(new Date(cust.textOkAt).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}))}</span>`:""}</label>${me.role==="manager"?`<label class="txtok ${cust.taxExempt?"on":""}"><input type="checkbox" id="custTaxEx" ${cust.taxExempt?"checked":""}> Tax exempt (fleet, dealer or resale)</label>`:""}<button class="btn ghost sm" id="custEdit" type="button" style="margin-top:10px">Edit name, phone or email</button>`:""}`}
             </div>
             <div class="card" style="flex:1" data-msec="cv">
               <div class="card-head"><h2>Job details</h2></div>
@@ -6836,7 +6839,8 @@
             <div class="t-body">
               <div class="tl"><span>Labor</span><span id="tLab">${money(t.labor)}</span></div>
               <div class="tl"><span>Parts</span><span id="tPart">${money(t.parts)}</span></div>
-              <div class="tl"><span>Tax \u00b7 ${+(SET().tax*100).toFixed(3)}% parts</span><span id="tTax">${money(t.tax)}</span></div>
+              <div class="tl"><span id="tTaxL">${taxLbl(j)}</span><span id="tTax">${money(t.tax)}</span></div>
+              ${me.role==="manager"?`<label class="inline tax-ex"><input type="checkbox" id="wTaxEx" ${j.taxExempt?"checked":""}> Tax exempt${cust?" \u2014 this customer":""}</label>`:""}
               <div class="tl" id="tDiscRow" ${t.discount?"":'style="display:none"'}><span>Discount</span><span id="tDisc">\u2212${money(t.discount)}</span></div>
               <div class="tl ${existing&&me.role==="manager"&&j.status!=="estimate"?"tot-sub":"grand"}"><span>Total</span><span id="tTot">${money(t.total)}</span></div>
               ${existing&&me.role==="manager"?payCard(j):""}
@@ -6894,7 +6898,7 @@
       $("#tDisc").textContent="\u2212"+money(t.discount); $("#tDiscRow").style.display=t.discount?"":"none";
       j.parts.forEach((p,i)=>{ const c=$(`[data-amt-p="${i}"]`); if(c) c.textContent=money(String(p.desc||"").trim()?Number(p.qty||0)*Number(p.price||0):0); });
       const aw=$("#apprWarn"); if(aw){ const va=existing&&validApproval(existing); aw.classList.toggle("hidden",!(va&&t.total-Number(va.approved_total||0)>0.05)); }
-      $("#tLab").textContent=money(t.labor); $("#tPart").textContent=money(t.parts); $("#tTax").textContent=money(t.tax); $("#tTot").textContent=money(t.total); { const tb=$("#tBal"); if(tb){ const bl=r2(t.total-paidOf(j)); tb.textContent=money(bl); tb.style.color=bl<-0.004?"var(--red)":""; const pt=$("#payTake"); if(pt){ const m=pt.querySelector("b"); if(m) m.textContent=money(bl); pt.hidden=!(bl>0.004); } } } const mt=$("#mTot"); if(mt) mt.textContent=money(t.total);
+      $("#tLab").textContent=money(t.labor); $("#tPart").textContent=money(t.parts); $("#tTax").textContent=money(t.tax); { const tl=$("#tTaxL"); if(tl) tl.textContent=taxLbl(j); } $("#tTot").textContent=money(t.total); { const tb=$("#tBal"); if(tb){ const bl=r2(t.total-paidOf(j)); tb.textContent=money(bl); tb.style.color=bl<-0.004?"var(--red)":""; const pt=$("#payTake"); if(pt){ const m=pt.querySelector("b"); if(m) m.textContent=money(bl); pt.hidden=!(bl>0.004); } } } const mt=$("#mTot"); if(mt) mt.textContent=money(t.total);
     };
 
     function bind(){
@@ -6906,7 +6910,7 @@
         if(b.dataset.step==="waiting_parts") return askWait(j, r=>{ j.waitReason=r; j.status="waiting_parts"; render(); });
         j.status=b.dataset.step; render(); });
       { const wr=$("#wWaitWhy"); if(wr) wr.onclick=()=>askWait(j, r=>{ j.waitReason=r; render(); }); }
-      const pickCust=c=>{ pull(); newCust=false; custLive=null; j.customerId=c.id; delete j._cName; delete j._cPhone; delete j._cEmail; delete j._cTextOk;
+      const pickCust=c=>{ pull(); newCust=false; custLive=null; j.customerId=c.id; if(!existing) j.taxExempt=!!c.taxExempt; delete j._cName; delete j._cPhone; delete j._cEmail; delete j._cTextOk;
         const vs=db.vehicles.filter(v=>v.customerId===c.id); if(vs.length===1){ fillVeh(vs[0]); newVeh=false; } else { j.vehicleId=""; newVeh=!vs.length; }
         render(); toast("Existing customer: "+c.name); autoSave(); };
       const acFor=(inp)=>{ if(!inp) return; inp.addEventListener("input",()=>{
@@ -6922,6 +6926,11 @@
       acFor($("#cName"));
       const cto=$("#cTextOk"); if(cto) cto.onchange=()=>{ j._cTextOk=cto.checked; cto.closest(".txtok").classList.toggle("on",cto.checked); };
       const cm=$("#custMode"); if(cm) cm.onclick=()=>{ pull(); newCust=true; j.customerId=""; j.vehicleId=""; newVeh=true; render(); setTimeout(()=>{ const n=$("#cName"); if(n) n.focus(); },0); };
+      // tax exemption follows the customer: every new work order for them starts tax exempt
+      const setTaxEx=on=>{ pull(); j.taxExempt=on; const c=db.customers.find(x=>x.id===j.customerId); if(c&&!!c.taxExempt!==on){ c.taxExempt=on; save(); }
+        [$("#wTaxEx"),$("#custTaxEx")].forEach(b=>{ if(b){ b.checked=on; const l=b.closest(".txtok"); if(l) l.classList.toggle("on",on); } });
+        live(); autoSave(); toast(on?(c?`${c.name} is tax exempt \u2014 new work orders for them will be too`:"Tax exempt"):(c?`${c.name} pays sales tax again`:"Sales tax back on")); };
+      [$("#wTaxEx"),$("#custTaxEx")].forEach(b=>{ if(b) b.onchange=()=>setTaxEx(b.checked); });
       const tok=$("#custTextOk"); if(tok) tok.onchange=()=>{ const c=db.customers.find(x=>x.id===j.customerId); if(!c) return; c.textOk=tok.checked; c.textOkAt=tok.checked?Date.now():null; tok.closest(".txtok").classList.toggle("on",tok.checked); save(); toast(tok.checked?"Saved: customer OK'd text updates":"Text updates turned off for this customer"); };
       const ce=$("#custEdit"); if(ce) ce.onclick=()=>{ pull(); const c=db.customers.find(x=>x.id===j.customerId); if(c) custModal(c,()=>render()); };
       const cs=$("#cSel"); if(cs) cs.onchange=()=>{ pull(); j.customerId=cs.value; j.vehicleId=""; const vs=db.vehicles.filter(v=>v.customerId===j.customerId);
@@ -7638,11 +7647,13 @@
     modal(`<h2>${c?"Edit customer":"New customer"}</h2>
       <label>Name</label><input id="kN" value="${esc(x.name)}">
       <div class="two"><div><label>Phone</label><input id="kP" inputmode="tel" value="${esc(fmtPhone(x.phone))}"></div><div><label>Email</label><input id="kE" value="${esc(x.email)}"></div></div>
+      ${me.role==="manager"?`<label class="aa-tog" style="margin-top:12px"><input type="checkbox" id="kTx" ${x.taxExempt?"checked":""}> Tax exempt (fleet, dealer or resale)</label><div class="hint">New work orders for this customer start with no sales tax.</div>`:""}
       <div class="err" id="kErr"></div>
       <div class="row end"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="kSave">Save</button></div>`,
       root=>root.querySelector("#kSave").onclick=()=>{
         const name=root.querySelector("#kN").value.trim(); if(!name) return root.querySelector("#kErr").textContent="Enter a name.";
         Object.assign(x,{name,phone:fmtPhone(root.querySelector("#kP").value.trim()),email:root.querySelector("#kE").value.trim()});
+        const tx=root.querySelector("#kTx"); if(tx) x.taxExempt=tx.checked;
         if(!c) db.customers.push(x); save(); closeModal(); if(after) after(); else viewCustomers(); toast("Customer saved");
       });
   }
