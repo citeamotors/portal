@@ -2494,7 +2494,7 @@
     const mineJ=j=>me.role==="manager"||onCrew(j,me.id);
     // New = nobody has started it yet; In progress = started (time logged or status moved on); Finished = done in the last 7 days
     const started=j=>j.status==="in_progress"||j.status==="waiting_parts"||db.jobTime.some(s=>s.jobId===j.id);
-    const open=db.jobs.filter(j=>!j.done&&(j.date===t||(j.date<t&&j.status!=="estimate")||started(j))&&mineJ(j))
+    const open=db.jobs.filter(j=>!j.done&&(j.date===t||(j.date<t&&(j.status!=="estimate"||lastApproval(j)))||started(j))&&mineJ(j))
       .sort((x,y)=>(band(x)-band(y))||(working(x)-working(y))||(prioRank[x.priority]-prioRank[y.priority]));
     const wk=Date.now()-7*864e5, finAt=j=>Number(j.completedAt)||new Date(j.date+"T12:00").getTime()||0;
     const lists={new:open.filter(j=>!started(j)),wip:open.filter(started),done:db.jobs.filter(j=>j.done&&mineJ(j)&&finAt(j)>=wk).sort((x,y)=>finAt(y)-finAt(x))};
@@ -5336,7 +5336,7 @@
   function clockAlerts(){
     const out=[], now=Date.now(), S=SET(), open=hm(S.openTime||"07:00"), close=hm(S.closeTime||"17:00"), day=new Date().getDay(), t=todayStr();
     const D=disMap(), dis=k=>!!D[k];
-    const jobsToday=u=>db.jobs.some(j=>onCrew(j,u)&&!j.done&&(j.date===t||(j.date<t&&j.status!=="estimate")));
+    const jobsToday=u=>db.jobs.some(j=>onCrew(j,u)&&!j.done&&(j.date===t||(j.date<t&&(j.status!=="estimate"||lastApproval(j)))));
     const ppl = me.role==="manager" ? db.users.filter(u=>u.role==="tech"||openPunch(u.id)) : [me];
     for(const u of ppl){
       const p=openPunch(u.id), you=u.id===me.id;
@@ -6757,6 +6757,7 @@
       mileage:"", labor:[], parts:[], rate:null, status:"estimate", worksheet:"", promised:"",
       assignee:"", priority:"normal", notes:"", done:false
     }, preset||{});
+    if(fromDraft&&!existing) j.date=todayStr();   // a draft started yesterday is still today's work order
     normLines(j); j._costs={...((db.woCosts||{})[j.id]||{})};
     tab="wo"; clearInterval(tick); woOpenId=j.id;
     if(existing) setRoute("#wo/"+encodeURIComponent(woRef(existing)));
