@@ -2147,7 +2147,7 @@
     web={cars:null,leads:null}; if(me.role==="manager"){ loadWeb().catch(()=>{}); clearInterval(window.__leadT); window.__leadT=setInterval(()=>{ if(document.visibilityState==="visible"&&tab!=="leads") fetchAll("leads","id,status,created_at").then(ls=>{ if(web.leads){ const known=new Set(web.leads.map(x=>x.id)); if(ls.some(x=>!known.has(x.id))){ web.leads=null; loadWeb(); } } }).catch(()=>{}); },120000); }
     clearInterval(chromeTick); chromeTick=setInterval(updateChrome,30000);
     const wm=(location.hash||"").match(/^#ws=(.+)$/), qm=(location.hash||"").match(/^#qbo=(\w+)/);
-    const sqr=mgr?sqReadReturn():null;
+    const sqr=sqReadReturn();
     if(sqr){ show("wip"); sqHandleReturn(sqr); }
     else if(qm){ try{ history.replaceState(null,"",location.pathname); }catch(e){} show(mgr?"settings":homeTab());
       toast({connected:"QuickBooks connected",cancelled:"QuickBooks connection cancelled",expired:"That took too long \u2014 try Connect QuickBooks again"}[qm[1]]||"Couldn't connect QuickBooks \u2014 try again"); }
@@ -4860,17 +4860,30 @@
     try{ localStorage.removeItem("citea-sq-pending"); }catch(e){}
     return {...r,st};
   }
+  // Square came back but the payment couldn't be saved here: say so in a box that stays until someone reads it
+  function sqLost(r, j, why){
+    const st=r.st||{}, amt=Number(st.a)>0?money(st.a):"", ref=String(r.txn||"");
+    logAct("action","Square payment NOT recorded: "+why+" \u00b7 wo "+(j?j.number:(st.w||"?"))+" \u00b7 "+(amt||"no amount")+" \u00b7 "+(ref||"no ref"));
+    modal(`<h2>Square payment not recorded</h2>
+      <p>${r.ok?"Square says the card payment":"Square came back with a problem on the card payment"}${amt?` of <b>${esc(amt)}</b>`:""}${r.ok?" went through, but it":", so it"} wasn't saved in the portal (${esc(why)}).</p>
+      ${ref?`<p class="hint">Square transaction: <span class="mono">${esc(ref)}</span></p>`:""}
+      <p>Check the payment in the Square app, then record it on ${j?`work order <b>#${esc(j.number)}</b>`:"the work order"} with <b>Take payment \u2192 Card</b>.</p>
+      <div class="row" style="gap:8px;margin-top:14px">${j?`<button class="btn complete" id="sqLostOpen" type="button">Open work order #${esc(j.number)}</button>`:""}<button class="btn ghost" id="sqLostOk" type="button">OK</button></div>`,
+      root=>{ const b=root.querySelector("#sqLostOpen"); if(b) b.onclick=()=>{ closeModal(); openWO(j.id); }; root.querySelector("#sqLostOk").onclick=closeModal; });
+  }
   async function sqHandleReturn(r){
     const st=r.st||{}, j=db.jobs.find(x=>x.id===st.w);
-    if(!r.ok){ toast(/cancel/i.test(r.err)?"Square payment cancelled":"Square payment didn't go through ("+(r.err||"unknown")+")"); if(j) openWO(j.id); return; }
-    if(!j||!(Number(st.a)>0)){ toast("Square payment went through, but I couldn't tell which work order. Record it by hand."); return; }
+    logAct("action","Square return: "+(r.ok?"ok":"error "+(r.err||""))+" \u00b7 wo "+(j?j.number:(st.w||"?"))+" \u00b7 $"+(st.a||"?")+" \u00b7 "+(r.txn||"no ref"));
+    if(!r.ok){ if(/cancel/i.test(r.err)){ toast("Square payment cancelled"); if(j) openWO(j.id); } else sqLost(r,j,"Square reported "+(r.err||"an error")+" \u2014 check whether the card was charged"); return; }
+    if(!j||!(Number(st.a)>0)){ sqLost(r,j,"couldn't tell which work order or amount"); return; }
+    if(me.role!=="manager"){ sqLost(r,j,"only managers can record payments"); return; }
     const ref=String(r.txn||"").slice(0,40);
     let seen=[]; try{ seen=JSON.parse(localStorage.getItem("citea-sq-done")||"[]"); }catch(e){}
     if(ref&&(seen.includes(ref)||(db.payments||[]).some(p=>p.wo_id===j.id&&String(p.note||"").includes(ref)))){ openWO(j.id); return; }
     if(ref) try{ localStorage.setItem("citea-sq-done",JSON.stringify([ref,...seen].slice(0,50))); }catch(e){}
     const row={wo_id:j.id,amount:r2(st.a),fee:0,discount:0,method:"credit",kind:st.k==="deposit"?"deposit":"payment",note:"Square"+(ref?" \u00b7 "+ref:""),received_by:me.id};
     const {data,error}=await sb.from("payments").insert(row).select().single();
-    if(error){ toast("Paid in Square, but couldn't save it here: "+error.message+" \u2014 record it by hand."); openWO(j.id); return; }
+    if(error){ try{ localStorage.setItem("citea-sq-done",JSON.stringify(seen)); }catch(e){} sqLost(r,j,"save failed: "+error.message); return; }
     db.payments=db.payments||[]; if(!db.payments.some(p=>p.id===data.id)) db.payments.push(data);
     openWO(j.id); toast(`Card payment of ${money(data.amount)} recorded`);
     if((db.qboLinks||{})[j.id]) qboCall("record_payment",{wo_id:j.id,amount:data.amount,ref:ref.slice(0,21),note:"Square card payment"+(ref?" "+ref:"")})
