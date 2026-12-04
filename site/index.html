@@ -3745,7 +3745,7 @@
   // the month-end check: does what came into the bank match the payments taken in the portal, and is every charge sorted?
   function booksCheck(a,b){
     const all=(bank.all||[]).filter(t=>!t.pending), inR=t=>{ const x=tDay(t.date); return x>=a&&x<b; };
-    const pays=(db.payments||[]).filter(p=>!p.voided_at), start=pays.length?Math.min(...pays.map(p=>tDay(p.created_at||p.createdAt))):Infinity;
+    const pays=(db.payments||[]).filter(p=>!p.voided_at&&p.method!=="mitchell"), start=pays.length?Math.min(...pays.map(p=>tDay(p.created_at||p.createdAt))):Infinity;
     const from=Math.max(a,start), inP=x=>x>=from&&x<b, sum=xs=>r2(xs.reduce((s,x)=>s+Math.abs(Number(x.amount||0)),0));
     const ins=all.filter(t=>Number(t.amount)<0&&inR(t)&&tDay(t.date)>=from), nm=t=>String(t.name||"").toLowerCase();
     const isCard=t=>/square inc|transfer square|intuit .*deposit|gopayment|stripe/.test(nm(t)), isZel=t=>/^zelle (payment )?from/.test(nm(t)), isCash=t=>/counter credit|^deposit|atm deposit|mobile deposit|remote deposit/.test(nm(t));
@@ -4733,7 +4733,7 @@
   // ---------- customer "follow your repair" link + payments ----------
   const STATUS_URL = tok => "https://billing.citeamotors.com/#w="+tok;
   const PAY_METHODS=[["cash","Cash"],["zelle","Zelle"],["credit","Credit card"],["debit","Debit card"],["snap","Snap Finance"],["affirm","Affirm"],["other","Other"]];
-  const payLabel = m => (PAY_METHODS.find(x=>x[0]===m)||[0,m])[1];
+  const payLabel = m => m==="mitchell"?"Paid in Mitchell 1":(PAY_METHODS.find(x=>x[0]===m)||[0,m])[1];
   const cashDiscPct = () => 0;   // no cash / Zelle discount
   const discMethod = m => m==="cash"||m==="zelle";
   const paysOf = j => (db.payments||[]).filter(p=>p.wo_id===j.id&&!p.voided_at).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
@@ -5668,7 +5668,7 @@
     return out;
   }
   function jobGroups(j, withDeclined){
-    const rate=j.rate||defaultRate(j.make), tx=SET().tax, out=[];
+    const rate=j.rate||defaultRate(j.make), tx=j.taxExempt?0:SET().tax, out=[];
     const mk=(key,title,labor,parts,declined)=>{
       const lab=r2(labor.reduce((s,l)=>s+lineAmt(l,rate),0)), par=r2(parts.reduce((s,p)=>s+Number(p.qty||0)*Number(p.price||0),0)), tax=isWarr(j,key)?0:r2(par*tx);
       const disc=r2((j.discounts||[]).filter(d=>d.applies===key&&discOn(d)).reduce((s,d)=>s+Math.min(lab+par, d.type==="%"?(lab+par)*Number(d.value||0)/100:Number(d.value||0)),0));
