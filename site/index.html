@@ -4700,7 +4700,8 @@
     const c=custOf(j);
     if(!c){ toast("Add a customer first"); return; }
     if(noTextOk(c)) return;
-    const msgFor=link=>`Hi ${c.name.split(" ")[0]}, your estimate from Citea Motors is ready to review. Once approved, you can monitor your repair with the same link. You will get another message when the vehicle is ready to pick up.\n\n${link}`;
+    const upd=j.status!=="estimate";
+    const msgFor=link=>upd?`Hi ${c.name.split(" ")[0]}, we found more your ${vehOf(j)} needs, so your estimate from Citea Motors went up. Please review the updated estimate and approve it here before we continue:\n\n${link}`:`Hi ${c.name.split(" ")[0]}, your estimate from Citea Motors is ready to review. Once approved, you can monitor your repair with the same link. You will get another message when the vehicle is ready to pick up.\n\n${link}`;
     const intro=`Text this to ${esc(c.name)}. It's the same link for the whole repair: estimate now, then progress, then the final invoice.`;
     const track=async r=>{   // record that it was sent (shows "Waiting on customer" and when they open it)
       const sn=r.snapshot;
@@ -4711,7 +4712,7 @@
     };
     const have=(db.custLinks||{})[j.id];
     if(have&&!have.revoked_at){
-      textModal("Send for approval", c, msgFor(STATUS_URL(have.token)), intro, ()=>{ j.custTextAt=Date.now(); save(); }, {auto:true});
+      textModal(upd?"Send updated estimate":"Send for approval", c, msgFor(STATUS_URL(have.token)), intro, ()=>{ j.custTextAt=Date.now(); save(); }, {auto:true});
       publishCustLink(j).then(r=>{ markCustStale(j); return track(r); }).catch(e=>{ const h=$("#txHint"); if(h) h.textContent="Customer page not updated: "+(e.message||e); });
       return;
     }
@@ -4819,11 +4820,13 @@
   function syncEditorFlags(j){ if(woCtl&&woOpenId===j.id&&woCtl.j&&woCtl.j!==j){ ["readyTextAt","custTextAt","wsViewedAt","wsViewedBy"].forEach(k=>{ if(j[k]!==undefined) woCtl.j[k]=j[k]; }); const y=window.scrollY; woCtl.render(); window.scrollTo(0,y); } }
   // the worksheet and notify buttons (under the balance due once the job is past the estimate)
   function stepBtns(j){
-    const r=(db.worksheets||{})[j.id], pct=r?r.progress:0, gate=j.status!=="estimate";
+    const r=(db.worksheets||{})[j.id], pct=r?r.progress:0, gate=j.status!=="estimate"&&!needsReapproval(j);
     return `<button class="btn ${gate&&!wsSeen(j)?"":"ghost"} ws-step" id="wsOpen" type="button">${gate?'<span class="stepno">1</span>':""}Technician worksheet${r?` \u00b7 ${pct}%`:""}${gate&&wsSeen(j)?' <span class="pill green" style="margin-left:6px">Viewed</span>':""}</button>`
       +(me.role==="manager"?`<button class="btn dark ws-step" id="woSend" type="button" ${gate&&!wsSeen(j)?'disabled aria-disabled="true"':""}>${gate?'<span class="stepno">2</span>':""}${custBtnLabel(j)}</button>${gate&&!wsSeen(j)?'<div class="hint step-hint">Open the technician worksheet first.</div>':""}${custBtnNote(j)?`<div class="hint" style="margin:-4px 0 2px">${custBtnNote(j)}</div>`:""}`:"");
   }
-  const custBtnLabel = j => j.status==="estimate" ? "Send estimate for approval" : j.status==="completed" ? "Notify customer: vehicle is ready" : "Send customer their portal";
+  // approved work whose price has since gone up: the customer has to approve the new total
+  const needsReapproval = j => isWO(j) && !isOwnCar(j) && ["approved","in_progress","waiting_parts","qc"].includes(j.status) && !!lastApproval(j) && !validApproval(j);
+  const custBtnLabel = j => j.status==="estimate" ? "Send estimate for approval" : needsReapproval(j) ? "Send updated estimate for approval" : j.status==="completed" ? "Notify customer: vehicle is ready" : "Send customer their portal";
   function custBtnNote(j){
     const l=(db.custLinks||{})[j.id], bits=[], when=v=>new Date(v).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
     if(j.readyTextAt&&j.status==="completed") bits.push("Pickup text sent "+when(j.readyTextAt)); else if(j.custTextAt) bits.push("Texted "+when(j.custTextAt));
@@ -7184,7 +7187,7 @@
     }
     // one customer link: as an estimate it asks for approval, after that it's the progress / invoice page
     const doSend=async()=>{ try{ pull(); if(isWO(j)&&me.role==="manager") applyDiagWaiver(j); if(!persistWO(true)) return; const live=db.jobs.find(x=>x.id===j.id)||existing;
-      if(live.status==="estimate") await sendForApproval(live); else if(live.status==="completed") await readyForPickup(live); else await sendCustLink(live); }catch(e){ toast("Couldn't open the text: "+(e&&e.message||e)); } };
+      if(live.status==="estimate"||needsReapproval(live)) await sendForApproval(live); else if(live.status==="completed") await readyForPickup(live); else await sendCustLink(live); }catch(e){ toast("Couldn't open the text: "+(e&&e.message||e)); } };
     const ws=$("#woSend"); if(ws) ws.onclick=doSend;
     document.body.classList.add("wo-open");
     // the same work order was changed on another device (or by someone else) while it's open here
