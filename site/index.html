@@ -1039,6 +1039,19 @@
   .ntf-list{padding:8px}
   .tax-ex{display:flex;font-size:12.5px;margin:2px 0 6px;color:var(--steel)}
   .fee-row{cursor:pointer;font-weight:400}
+  .qpill{background:#fff;border:1px solid var(--hairline);color:var(--ink)}
+  .qpill.next{background:#111;color:#fff;border-color:#111}
+  .qpill.fin{background:#C8201F;color:#fff;border-color:#C8201F}
+  .aa-qs{display:grid;gap:4px;margin-top:8px}
+  .scope-tog{display:inline-flex;border:1.5px solid var(--ink)}
+  .scope-tog button{border:0;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;padding:6px 10px;cursor:pointer}
+  .scope-tog button+button{border-left:1.5px solid var(--ink)}
+  .scope-tog button.on{background:var(--ink);color:var(--surface,#fff)}
+  .scope-tog button:focus-visible{outline:3px solid #C8201F;outline-offset:1px}
+  .aa-q{display:grid;grid-template-columns:22px 1fr auto;gap:8px;font-size:13px;padding:4px 0;border-top:1px solid var(--hairline)}
+  .ff-why{display:grid;gap:6px;margin-top:6px}
+  .ff-opt{display:flex;gap:8px;align-items:center;font-weight:400;text-transform:none;letter-spacing:0;font-size:14px;cursor:pointer}
+  .ff-opt input{width:auto;margin:0}
   .fee-row input{width:auto;margin:0 6px 0 0;vertical-align:-2px}
   .wo-draft-note{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px;border-left:4px solid var(--ink)}
   .wo-draft-note span{flex:1;min-width:200px}
@@ -1430,15 +1443,16 @@
     const owner=prof.some(p=>p.id===(me||{}).id&&p.role==="owner");
     const mgrLoad=prof.some(p=>p.id===(me||{}).id&&(p.role==="owner"||p.role==="gm"));
     const none=Promise.resolve(null);
-    const [pc, est, pay, punch, wsr, links, pays, qbo, woc, deals, pins, skl, icats]=await Promise.all([
+    const [pc, est, pay, punch, wsr, links, pays, qbo, woc, deals, pins, skl, icats, dq]=await Promise.all([
       mgrLoad?fetchAll("part_costs"):Promise.resolve([]),
       safe(fetchEst(mgrLoad),[]), safe(fetchAll("team_pay"),[]), safe(fetchAll("punch_edits"),null), safe(fetchFresh("worksheets",null,"wo_id"),[]),
       mgrLoad?safe(fetchFresh("customer_links",null,"wo_id"),[]):none, mgrLoad?safe(fetchAll("payments"),[]):none, mgrLoad?safe(fetchAll("qbo_links"),[]):none, mgrLoad?safe(fetchAll("wo_costs"),[]):none,
-      owner?safe(fetchAll("car_deals"),null):none, owner?safe(fetchAll("team_pins"),[]):none, safe(fetchAll("tech_skills"),[]), safe(fetchAll("inventory_categories"),null)]);
+      owner?safe(fetchAll("car_deals"),null):none, owner?safe(fetchAll("team_pins"),[]):none, safe(fetchAll("tech_skills"),[]), safe(fetchAll("inventory_categories"),null), safe(fetchAll("dispatch_queue"),[])]);
     if(mgrLoad){ const m=Object.fromEntries((pc||[]).map(r=>[r.part_id,Number(r.cost)])); d.inventory.forEach(p=>{ if(m[p.id]!==undefined) p.cost=m[p.id]; }); }
     d.estimates=est||[];
     d.pay=Object.fromEntries((pay||[]).map(r=>[r.user_id,r]));
     d.skills=Object.fromEntries((skl||[]).map(r=>[r.user_id,r]));
+    d.queue=Object.fromEntries((dq||[]).map(r=>[r.wo_id,r]));
     d.invCats=icats||null;
     d.punchEdits=punch||[]; d.punchLogOn=!!punch;
     d.settings.payUrl=st.pay_url||""; d.settings.squareAppId=st.square_app_id||""; d.settings.zelleTo=st.zelle_to||""; d.settings.snapUrl=st.snap_url||""; d.settings.affirmUrl=st.affirm_url||""; d.settings.cardFee=Number(st.card_fee_pct??0); d.settings.cashDisc=Number(st.cash_discount_pct??3); d.settings.openTime=st.open_time||"07:00"; d.settings.closeTime=st.close_time||"17:00";
@@ -1619,6 +1633,7 @@
     if(t==="profiles"){ loadUsersOnly(); return; }
     if(t==="punch_edits"){ db.punchEdits=db.punchEdits||[]; if(ev==="INSERT") db.punchEdits.push(nw); return scheduleRender(); }
     if(t==="inventory_categories"){ db.invCats=(db.invCats||[]).filter(c=>c.id!==(nw.id||od.id)); if(ev!=="DELETE") db.invCats.push(nw); return scheduleRender(); }
+    if(t==="dispatch_queue"){ db.queue=db.queue||{}; if(ev==="DELETE") delete db.queue[od.wo_id]; else db.queue[nw.wo_id]=nw; return scheduleRender(); }
     if(t==="tech_skills"){ db.skills=db.skills||{}; if(ev==="DELETE") delete db.skills[od.user_id]; else db.skills[nw.user_id]=nw; return scheduleRender(); }
     if(t==="team_pay"){ db.pay=db.pay||{}; if(ev==="DELETE") delete db.pay[od.user_id]; else db.pay[nw.user_id]=nw; return scheduleRender(); }
     if(t==="team_roles"){ loadRoles().then(()=>{ if(me){ const u=db.allUsers.find(x=>x.id===me.id); if(u) Object.assign(me,{roleId:u.roleId}); } startApp(); }); return; }
@@ -1955,7 +1970,30 @@
   async function clockOut(open){ const g=await geoCheck("out"); if(!g) return false; open.out=Date.now(); open.geo={...(open.geo||{}),out:g}; return true; }
   const geoPill = g => !g ? "" : (g.inside ? '<span class="pill green" title="At the shop">\ud83d\udccd Shop</span>' : `<span class="pill red" title="${esc(farTxt(g))}">\ud83d\udccd Away</span><div class="muted" style="font-size:11.5px;max-width:240px">${esc(farTxt(g))}${g.reason?": \u201c"+esc(g.reason)+"\u201d":""}${g.lat!=null?` <a href="https://maps.google.com/?q=${g.lat},${g.lon}" target="_blank" rel="noopener">map</a>`:""}</div>`);
   // key: one repair job on the work order (its main labor line id), so each job is timed on its own
+  // cars this person started that can still be worked on (not waiting on parts or the customer)
+  const myUnfinished = j0 => db.jobs.filter(x=>x.id!==j0.id&&isWO(x)&&!x.done&&["approved","in_progress"].includes(x.status)
+    &&db.jobTime.some(s=>s.jobId===x.id&&s.userId===me.id&&!String(s.lineKey||"").startsWith("__"))&&!db.jobTime.some(s=>s.jobId===x.id&&!s.end&&s.userId!==me.id));
+  function finishFirst(j,key){
+    if(!isWO(j)||String(key||"").startsWith("__")) return Promise.resolve(true);
+    if(db.jobTime.some(s=>s.jobId===j.id&&s.userId===me.id)) return Promise.resolve(true);   // already working on this car
+    const open=myUnfinished(j); if(!open.length) return Promise.resolve(true);
+    const a=open[0], av=esc(vehOf(a)||a.title||"another car");
+    return new Promise(res=>{
+      modal(`<h2>Finish ${av} first?</h2>
+        <p>You started <b>${av}</b>${a.number?` (#${esc(a.number)})`:""} and it isn't finished. Finishing one car before starting the next keeps the lot clear.</p>
+        <label>Why start a different car?</label>
+        <div class="ff-why">${[["parts","Waiting on parts for it"],["customer","Waiting on the customer"],["manager","A manager asked me to"],["quick","This one is a quick job"]].map(([k,l])=>`<label class="ff-opt"><input type="radio" name="ffw" value="${k}"> ${l}</label>`).join("")}</div>
+        <div class="err" id="ffErr"></div>
+        <div class="row end" style="margin-top:12px"><button class="btn ghost" id="ffBack" type="button">Go back to ${av}</button><button class="btn" id="ffGo" type="button">Start this car</button></div>`,
+        root=>{ root.querySelector("#ffBack").onclick=()=>{ closeModal(); res(false); viewJobs.open=a.id; show("jobs"); };
+          root.querySelector("#ffGo").onclick=()=>{ const r=root.querySelector("input[name=ffw]:checked"); if(!r){ root.querySelector("#ffErr").textContent="Pick a reason."; return; }
+            if(r.value==="parts"||r.value==="customer"){ a.waitReason=r.value; setStatus(a,"waiting_parts"); }
+            logAct("action",`Started ${vehOf(j)||j.title}${j.number?" #"+j.number:""} before finishing ${vehOf(a)||a.title}${a.number?" #"+a.number:""}: ${r.parentElement.textContent.trim()}`);
+            closeModal(); res(true); }; });
+    });
+  }
   async function startJob(j,key,label){
+    if(!await finishFirst(j,key)) return false;
     if(!openPunch(me.id)){ if(!await clockIn()) return false; toast("Clocked you in and started "+(label||"the job")); }
     else toast("Started: "+(label||j.title));
     stopTask(me.id);
@@ -2482,6 +2520,15 @@
     return day+" "+t;
   }
   const schedPill=j=>j&&j.time&&!j.done&&!["completed","picked_up"].includes(j.status)?`<span class="pill sched">\u23f0 ${esc(schedLabel(j))}</span>`:"";
+  // where this car is in its technician's line (set by the shop's dispatcher)
+  function queuePill(j){
+    const q=(db.queue||{})[j.id]; if(!q||j.done) return "";
+    if(me.role!=="manager"&&q.user_id!==me.id) return "";
+    const who=me.role==="manager"?esc(userName(q.user_id))+" \u00b7 ":"";
+    if(q.started) return `<span class="pill qpill fin">${who}Finish this first</span>`;
+    const next=!Object.values(db.queue).some(x=>x.user_id===q.user_id&&!x.started&&x.rank<q.rank);
+    return `<span class="pill qpill ${next?"next":""}">${who}${next?"Up next":"#"+q.rank+" in line"}${q.why==="quick job"?" \u00b7 quick":""}</span>`;
+  }
   function tjCardHTML(j){
     const car=carImgOf(j), key=keyPhotoOf(j), run=db.jobTime.find(s=>s.jobId===j.id&&!s.end), names=jobNamesOf(j);
     return `<button type="button" class="tjcard ${j.done?"done":""}" data-open="${j.id}">
@@ -2490,7 +2537,7 @@
         <div class="tj-veh">${esc(vehOf(j)||j.title||"Shop task")}</div>
         ${j.vin?`<div class="tj-vin mono">${vinHTML(j.vin)}</div>`:""}
         ${names.length?`<div class="tj-jobs">${names.slice(0,4).map(n=>`<span>${esc(n)}</span>`).join("")}${names.length>4?`<span>+${names.length-4} more</span>`:""}</div>`:""}
-        <div class="tj-st">${j.done?'<span class="pill green">Done</span>':run?`<span class="pill work">\u25cf ${esc(userName(run.userId))} working</span>`:isWO(j)?techStatusPill(j):""}${j.priority==="high"?'<span class="pill red">Urgent</span>':""}${schedPill(j)}${me.role==="manager"?`<span class="muted" style="font-size:12px">${esc(crewNames(j))}</span>`:""}</div>
+        <div class="tj-st">${queuePill(j)}${j.done?'<span class="pill green">Done</span>':run?`<span class="pill work">\u25cf ${esc(userName(run.userId))} working</span>`:isWO(j)?techStatusPill(j):""}${j.priority==="high"?'<span class="pill red">Urgent</span>':""}${schedPill(j)}${me.role==="manager"?`<span class="muted" style="font-size:12px">${esc(crewNames(j))}</span>`:""}</div>
       </div><span class="tj-go" aria-hidden="true">\u203a</span></button>`;
   }
   function viewJobs(){
@@ -2502,22 +2549,23 @@
     const mineRun=runningTask(me.id), working=j=>(mineRun&&mineRun.jobId===j.id)?0:db.jobTime.some(s=>s.jobId===j.id&&!s.end)?1:2;
     const band=j=>j.done?3:(isWO(j)&&j.status==="estimate"&&!validApproval(j))?2:0;
     const mineJ=j=>me.role==="manager"||onCrew(j,me.id);
+    const qRank=j=>{ const q=(db.queue||{})[j.id]; return q&&(me.role==="manager"||q.user_id===me.id)?Number(q.rank):999; };
     // New = nobody has started it yet; In progress = started (time logged or status moved on); Finished = done in the last 7 days
     const started=j=>j.status==="in_progress"||j.status==="waiting_parts"||db.jobTime.some(s=>s.jobId===j.id);
-    const open=db.jobs.filter(j=>!j.done&&(j.date===t||(j.date<t&&(j.status!=="estimate"||lastApproval(j)))||started(j))&&mineJ(j))
-      .sort((x,y)=>(band(x)-band(y))||(working(x)-working(y))||(prioRank[x.priority]-prioRank[y.priority]));
+    const open=db.jobs.filter(j=>!j.done&&inScope(j)&&(j.date===t||(j.date<t&&(j.status!=="estimate"||lastApproval(j)))||started(j))&&mineJ(j))
+      .sort((x,y)=>(band(x)-band(y))||(working(x)-working(y))||(qRank(x)-qRank(y))||(prioRank[x.priority]-prioRank[y.priority]));
     const wk=Date.now()-7*864e5, finAt=j=>Number(j.completedAt)||new Date(j.date+"T12:00").getTime()||0;
-    const lists={new:open.filter(j=>!started(j)),wip:open.filter(started),done:db.jobs.filter(j=>j.done&&mineJ(j)&&finAt(j)>=wk).sort((x,y)=>finAt(y)-finAt(x))};
+    const lists={new:open.filter(j=>!started(j)),wip:open.filter(started),done:db.jobs.filter(j=>j.done&&inScope(j)&&mineJ(j)&&finAt(j)>=wk).sort((x,y)=>finAt(y)-finAt(x))};
     let sel=viewJobs.sel; if(!lists[sel]) sel=lists.wip.length?"wip":"new"; viewJobs.sel=sel;
     const TABS=[["new","New"],["wip","In progress"],["done","Finished"]], list=lists[sel];
     const EMPTY={new:"No new jobs. Check with your manager.",wip:"Nothing in progress. Start a job from New.",done:"No finished jobs in the last 7 days."};
     $("#view").innerHTML = `${clockBarHTML()}${cleanCardHTML()}<div class="card">
-      <div class="row" style="margin-bottom:10px"><h2 style="margin:0">${me.role==="manager"?"All jobs":"My jobs"}</h2></div>
+      <div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><h2 style="margin:0">${me.role==="manager"?"All jobs":"My jobs"}</h2><span class="spacer"></span>${scopeToggle()}</div>
       <div class="jtabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" class="${k===sel?"on":""}" aria-selected="${k===sel}" data-jtab="${k}">${l}<span>${lists[k].length}</span></button>`).join("")}</div>
       ${list.length? `<div class="tjlist">${list.map(tjCardHTML).join("")}</div>` : `<div class="empty">${EMPTY[sel]}</div>`}
       ${sel==="done"&&list.length?'<div class="hint">Showing jobs finished in the last 7 days.</div>':""}
     </div>`;
-    $("#view").querySelectorAll("[data-jtab]").forEach(b=>b.onclick=()=>{ viewJobs.sel=b.dataset.jtab; viewJobs(); });
+    $("#view").querySelectorAll("[data-jtab]").forEach(b=>b.onclick=()=>{ viewJobs.sel=b.dataset.jtab; viewJobs(); }); bindScope(viewJobs);
     bindClockBar(viewJobs);
     $("#view").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{ viewJobs.open=b.dataset.open; viewJobDetail.tab="rep"; viewJobs(); window.scrollTo(0,0); });
     clearInterval(tick); tick=setInterval(()=>{ if(!$("#modalRoot").innerHTML&&tab==="jobs") viewJobs(); },30000);
@@ -5845,21 +5893,23 @@
   const skillsOf=id=>((db.skills||{})[id]||{}).skills||[];
   const autoOn=id=>{ const r=(db.skills||{})[id]; return !r||r.auto!==false; };
   function autoAssignCard(){
-    const techs=db.users.filter(worksOnCars), open=db.jobs.filter(j=>!j.isSample&&!j.done&&!["picked_up","completed","declined","cancelled"].includes(j.status));
-    const loadOf=id=>open.filter(j=>j.assignee===id).reduce((s,j)=>s+(j.labor||[]).reduce((a,l)=>a+(l[5]?0:Number(l[1])||0),0),0);
-    const unassigned=open.filter(j=>!j.assignee).length;
-    return `<div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Auto-assign</h2><span class="spacer"></span>${unassigned?`<button class="btn sm" id="aaNow" type="button">Assign ${unassigned} unassigned now</button>`:""}</div>
-      <div class="hint" style="margin:0 0 10px">New work orders go to the technician on the clock with the fewest open hours and the right specialty (after hours: whoever worked this week). A car someone already logged time on stays with them. Warranty comebacks go back to whoever did the original job. When a tech clocks out, cars they haven't started move to someone still on the clock. Tesla/EV and diesel are spotted from the car; tag other needs on the work order.</div>
-      <div class="aa-list">${techs.map(u=>{ const sk=skillsOf(u.id), on=autoOn(u.id); return `<div class="aa-row ${on?"":"off"}"><div class="aa-who"><b>${esc(u.name)}</b><div class="muted">${openPunch(u.id)?"On the clock":"Off the clock"} \u00b7 <span class="mono">${loadOf(u.id).toFixed(1)}</span> open hrs</div>
+    const techs=db.users.filter(worksOnCars), Q=Object.values(db.queue||{});
+    const row=q=>{ const j=db.jobs.find(x=>x.id===q.wo_id); if(!j) return ""; const c=custOf(j)||{};
+      return `<div class="aa-q"><span class="mono">${q.rank}</span><span>${esc(vehOf(j)||j.title)} <span class="muted">${j.number?"#"+esc(j.number)+" \u00b7 ":""}${esc(c.name||"")}</span></span><span class="muted">${q.started?"started":esc(q.why||"")} \u00b7 ${Number(q.est_hours).toFixed(1)}h</span></div>`; };
+    return `<div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Auto-assign</h2><span class="spacer"></span><button class="btn sm" id="aaNow" type="button">Re-balance now</button></div>
+      <div class="hint" style="margin:0 0 10px">Every 2 minutes the shop lines up each technician's cars: cars they already started come first (closest to done first), then customer cars first in, first out, then shop cars. A job of an hour or less can go a little ahead. Cars nobody has started move to whoever will get to them soonest, based on each person's queue and how fast they've finished similar cars. Cars assigned by hand on the work order stay put. Starting a different car before finishing one asks for a reason.</div>
+      <div class="aa-list">${techs.map(u=>{ const on=autoOn(u.id), mine=Q.filter(q=>q.user_id===u.id).sort((a,b)=>a.rank-b.rank), hrs=mine.reduce((s2,q)=>s2+Number(q.est_hours||0),0);
+        return `<div class="aa-row ${on?"":"off"}"><div class="aa-who"><b>${esc(u.name)}</b><div class="muted">${openPunch(u.id)?"On the clock":"Off the clock"} \u00b7 <span class="mono">${hrs.toFixed(1)}</span> hrs lined up</div>
           <label class="aa-tog"><input type="checkbox" data-aaon="${u.id}" ${on?"checked":""}> Gets new work</label></div>
-        <div class="crew">${SKILLS.map(([k,l])=>`<label class="crew-pick ${sk.includes(k)?"on":""}"><input type="checkbox" data-aask="${u.id}|${k}" ${sk.includes(k)?"checked":""}>${l}</label>`).join("")}</div></div>`; }).join("")||'<div class="muted">No repair technicians yet.</div>'}</div></div>`;
+        ${mine.length?`<div class="aa-qs">${mine.map(row).join("")}</div>`:'<div class="muted" style="font-size:13px">Nothing lined up.</div>'}</div>`; }).join("")||'<div class="muted">No repair technicians yet.</div>'}</div></div>`;
   }
+
   function bindAutoAssign(){
     const put=async(id,patch)=>{ const cur=(db.skills||{})[id]||{user_id:id,skills:[],auto:true}; const row={user_id:id,skills:cur.skills||[],auto:cur.auto!==false,...patch,updated_at:new Date().toISOString(),updated_by:me.id};
       db.skills=db.skills||{}; db.skills[id]=row; const {error}=await sb.from("tech_skills").upsert(row); if(error){ toast("Not saved: "+error.message); return; } viewTeam(); };
     $("#view").querySelectorAll("[data-aaon]").forEach(c=>c.onchange=()=>put(c.dataset.aaon,{auto:c.checked}));
-    $("#view").querySelectorAll("[data-aask]").forEach(c=>c.onchange=()=>{ const [id,k]=c.dataset.aask.split("|"); const sk=new Set(skillsOf(id)); c.checked?sk.add(k):sk.delete(k); put(id,{skills:[...sk]}); });
-    const b=$("#aaNow"); if(b) b.onclick=async()=>{ b.disabled=true; const {data,error}=await sb.rpc("auto_assign_open"); if(error){ b.disabled=false; toast(error.message); return; } toast(`Assigned ${data} work order${data===1?"":"s"}`); catchUp&&catchUp(); };
+    if(false) $("#view").querySelectorAll("[data-aask]").forEach(c=>c.onchange=()=>{ const [id,k]=c.dataset.aask.split("|"); const sk=new Set(skillsOf(id)); c.checked?sk.add(k):sk.delete(k); put(id,{skills:[...sk]}); });
+    const b=$("#aaNow"); if(b) b.onclick=async()=>{ b.disabled=true; const {data,error}=await sb.rpc("auto_assign_open"); if(error){ b.disabled=false; toast(error.message); return; } toast(`Re-balanced: ${data||0} car${data===1?"":"s"} moved`); if(0) toast(`Assigned ${data} work order${data===1?"":"s"}`); catchUp&&catchUp(); };
   }
   const onCrew = (j,u) => j.assignee===u || (j.techs||[]).includes(u);
   const crewIds = j => [j.assignee,...(j.techs||[])].filter((x,i,a)=>x&&a.indexOf(x)===i);
@@ -6047,15 +6097,20 @@
   }
   // the "Quick estimates" button on the board shows how many are saved
   function viewWipCount(){ const b=$("#qeList"); if(!b) return; const n=(QE.list||[]).filter(x=>!(x.converted_wo&&db.jobs.some(j=>j.id===x.converted_wo))).length; b.querySelector(".c").textContent=n; }
+  // show all cars, only customer cars, or only the shop's own cars
+  const carScope=()=>{ try{ return localStorage.getItem("citea-car-scope")||"all"; }catch(e){ return "all"; } };
+  const inScope=j=>{ const sc=carScope(); return sc==="all"||!isWO(j)||(sc==="shop")===isOwnCar(j); };
+  const scopeToggle=(after)=>`<div class="scope-tog" role="group" aria-label="Which cars">${[["all","All cars"],["cust","Customer cars"],["shop","Shop cars"]].map(([k,l])=>`<button type="button" data-scope="${k}" class="${carScope()===k?"on":""}" aria-pressed="${carScope()===k}">${l}</button>`).join("")}</div>`;
+  const bindScope=redraw=>$("#view").querySelectorAll("[data-scope]").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("citea-car-scope",b.dataset.scope); }catch(e){} redraw(); });
   function viewWip(){
     // a price change after approval sends the work order back to Estimates until the customer approves again
     const stale=db.jobs.filter(j=>isWO(j)&&!["estimate","picked_up"].includes(j.status)&&lastApproval(j)&&!validApproval(j));
     if(stale.length){ stale.forEach(j=>setStatus(j,"estimate")); save(); toast(stale.length===1?`${(custOf(stale[0])||{}).name||"A work order"} moved back to Estimates \u2014 new price not approved yet`:`${stale.length} work orders moved back to Estimates \u2014 new prices not approved yet`); }
     const f=viewWip.f||"all", q=(viewWip.q||"").toLowerCase();
-    const open=db.jobs.filter(j=>isWO(j)&&j.status!=="picked_up");
+    const open=db.jobs.filter(j=>isWO(j)&&j.status!=="picked_up"&&inScope(j));
     const openVal=open.reduce((s,j)=>s+woTotals(j).total,0);
     const techs=db.users.filter(u=>open.some(j=>onCrew(j,u.id)));
-    const pass=j=>{
+    const pass=j=>{ if(!inScope(j)) return false;
       if(f==="urgent" && j.priority!=="high") return false;
       if(f==="parts" && j.status!=="waiting_parts") return false;
       if(f.startsWith("u:") && !onCrew(j,f.slice(2))) return false;
@@ -6086,6 +6141,7 @@
         ${me.role==="manager"?`<button class="btn sm" id="qeNew" type="button">+ Quick estimate</button><button class="btn ghost sm" id="qeList" type="button">Quick estimates <span class="c">${(QE.list||[]).filter(x=>!(x.converted_wo&&db.jobs.some(j=>j.id===x.converted_wo))).length}</span></button>`:""}
         <input id="wipQ" placeholder="Filter board\u2026" value="${esc(viewWip.q||"")}" style="width:200px">
         <label class="inline"><input type="checkbox" id="wipClosed" ${viewWip.showClosed?"checked":""}> Picked up</label>
+        ${scopeToggle()}
       </div>
       ${(()=>{ const n=sts=>db.jobs.filter(j=>isWO(j)&&sts.includes(j.status)&&pass(j)&&onBoard(j)).length; const mc=Math.min(viewWip.mcol??2,cols.length-1);
         return `<div class="mtabs" role="tablist">${cols.map(([label,cls,sts],i)=>`<button type="button" role="tab" data-mcol="${i}" class="${cls} ${i===mc?"on":""}">${label==="Work in progress"?"In progress":label}<span>${n(sts)}</span></button>`).join("")}</div>`; })()}
@@ -6097,7 +6153,7 @@
           <div class="kbody">${items.map(j=>woCard(j, sts.length>1)).join("") || `<div class="empty" style="padding:18px 4px">Nothing here</div>`}</div></div>`; }).join("")}</div>`;
     $("#view").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ viewWip.f=b.dataset.f; viewWip(); });
     const qi=$("#wipQ"); qi.oninput=e=>{ viewWip.q=e.target.value; const pos=e.target.selectionStart; viewWip(); const n=$("#wipQ"); n.focus(); n.setSelectionRange(pos,pos); };
-    $("#wipClosed").onchange=e=>{ viewWip.showClosed=e.target.checked; viewWip(); };
+    $("#wipClosed").onchange=e=>{ viewWip.showClosed=e.target.checked; viewWip(); }; bindScope(viewWip);
     { const qn=$("#qeNew"), ql=$("#qeList"); if(qn) qn.onclick=()=>qeEditor(); if(ql){ ql.onclick=()=>qeListModal(); if(!QE.list) qeLoad().then(viewWipCount); } }
     // computers: size the board to the rest of the screen; keep each column's scroll spot when the board refreshes
     { const kb=document.querySelector(".kanban.mtab"); viewWip.ks=viewWip.ks||{};
@@ -6925,7 +6981,9 @@
             <div class="card-head"><h2>Technicians</h2></div>
             <div class="two" style="grid-template-columns:minmax(0,1fr)">              <div><label>Lead technician</label><select id="wTech"><option value="" ${!j.assignee?"selected":""}>Pick automatically</option>${db.users.filter(u=>worksOnCars(u)||u.id===j.assignee).map(u=>`<option value="${u.id}" ${u.id===j.assignee?"selected":""}>${esc(u.name)}</option>`).join("")}</select></div>
             </div>
-            ${(()=>{ const auto=woNeedsAuto(j), nd=j.needs||[]; return `<label>Needs a specialist</label><div class="crew">${SKILLS.map(([k,l])=>auto.includes(k)?`<span class="crew-pick on" title="Spotted from the car">${l} \u00b7 auto</span>`:`<label class="crew-pick ${nd.includes(k)?"on":""}"><input type="checkbox" data-need="${k}" ${nd.includes(k)?"checked":""}>${l}</label>`).join("")}</div>${j.autoAssigned?`<div class="hint" style="margin:6px 0 10px">Assigned automatically${j.movedFrom?` (moved from ${esc(userName(j.movedFrom))} when they clocked out)`:""}. Pick someone else above to change it.</div>`:""}`; })()}
+            ${(()=>{ const q=(db.queue||{})[j.id]; const line=q?(q.started?"Started, so it stays with them until it's done.":`#${q.rank} in ${esc(userName(q.user_id))}'s line.`):"";
+              return j.pinned&&j.assignee?`<div class="hint" style="margin:6px 0 10px">Assigned by hand, so it stays with ${esc(userName(j.assignee))}. ${line} Pick \u201cPick automatically\u201d to let the shop balance it again.</div>`
+                :j.assignee?`<div class="hint" style="margin:6px 0 10px">Assigned automatically. It can move to whoever will get to it first until someone starts it. ${line}</div>`:""; })()}
             <label>Also working on this job</label>
               <div class="crew">${db.users.filter(u=>u.id!==j.assignee&&(worksOnCars(u)||(j.techs||[]).includes(u.id))).map(u=>`<label class="crew-pick ${(j.techs||[]).includes(u.id)?"on":""}"><input type="checkbox" data-crew="${u.id}" ${(j.techs||[]).includes(u.id)?"checked":""}>${esc(u.name)}</label>`).join("")}</div>
           </div>
@@ -6982,7 +7040,7 @@
       j._costs=j._costs||{...((db.woCosts||{})[j.id]||{})};
       if(newCust||(custLive&&$("#cName"))){ j._cName=v("#cName")?.trim(); j._cPhone=v("#cPhone")?.trim(); j._cEmail=v("#cEmail")?.trim(); const ct=$("#cTextOk"); if(ct) j._cTextOk=ct.checked; }
       Object.assign(j,{year:v("#vYear").trim(),make:v("#vMake").trim(),model:v("#vModel").trim(),vin:v("#vVin").replace(/\s/g,"").toUpperCase(),mileage:$("#vMiles")?odoVal($("#vMiles")):undefined,engine:(v("#vEngine")||"").trim(),plate:(v("#vPlate")||"").trim().toUpperCase(),
-        title:v("#wTitle").trim(),status:v("#wStatus"),assignee:v("#wTech"),needs:[...$("#view").querySelectorAll("[data-need]")].filter(e=>e.checked).map(e=>e.dataset.need),techs:[...$("#view").querySelectorAll("[data-crew]")].filter(e=>e.checked&&e.dataset.crew!==v("#wTech")).map(e=>e.dataset.crew),priority:v("#wPri"),date:v("#wDate")||todayStr(),time:v("#wTime")||"",
+        title:v("#wTitle").trim(),status:v("#wStatus"),assignee:v("#wTech"),techs:[...$("#view").querySelectorAll("[data-crew]")].filter(e=>e.checked&&e.dataset.crew!==v("#wTech")).map(e=>e.dataset.crew),priority:v("#wPri"),date:v("#wDate")||todayStr(),time:v("#wTime")||"",
         notes:v("#wNotes").trim()});
       // match each box on screen to its line by the line's id, not its position: after a save drops an empty line
       // the positions shift, and matching by position wrote one line's boxes into another (wiping job names and hours)
@@ -7039,6 +7097,7 @@
         [$("#wTaxEx"),$("#custTaxEx")].forEach(b=>{ if(b){ b.checked=on; const l=b.closest(".txtok"); if(l) l.classList.toggle("on",on); } });
         live(); autoSave(); toast(on?(c?`${c.name} is tax exempt \u2014 new work orders for them will be too`:"Tax exempt"):(c?`${c.name} pays sales tax again`:"Sales tax back on")); };
       [$("#wTaxEx"),$("#custTaxEx")].forEach(b=>{ if(b) b.onchange=()=>setTaxEx(b.checked); });
+      { const wt=$("#wTech"); if(wt) wt.addEventListener("change",()=>{ j.pinned=!!wt.value; }); }
       { const tf=$("#tFees"); if(tf) tf.onchange=e=>{ const b=e.target.closest&&e.target.closest("[data-fee]"); if(!b) return; e.stopPropagation();
         pull(); j.fees={...(j.fees&&typeof j.fees==="object"?j.fees:{}),[b.dataset.fee]:b.checked}; live(); autoSave(); }; }
       const tok=$("#custTextOk"); if(tok) tok.onchange=()=>{ const c=db.customers.find(x=>x.id===j.customerId); if(!c) return; c.textOk=tok.checked; c.textOkAt=tok.checked?Date.now():null; tok.closest(".txtok").classList.toggle("on",tok.checked); save(); toast(tok.checked?"Saved: customer OK'd text updates":"Text updates turned off for this customer"); };
