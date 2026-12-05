@@ -2136,7 +2136,9 @@
     $("#gsearch").classList.toggle("hidden", false);
     $("#topNew").classList.toggle("hidden", !mgr||!can("create"));
     askLocationEarly();
-    $("#topNew").onclick = ()=>openWO(null);
+    $("#topNew").onclick = async()=>{ let has=false; try{ has=!!localStorage.getItem(woDraftKey()); }catch(e){}
+      if(!has) await Promise.race([woDraftSync(),new Promise(r=>setTimeout(r,1200))]); openWO(null); };
+    woDraftSync();
     $("#clockPill").onclick = ()=>show("clock");
     $("#clockPill").classList.toggle("hidden", me.dbRole==="owner");
     $("#bellBtn").onclick = ()=>ntfPanel(!$("#ntfPanel")); updateBell();
@@ -6739,8 +6741,19 @@
   // a new work order that isn't saved yet is kept on this device, so clicking away doesn't lose it
   const woDraftKey=()=>"citea-wo-draft-"+((me&&me.id)||"");
   function woDraftGet(){ try{ const d=JSON.parse(localStorage.getItem(woDraftKey())||"null"); if(d&&d.j&&Date.now()-d.at<3*864e5&&!db.jobs.some(x=>x.id===d.j.id)) return d.j; }catch(e){} return null; }
-  function woDraftPut(j){ try{ const c=JSON.parse(JSON.stringify(j)); delete c._costs; localStorage.setItem(woDraftKey(),JSON.stringify({at:Date.now(),j:c})); }catch(e){} }
-  function woDraftClear(){ try{ localStorage.removeItem(woDraftKey()); }catch(e){} }
+  let woDraftT=null;
+  function woDraftPut(j){ try{ const c=JSON.parse(JSON.stringify(j)); delete c._costs; const d={at:Date.now(),j:c}; localStorage.setItem(woDraftKey(),JSON.stringify(d));
+      clearTimeout(woDraftT); woDraftT=setTimeout(()=>woDraftUp(d),1500); }catch(e){} }
+  function woDraftUp(d){ if(!me) return Promise.resolve(); const c={...d.j}; delete c._photo; delete c._keyPhoto;   // photos stay on this device
+    return sb.from("wo_drafts").upsert({user_id:me.id,data:{at:d.at,j:c}}).then(()=>{},()=>{}); }
+  function woDraftClear(){ clearTimeout(woDraftT); try{ localStorage.removeItem(woDraftKey()); }catch(e){} if(me) sb.from("wo_drafts").delete().eq("user_id",me.id).then(()=>{},()=>{}); }
+  // a draft started on another device: bring it here if it's newer than this one's
+  async function woDraftSync(){ if(!me) return false; try{
+      const {data}=await sb.from("wo_drafts").select("data").eq("user_id",me.id).limit(1); const sd=data&&data[0]&&data[0].data; if(!sd||!sd.j) return false;
+      let ld=null; try{ ld=JSON.parse(localStorage.getItem(woDraftKey())||"null"); }catch(e){}
+      if(ld&&Number(ld.at)>=Number(sd.at)) return false;
+      if(ld&&ld.j&&ld.j.id===sd.j.id){ if(ld.j._photo) sd.j._photo=ld.j._photo; if(ld.j._keyPhoto) sd.j._keyPhoto=ld.j._keyPhoto; }
+      localStorage.setItem(woDraftKey(),JSON.stringify(sd)); return true; }catch(e){ return false; } }
   // keep the cursor where it was when the editor is redrawn
   function focusKey(){ const a=document.activeElement; if(!a||!a.closest||!a.closest("#view")||!/INPUT|TEXTAREA|SELECT/.test(a.tagName)) return null;
     const sel=a.id?"#"+CSS.escape(a.id):a.tagName.toLowerCase()+[...a.attributes].filter(x=>x.name.startsWith("data-")).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join("");
@@ -7114,29 +7127,19 @@
       if(j.status!==st0){ const y=window.scrollY; render(); window.scrollTo(0,y); }
     }
     // a new work order: kept on this device right away, and saved for real as soon as it has a customer and a car or a job
+    // a new work order is only a draft until someone presses Create: it lives in + Work order, not in the estimates
     function newAuto(leaving){
       clearTimeout(autoT); autoT=null;
       if(existing||woOpenId!==j.id||!$("#woSave")||!woCtl||woCtl.j!==j) return;
-      pull(); woDraftPut(j);
-      const hasCust=newCust?!!String(j._cName||"").trim():!!j.customerId;
-      const hasWork=!!(j.make||j.model||j.vin||String(j.title||"").trim()||(j.labor||[]).some(l=>String(l[0]||"").trim())||(j.parts||[]).some(p=>String(p.desc||"").trim()));
-      if(!hasCust||(!hasWork&&!leaving)) return;
-      // don't save a half-typed customer name: wait until they've moved on from the customer boxes (or left the page)
-      const ae=document.activeElement; if(!leaving&&newCust&&ae&&/^c(Name|Phone|Email)$/.test(ae.id||"")){ autoT=setTimeout(newAuto,1500); return; }
-      const wasNew=newCust;
-      if(!persistWO(false,true)) return;
-      // it's a saved work order now: keep the same screen (no redraw, the cursor stays put) and switch to saving changes as they're made
-      existing=db.jobs.find(x=>x.id===j.id)||null; if(!existing) return;
-      custLive=wasNew?j.customerId:null; newCust=false; newVeh=false;
-      woDraftClear(); lastSig=sigOf(); woBase=JSON.parse(JSON.stringify(existing));
-      if(leaving){ toast("Work order saved"); return; }
-      $("#pageTitle").textContent="Work order"; setRoute("#wo/"+encodeURIComponent(woRef(existing)));
-      const sv=$("#woSave"); if(sv){ sv.hidden=true; sv.setAttribute("aria-hidden","true");
-        if(!$("#woAuto")){ const a=document.createElement("div"); a.className="wo-auto ok"; a.id="woAuto"; a.innerHTML="<i></i><span></span>"; sv.parentNode.insertBefore(a,sv); } }
-      setAuto("Saved "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}),"ok");
-      toast("Work order saved \u2014 it keeps saving as you type");
+      pull();
+      const hasAny=!!(String(j._cName||"").trim()||j.customerId||j.make||j.model||j.vin||String(j.title||"").trim()||(j.labor||[]).some(l=>String(l[0]||"").trim())||(j.parts||[]).some(p=>String(p.desc||"").trim()));
+      if(!hasAny) return;
+      woDraftPut(j);
+      if(leaving){ if(woDraftT){ clearTimeout(woDraftT); woDraftT=null; try{ woDraftUp(JSON.parse(localStorage.getItem(woDraftKey()))); }catch(e){} } toast("Draft kept \u2014 tap + Work order to finish it"); return; }
+      const sv=$("#woSave"); if(sv&&!$("#woAuto")){ const a=document.createElement("div"); a.className="wo-auto ok"; a.id="woAuto"; a.innerHTML="<i></i><span></span>"; sv.parentNode.insertBefore(a,sv); }
+      setAuto("Draft saved "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}),"ok");
     }
-    function autoSave(){ if(!existing){ if(lastSig===null||(woCtl&&woCtl.j!==j)) return; pull(); woDraftPut(j); clearTimeout(autoT); autoT=setTimeout(newAuto,1200); return; }
+    function autoSave(){ if(!existing){ if(lastSig===null||(woCtl&&woCtl.j!==j)) return; clearTimeout(autoT); autoT=setTimeout(newAuto,800); return; }
       if(lastSig===null||(woCtl&&woCtl.j!==j)) return; clearTimeout(autoT); setAuto("Saving\u2026","busy"); autoT=setTimeout(autoNow,900); }
     function persistWO(force,silent){
       pull();
