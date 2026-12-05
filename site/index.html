@@ -1393,14 +1393,16 @@
   const roleOfU=u=>roleById(u&&u.roleId)||null;
   const permsOf=u=>{ const r=roleOfU(u); return (r&&r.perms)||{}; };
   // shop work: "repair" techs do the mechanical work orders; "body" techs are kept for the body shop side
-  const shopWork=u=>{ const v=permsOf(u).cars; return v==null?(u.dbRole==="tech"?"repair":""):v===true?"repair":v||""; };
+  // the body shop is closed for now: its pages are hidden (the data is kept); body techs are treated as repair techs
+  const BODY_SHOP=false;
+  const shopWork=u=>{ const v=permsOf(u).cars; const w=v==null?(u.dbRole==="tech"?"repair":""):v===true?"repair":v||""; return !BODY_SHOP&&w==="body"?"repair":w; };
   const worksOnCars=u=>shopWork(u)==="repair";
   const homeTab=()=>me&&shopWork(me)==="body"?"bodyjobs":"jobs";
-  const SHOP_WORK=[["","Doesn't work on cars"],["repair","Repair tech (mechanical work orders)"],["body","Body tech (collision jobs)"]];
+  const SHOP_WORK=[["","Doesn't work on cars"],["repair","Repair tech (mechanical work orders)"],...(BODY_SHOP?[["body","Body tech (collision jobs)"]]:[])];
   const shopWorkOfRole=r=>{ const v=(r.perms||{}).cars; return v==null?(r.access==="tech"?"repair":""):v===true?"repair":v||""; };
   // owners can do everything; anyone else: anything not switched off
   const can=k=>!!me&&(me.dbRole==="owner"||permsOf(me)[k]!==false);
-  const canPage=k=>!!me&&(me.dbRole==="owner"||((permsOf(me).pages||{})[k]!==false));
+  const canPage=k=>!!me&&(BODY_SHOP||(k!=="collision"&&k!=="bodyjobs"))&&(me.dbRole==="owner"||((permsOf(me).pages||{})[k]!==false));
   async function loadRoles(){ try{ ROLES_DB=(await fetchAll("team_roles")).sort((a,b)=>(a.sort-b.sort)||String(a.name).localeCompare(b.name)); }catch(e){ ROLES_DB=ROLES_DB||[]; } }
   const userFromProfile=p=>({id:p.id,name:p.name,login:p.login,roleId:p.role_id||"",dbRole:p.role,role:p.role==="tech"?"tech":"manager",finance:p.role==="owner",active:p.active,mustChange:!!p.must_change,lockedUntil:p.locked_until?new Date(p.locked_until).getTime():0});
   const isLocked=u=>u.lockedUntil&&u.lockedUntil>Date.now();
@@ -2171,7 +2173,7 @@
     const mgr = me.role==="manager";
     TITLES.reports=me.finance?"Accounting":"Reports";
     const groups = (mgr
-      ? [["Shop",["wip","calendar","board","customers","parts","inventory",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),["Collision",["collision"]],["Website",["forsale","leads"]],["Team",["team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[])]]]
+      ? [["Shop",["wip","calendar","board","customers","parts","inventory",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),["Website",["forsale","leads"]],["Team",["team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[])]]]
       : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr||k==="logins"||canPage(k))]).filter(([g,keys])=>keys.length);
     $("#tabs").innerHTML = groups.map(([g,keys])=>`<div class="sect">${g}</div>`+keys.map(k=>
       `<button data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${TITLES[k]}</span>${k==="leads"?'<span class="count red hidden" id="leadCount"></span>':""}${k==="wip"?'<span class="count" id="wipCount"></span>':""}</button>`).join("")).join("");
