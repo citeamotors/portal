@@ -1045,6 +1045,13 @@
   .aa-qs{display:grid;gap:4px;margin-top:8px}
   .scope-tog{display:inline-flex;border:1.5px solid var(--ink)}
   .msg-list{display:grid;gap:10px;margin-top:12px}
+  .upq{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--hairline);background:var(--surface,#fff);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;padding:6px 10px;margin-right:6px;cursor:default}
+  .upq i{width:10px;height:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:upqspin .8s linear infinite}
+  .upq.bad{border-color:#C8201F;color:#C8201F}
+  .upq.bad i{animation:none;border-color:#C8201F;border-radius:0}
+  @keyframes upqspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.upq i{animation:none}}
+  @media (max-width:600px){.upq{font-size:11.5px;padding:5px 8px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
   .msg-card{border:1px solid var(--hairline);border-left:4px solid var(--hairline);padding:12px 14px;background:var(--surface,#fff)}
   .msg-card.unread{border-left-color:#C8201F}
   .msg-card.done{opacity:.65}
@@ -1311,6 +1318,7 @@
       <div class="gsearch" id="gsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
         <input id="gq" placeholder="Search anything&#x2026;" autocomplete="off"><div class="gresults hidden" id="gres"></div></div>
       <div class="top-right">
+        <button class="upq hidden" id="upqChip" type="button" aria-live="polite"></button>
         <span class="sync-dot ok" id="syncDot" title="Saved"></span>
         <button class="icon-btn bell hidden" id="bellBtn" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="bell-n hidden" id="bellCount">0</span></button>
         <button class="icon-btn" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
@@ -1480,7 +1488,7 @@
     if(owner){ d.carDeals=Object.fromEntries((deals||[]).map(r=>[r.vehicle_id,r])); d.carDealsOn=!!deals; }
     if(owner) d.pins=Object.fromEntries((pins||[]).map(r=>[r.user_id,r.pin]));
     db=d; takeSnap();
-    loadVehiclePhotos();
+    loadVehiclePhotos(); if(!UPQ.loaded){ UPQ.loaded=true; upqLoad(); }
   }
   // car photos arrive a moment after login; they don't count as changes made on this device
   // car + key photos are kept on this device (IndexedDB) and only downloaded again when they change on the server
@@ -6475,11 +6483,11 @@
     files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name)).slice(0,30);
     if(!files.length) return;
     const items=files.map(f=>({f,url:URL.createObjectURL(f),sc:null,cls:null}));
-    const canSaveRest=!!db.jobs.find(x=>x.id===j.id);
+    const canSaveRest=true;   // a new work order's photos wait on this device until it's created
     modal(`<h2>Sort photos</h2><p class="muted" style="margin-top:0" id="srtMsg">Loading the photo sorter\u2026</p>
       <div class="srt-grid" id="srtGrid">${items.map((it,i)=>`<button type="button" class="srt" data-srt="${i}"><img src="${it.url}" alt=""><span>\u2026</span></button>`).join("")}</div>
       <div class="hint">Tap a photo to change what it is. The key photo goes in the key spot${keyPhotoOf(j)?" (replacing the current one)":""}.</div>
-      <div class="hint">${canSaveRest?"The other photos are saved with the work order and shown to the customer on their portal.":"Save the work order first if you want to keep the other photos too."}</div>
+      <div class="hint">The other photos upload in the background and are saved with the work order${db.jobs.find(x=>x.id===j.id)?"":" once it's created"}.</div>
       <div class="err" id="srtErr"></div>
       <div class="row end"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="srtUse" type="button">Done</button></div>`, root=>{
       const LBL={key:"Key",car:"Car",other:"Other"}, msg=root.querySelector("#srtMsg"); let stopSort=false;
@@ -6508,10 +6516,9 @@
         if((!hasPhoto||opt.newCar)&&cars[0]) j._photo=await shrinkImage(cars[0].f);
         const rest=items.filter(it=>it!==key);
         const saveRest=canSaveRest&&rest.length;
-        if(saveRest){ root.querySelector("#srtMsg").textContent=`Uploading ${rest.length} photo(s)\u2026`;
-          try{ await saveBeforePhotos(j.id, rest.map(it=>it.f)); }catch(e){ root.querySelector("#srtErr").textContent="Some photos didn't upload: "+(e.message||e); b.disabled=false; return; } }
+        if(saveRest){ root.querySelector("#srtMsg").textContent=`Saving ${rest.length} photo(s)\u2026`; await saveBeforePhotos(j.id, rest.map(it=>it.f)); }
         items.forEach(it=>URL.revokeObjectURL(it.url)); closeModal();
-        toast(key?"Key photo added"+(saveRest?` \u00b7 ${rest.length} photo(s) saved to the worksheet`:""):"Photos sorted"); done&&done();
+        toast(key?"Key photo added"+(saveRest?` \u00b7 ${rest.length} photo(s) uploading`:""):"Photos sorted"); done&&done();
       };
     });
   }
@@ -6553,16 +6560,8 @@
     return row;
   }
   // add photos to a work order's worksheet "Before photos" without opening the worksheet
-  async function saveBeforePhotos(woId, files){
-    const cur=(db.worksheets||{})[woId], data=JSON.parse(JSON.stringify((cur&&cur.data)||{}));
-    data.items=data.items||{}; data.labor=data.labor||{}; data.photos=data.photos||[];
-    for(const f of files){
-      const path=`${woId}/${uid()}.jpg`; await wsUploadPhoto(path,f);
-      data.photos.push({path,kind:"before",by:me.id,at:Date.now()});
-    }
-    const live=db.jobs.find(x=>x.id===woId);
-    await wsUpsert(woId, data, d=>live?wsProgress(live,d):(cur?cur.progress:0));
-  }
+  async function saveBeforePhotos(woId, files){ return queuePhotos(woId, files, "before"); }
+
   // Read a VIN from a photo, in the browser: barcode first (door stickers have one), then text recognition
   // at 0, 90, 180 and 270 degrees. Picks the 17-character string that passes the VIN check digit.
   let tessP=null;
@@ -7632,8 +7631,8 @@
       const row=inp.closest(".tp-row"); if(row) row.classList.toggle("tp-low",tpLow(D(),row.dataset.tpw)); const wi=inp.closest(".ws-item"); if(wi) wi.classList.toggle("has-f",Object.values(D().tp).some(Boolean)||!!(D().items.tpress&&D().items.tpress.f)); wsSave(); });
     const nt=$("#wsNotes"); if(nt) nt.oninput=()=>{ D().notes=nt.value; wsSave(); };
     $("#view").querySelectorAll(".ws input, .ws textarea").forEach(e=>e.addEventListener("blur",()=>{ if(wsData&&wsData._pending){ const p=wsData._pending; setTimeout(()=>wsRemote(p),50); } }));
-    $("#view").querySelectorAll("[data-wsadd]").forEach(inp=>inp.onchange=async()=>{ const kind=inp.dataset.wsadd; for(const f of inp.files){ await wsAddPhoto(j,f,kind); } });
-    $("#view").querySelectorAll("[data-wsdel]").forEach(b=>b.onclick=()=>{ D().photos=D().photos.filter(p=>p.path!==b.dataset.wsdel); wsSave(); renderWorksheetKeep(); photoStore("ws-photos").remove([b.dataset.wsdel,thumbPath(b.dataset.wsdel)]); });
+    $("#view").querySelectorAll("[data-wsadd]").forEach(inp=>inp.onchange=async()=>{ const kind=inp.dataset.wsadd; const fs=[...inp.files]; inp.value=""; const n=await queuePhotos(j.id,fs,kind); if(n) toast(`${n} photo${n>1?"s":""} uploading \u2014 keep working`); });
+    $("#view").querySelectorAll("[data-wsdel]").forEach(b=>b.onclick=()=>{ D().photos=D().photos.filter(p=>p.path!==b.dataset.wsdel); D().removedPhotos=[...new Set([...(D().removedPhotos||[]),b.dataset.wsdel])]; wsSave(); renderWorksheetKeep(); photoStore("ws-photos").remove([b.dataset.wsdel,thumbPath(b.dataset.wsdel)]); });
     preBind(); wsLoadThumbs();
   }
   // ---- pre-repair inspection & test drive: the car's condition when we received it, before any work
@@ -7798,6 +7797,72 @@
       for(let i=0;i<names.length;i+=100){ const {error:e}=await sb.storage.from(b).remove(names.slice(i,i+100)); if(!e) removed+=Math.min(100,names.length-i); onProgress&&onProgress(removed,ok.length); } }
     return {removed,kept:rows.length-ok.length,total:rows.length};
   }
+  /* ----- photo upload queue -----
+     Every photo is resized on the device, saved on the device first (so closing the page or losing signal doesn't lose it),
+     then uploaded 3 at a time and added to the work order the moment it's up. Failed uploads keep retrying until they go. */
+  async function resizeBlob(file,max,q){
+    let bmp=null; try{ bmp=await createImageBitmap(file,{imageOrientation:"from-image"}); }catch(e){}
+    if(!bmp){ const u=URL.createObjectURL(file); try{ bmp=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error("That file isn't a photo the browser can open.")); im.src=u; }); } finally{ setTimeout(()=>URL.revokeObjectURL(u),2000); } }
+    const w=bmp.width||bmp.naturalWidth, h=bmp.height||bmp.naturalHeight, sc=Math.min(1,max/Math.max(w,h));
+    const c=document.createElement("canvas"); c.width=Math.round(w*sc); c.height=Math.round(h*sc); c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("Couldn't shrink the photo")),"image/jpeg",q));
+  }
+  const UPQ={db:null,list:[],running:0,timer:null,fails:0};
+  function upqDB(){ return UPQ.db||(UPQ.db=new Promise((res,rej)=>{ const r=indexedDB.open("citea-upload-queue",1); r.onupgradeneeded=()=>r.result.createObjectStore("q",{keyPath:"id"}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); }
+  async function upqTx(mode,fn){ const d=await upqDB(); return new Promise((res,rej)=>{ const t=d.transaction("q",mode), st=t.objectStore("q"); const out=fn(st); t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out); t.onerror=()=>rej(t.error); }); }
+  async function upqLoad(){ try{ UPQ.list=(await upqTx("readonly",st=>st.getAll()))||[]; }catch(e){ UPQ.list=[]; } upqChip(); upqKick(); }
+  // add photos for a work order; returns right away (resizing is quick, uploads happen in the background)
+  async function queuePhotos(woId, files, kind){
+    let n=0;
+    for(const f of files){ try{
+        const [full,thumb]=await Promise.all([resizeBlob(f,1600,0.82),resizeBlob(f,360,0.6)]);
+        const it={id:uid(),wo:woId,path:`${woId}/${uid()}.jpg`,kind:kind||"before",at:Date.now(),by:me.id,full,thumb,tries:0,next:0,stage:"up"};
+        try{ await upqTx("readwrite",st=>st.put(it)); }catch(e){}   // private mode etc.: still uploads, just not saved on the device
+        UPQ.list.push(it); n++;
+      }catch(e){ toast("Skipped a photo: "+(e.message||e)); } }
+    upqChip(); upqKick(); return n;
+  }
+  function upqKick(){ clearTimeout(UPQ.timer); const now=Date.now();
+    while(UPQ.running<3){ const it=UPQ.list.find(x=>!x.busy&&x.next<=now); if(!it) break; it.busy=true; UPQ.running++; upqOne(it).finally(()=>{ it.busy=false; UPQ.running--; upqChip(); upqKick(); }); }
+    const wait=UPQ.list.filter(x=>!x.busy).map(x=>x.next-now); if(wait.length) UPQ.timer=setTimeout(upqKick,Math.max(1000,Math.min(...wait))); }
+  async function upqOne(it){
+    try{
+      if(it.stage==="up"){
+        const {error}=await photoStore("ws-photos").upload(it.path,it.full,{contentType:"image/jpeg",cacheControl:"31536000"});
+        if(error&&!/exists|duplicate/i.test(error.message||"")) throw error;
+        try{ await photoStore("ws-photos").upload(thumbPath(it.path),it.thumb,{contentType:"image/jpeg",cacheControl:"31536000"}); }catch(e){}
+        it.stage="attach"; try{ await upqTx("readwrite",st=>st.put({...it,busy:undefined})); }catch(e){}
+      }
+      const {data,error}=await sb.rpc("ws_add_photos",{p_wo:it.wo,p_photos:[{path:it.path,kind:it.kind,at:it.at}]});
+      if(error) throw error;
+      if(data&&data.error==="no_wo"){   // the work order hasn't been created yet (still a draft): wait for it, up to 7 days
+        if(Date.now()-it.at>7*864e5){ upqDrop(it); logAct("action","Dropped a photo for a work order that was never created"); return; }
+        it.next=Date.now()+20000; return; }
+      // on the server now: show it here too
+      const ph={path:it.path,kind:it.kind,by:it.by,at:it.at};
+      db.worksheets=db.worksheets||{}; const r=db.worksheets[it.wo]||(db.worksheets[it.wo]={wo_id:it.wo,data:{items:{},labor:{},photos:[]},progress:0});
+      r.data.photos=r.data.photos||[]; if(!r.data.photos.some(p=>p.path===it.path)) r.data.photos.push(ph);
+      if(wsOpenId===it.wo&&wsData){ wsData.photos=wsData.photos||[]; if(!wsData.photos.some(p=>p.path===it.path)) wsData.photos.push(ph); if(wsBase){ wsBase.photos=wsBase.photos||[]; if(!wsBase.photos.some(p=>p.path===it.path)) wsBase.photos.push(ph); } }
+      wsThumbUrls[it.path]=URL.createObjectURL(it.thumb);
+      upqDrop(it); UPQ.fails=0; upqDone(it.wo);
+    }catch(e){
+      it.tries++; UPQ.fails++; it.err=String(e.message||e).slice(0,120);
+      it.next=Date.now()+Math.min(5*60000,[5000,15000,30000,60000,120000][Math.min(it.tries-1,4)]);
+      if(it.tries===3) logAct("action",`Photo upload still failing for a work order: ${it.err}`);
+    }
+  }
+  function upqDrop(it){ UPQ.list=UPQ.list.filter(x=>x!==it); upqTx("readwrite",st=>st.delete(it.id)).catch(()=>{}); }
+  let upqDoneT=null; const upqDoneWo=new Set();
+  function upqDone(wo){ upqDoneWo.add(wo); clearTimeout(upqDoneT); upqDoneT=setTimeout(()=>{ upqDoneWo.clear(); if(wsOpenId) renderWorksheetKeep(); else scheduleRender(); },600); }
+  function upqChip(){
+    const c=$("#upqChip"); if(!c) return; const n=UPQ.list.length, stuck=UPQ.list.filter(x=>x.tries>=2).length, waitWo=UPQ.list.filter(x=>x.stage==="attach"&&x.next>Date.now()&&!x.err).length;
+    c.classList.toggle("hidden",!n); c.classList.toggle("bad",!!stuck);
+    c.innerHTML=!n?"":stuck?`<i></i>${n} photo${n>1?"s":""} waiting \u2014 will keep trying`:waitWo===n?`<i></i>${n} photo${n>1?"s":""} saved \u2014 added when the work order is created`:`<i></i>Uploading ${n} photo${n>1?"s":""}\u2026`;
+    c.title=stuck?"No connection to the photo service yet. Photos are saved on this device and upload as soon as it works. Don't clear this browser's data.":"";
+  }
+  window.addEventListener("online",()=>{ UPQ.list.forEach(x=>x.next=0); upqKick(); });
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ UPQ.list.forEach(x=>x.next=Math.min(x.next,Date.now()+1000)); upqKick(); } });
+  window.addEventListener("beforeunload",e=>{ if(UPQ.list.some(x=>x.stage==="up")){ e.preventDefault(); e.returnValue=""; } });
   async function wsUploadPhoto(path,file){
     const blob=await dataUrlToBlob(await shrinkImage(file,1280));
     const {error}=await photoStore("ws-photos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000"}); if(error) throw error;
@@ -7820,13 +7885,8 @@
     try{ await wsThumbsFor(els.map(e=>e.dataset.wsthumb)); }catch(e){}
     els.forEach(e=>{ const u=wsSignedUrls[e.dataset.wsthumb]; if(u){ e.src=wsThumbUrls[e.dataset.wsthumb]||u; e.parentElement.href=u; } });
   }
-  async function wsAddPhoto(j,file,kind){
-    toast("Uploading photo\u2026");
-    try{
-      const path=`${j.id}/${uid()}.jpg`; await wsUploadPhoto(path,file);
-      wsData.photos.push({path,kind,by:me.id,at:Date.now()}); wsSave(true); renderWorksheetKeep();
-    }catch(e){ toast("Couldn't upload: "+(e.message||e)); }
-  }
+  async function wsAddPhoto(j,file,kind){ return queuePhotos(j.id,[file],kind); }
+
   function wsSave(now){
     const j=db.jobs.find(x=>x.id===wsOpenId); if(!j) return;
     const dref=wsData; if(wsInCar()) carSyncSoon(j);
