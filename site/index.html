@@ -1044,6 +1044,20 @@
   .qpill.fin{background:#C8201F;color:#fff;border-color:#C8201F}
   .aa-qs{display:grid;gap:4px;margin-top:8px}
   .scope-tog{display:inline-flex;border:1.5px solid var(--ink)}
+  .msg-list{display:grid;gap:10px;margin-top:12px}
+  .msg-card{border:1px solid var(--hairline);border-left:4px solid var(--hairline);padding:12px 14px;background:var(--surface,#fff)}
+  .msg-card.unread{border-left-color:#C8201F}
+  .msg-card.done{opacity:.65}
+  .msg-top{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:6px}
+  .msg-body{white-space:pre-wrap;font-size:15px;line-height:1.45;margin-bottom:8px}
+  .msg-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;margin-bottom:6px}
+  .msg-late{color:#C8201F;font-weight:700}
+  .msg-check{display:flex;align-items:center;gap:6px;font-weight:600;text-transform:none;letter-spacing:0;font-size:14px;cursor:pointer;margin:0}
+  .msg-check input{width:20px;height:20px;margin:0}
+  .msg-whos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .msg-who{font-size:12px;padding:3px 8px;border:1px solid var(--hairline)}
+  .msg-who.seen{border-color:#111}
+  .msg-who.done{background:#111;color:#fff;border-color:#111}
   .scope-tog button{border:0;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;padding:6px 10px;cursor:pointer}
   .scope-tog button+button{border-left:1.5px solid var(--ink)}
   .scope-tog button.on{background:var(--ink);color:var(--surface,#fff)}
@@ -1445,16 +1459,17 @@
     const owner=prof.some(p=>p.id===(me||{}).id&&p.role==="owner");
     const mgrLoad=prof.some(p=>p.id===(me||{}).id&&(p.role==="owner"||p.role==="gm"));
     const none=Promise.resolve(null);
-    const [pc, est, pay, punch, wsr, links, pays, qbo, woc, deals, pins, skl, icats, dq]=await Promise.all([
+    const [pc, est, pay, punch, wsr, links, pays, qbo, woc, deals, pins, skl, icats, dq, tmsg, tmark]=await Promise.all([
       mgrLoad?fetchAll("part_costs"):Promise.resolve([]),
       safe(fetchEst(mgrLoad),[]), safe(fetchAll("team_pay"),[]), safe(fetchAll("punch_edits"),null), safe(fetchFresh("worksheets",null,"wo_id"),[]),
       mgrLoad?safe(fetchFresh("customer_links",null,"wo_id"),[]):none, mgrLoad?safe(fetchAll("payments"),[]):none, mgrLoad?safe(fetchAll("qbo_links"),[]):none, mgrLoad?safe(fetchAll("wo_costs"),[]):none,
-      owner?safe(fetchAll("car_deals"),null):none, owner?safe(fetchAll("team_pins"),[]):none, safe(fetchAll("tech_skills"),[]), safe(fetchAll("inventory_categories"),null), safe(fetchAll("dispatch_queue"),[])]);
+      owner?safe(fetchAll("car_deals"),null):none, owner?safe(fetchAll("team_pins"),[]):none, safe(fetchAll("tech_skills"),[]), safe(fetchAll("inventory_categories"),null), safe(fetchAll("dispatch_queue"),[]), safe(fetchAll("team_messages"),[]), safe(fetchAll("team_message_marks"),[])]);
     if(mgrLoad){ const m=Object.fromEntries((pc||[]).map(r=>[r.part_id,Number(r.cost)])); d.inventory.forEach(p=>{ if(m[p.id]!==undefined) p.cost=m[p.id]; }); }
     d.estimates=est||[];
     d.pay=Object.fromEntries((pay||[]).map(r=>[r.user_id,r]));
     d.skills=Object.fromEntries((skl||[]).map(r=>[r.user_id,r]));
     d.queue=Object.fromEntries((dq||[]).map(r=>[r.wo_id,r]));
+    d.msgs=tmsg||[]; d.msgMarks=tmark||[];
     d.invCats=icats||null;
     d.punchEdits=punch||[]; d.punchLogOn=!!punch;
     d.settings.payUrl=st.pay_url||""; d.settings.squareAppId=st.square_app_id||""; d.settings.zelleTo=st.zelle_to||""; d.settings.snapUrl=st.snap_url||""; d.settings.affirmUrl=st.affirm_url||""; d.settings.cardFee=Number(st.card_fee_pct??0); d.settings.cashDisc=Number(st.cash_discount_pct??3); d.settings.openTime=st.open_time||"07:00"; d.settings.closeTime=st.close_time||"17:00";
@@ -1635,6 +1650,8 @@
     if(t==="profiles"){ loadUsersOnly(); return; }
     if(t==="punch_edits"){ db.punchEdits=db.punchEdits||[]; if(ev==="INSERT") db.punchEdits.push(nw); return scheduleRender(); }
     if(t==="inventory_categories"){ db.invCats=(db.invCats||[]).filter(c=>c.id!==(nw.id||od.id)); if(ev!=="DELETE") db.invCats.push(nw); return scheduleRender(); }
+    if(t==="team_messages"){ const id=(nw&&nw.id)||(od&&od.id); db.msgs=(db.msgs||[]).filter(m=>m.id!==id); if(ev!=="DELETE") db.msgs.push(nw); return scheduleRender(); }
+    if(t==="team_message_marks"){ const k=r=>r.message_id+"|"+r.user_id, x=nw&&nw.message_id?nw:od; db.msgMarks=(db.msgMarks||[]).filter(r=>k(r)!==k(x)); if(ev!=="DELETE") db.msgMarks.push(nw); return scheduleRender(); }
     if(t==="dispatch_queue"){ db.queue=db.queue||{}; if(ev==="DELETE") delete db.queue[od.wo_id]; else db.queue[nw.wo_id]=nw; return scheduleRender(); }
     if(t==="tech_skills"){ db.skills=db.skills||{}; if(ev==="DELETE") delete db.skills[od.user_id]; else db.skills[nw.user_id]=nw; return scheduleRender(); }
     if(t==="team_pay"){ db.pay=db.pay||{}; if(ev==="DELETE") delete db.pay[od.user_id]; else db.pay[nw.user_id]=nw; return scheduleRender(); }
@@ -2155,10 +2172,11 @@
     logins:'<rect x="4" y="10" width="16" height="11"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/>',
     training:'<rect x="3" y="5" width="18" height="13"/><path d="M10 9v5l4-2.5z"/><path d="M8 21h8"/>',
     team:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/>',
+    inbox:'<path d="M3 5h18v12H8l-5 4z"/><path d="M8 10l2.5 2.5L16 8"/>',
     earnings:'<rect x="2" y="6" width="20" height="13"/><circle cx="12" cy="12.5" r="3"/><path d="M6 9.5v6M18 9.5v6"/>'
   };
   const SHORT_TITLES = {wip:"In Progress",forsale:"For Sale",leads:"Leads",collision:"Collision",bodyjobs:"Body Jobs"};
-  const TITLES = {settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Cars for Sale",leads:"Website Leads",team:"Team",earnings:"Earnings"};
+  const TITLES = {inbox:"Messages",settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Cars for Sale",leads:"Website Leads",team:"Team",earnings:"Earnings"};
   let chromeTick=null;
 
   const roleLabel=u=>{ const r=roleOfU(u); return r?r.name:u.dbRole==="owner"?"Owner":u.dbRole==="gm"?"Manager":"Technician"; };
@@ -2173,10 +2191,10 @@
     const mgr = me.role==="manager";
     TITLES.reports=me.finance?"Accounting":"Reports";
     const groups = (mgr
-      ? [["Shop",["wip","calendar","board","customers","parts","inventory",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),["Website",["forsale","leads"]],["Team",["team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[])]]]
-      : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr||k==="logins"||canPage(k))]).filter(([g,keys])=>keys.length);
+      ? [["Shop",["wip","calendar","board","customers","parts","inventory",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),["Website",["forsale","leads"]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[])]]]
+      : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","inbox","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr||k==="logins"||canPage(k))]).filter(([g,keys])=>keys.length);
     $("#tabs").innerHTML = groups.map(([g,keys])=>`<div class="sect">${g}</div>`+keys.map(k=>
-      `<button data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${TITLES[k]}</span>${k==="leads"?'<span class="count red hidden" id="leadCount"></span>':""}${k==="wip"?'<span class="count" id="wipCount"></span>':""}</button>`).join("")).join("");
+      `<button data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${TITLES[k]}</span>${k==="leads"?'<span class="count red hidden" id="leadCount"></span>':""}${k==="wip"?'<span class="count" id="wipCount"></span>':""}${k==="inbox"?'<span class="count red hidden" id="msgCount"></span>':""}</button>`).join("")).join("");
     $("#tabs").onclick = e=>{ const b=e.target.closest("button"); if(b){ if(b.dataset.tab==="team") viewTeam.open=null; show(b.dataset.tab); $("#app").classList.remove("nav-open"); } };
     $("#menuBtn").onclick = ()=>$("#app").classList.toggle("nav-open");
     $("#app").classList.remove("nav-open"); document.querySelector(".topbar").classList.remove("search-open");
@@ -2212,6 +2230,7 @@
     pill.querySelector(".pl").textContent = p ? "Clocked in \u00b7 "+fmtDur(Date.now()-p.in) : "Clocked out";
     pill.querySelector(".ps").textContent = p ? "Clocked in" : "Clocked out";
     const c=$("#wipCount"); if(c) c.textContent = db.jobs.filter(j=>isWO(j)&&j.status!=="picked_up").length;
+    const mc=$("#msgCount"); if(mc){ const n=msgTodo().length; mc.textContent=n; mc.classList.toggle("hidden",!n); }
     renderAlerts();
   }
   // ---- page links: every section and work order has its own address (#accounting, #wo/362) so refresh, back and bookmarks work
@@ -2227,7 +2246,7 @@
     const [ ,a,b]=m;
     if(a==="wo"&&b){ const x=decodeURIComponent(b); const j=db.jobs.find(j=>String(j.number)===x||j.id===x); if(j&&me.role==="manager"){ openWO(j.id); return true; } return false; }
     const t=tabOfSlug(a);
-    const known=["wip","calendar","board","customers","inventory","parts","reports","collision","forsale","leads","team","clock","training","logins","settings","timesheets","earnings","jobs","bodyjobs"];
+    const known=["inbox","wip","calendar","board","customers","inventory","parts","reports","collision","forsale","leads","team","clock","training","logins","settings","timesheets","earnings","jobs","bodyjobs"];
     if(!known.includes(t)) return false;
     if(me.role!=="manager"&&t!=="settings"&&!document.querySelector(`#tabs button[data-tab="${t}"]`)) return false;
     if(t==="reports"&&b&&REP_CATS.some(c=>c[0]===b)) viewReports.cat=b;
@@ -2252,7 +2271,7 @@
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t||(b.dataset.tab==="team"&&(t==="timesheets"||t==="earnings"))));
     $("#pageTitle").textContent = (innerWidth<=480&&SHORT_TITLES[t])||TITLES[t]||"";
     document.querySelector(".topbar").classList.remove("search-open");
-    ({clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
+    ({inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
     updateChrome(); window.scrollTo(0,0); logAct("page",TITLES[t]||t);
     setRoute("#"+slugOf(t)+(t==="reports"&&viewReports.cat?"/"+viewReports.cat:""));
   }
@@ -3326,6 +3345,98 @@
     i.dispatchEvent(new Event("input",{bubbles:true})); i.dispatchEvent(new Event("change",{bubbles:true})); });
   /* ---------- training ---------- */
   const playIcon='<svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="11" fill="#C8201F"/><path d="M10 8l6 4-6 4z"/></svg>';
+  /* ---------- team messages: notes and to-dos between team members ---------- */
+  const msgMark=(m,uid)=>(db.msgMarks||[]).find(r=>r.message_id===m.id&&r.user_id===(uid||me.id))||{};
+  const msgInbox=()=>(db.msgs||[]).filter(m=>(m.recipients||[]).includes(me.id));
+  const msgTodo=()=>msgInbox().filter(m=>{ const k=msgMark(m); return m.is_task?!k.done_at:!k.seen_at; });
+  const msgPeople=()=>db.users.filter(u=>u.active!==false&&u.id!==me.id).sort((a,b)=>a.name.localeCompare(b.name));
+  function msgGroups(){
+    const ppl=db.users.filter(u=>u.active!==false), out=[["all","Everyone",ppl.filter(u=>u.id!==me.id)]];
+    const seen=new Map(); ppl.forEach(u=>{ const r=roleOfU(u), key=r?r.id:u.dbRole, lbl=r?r.name:roleLabel(u); if(!seen.has(key)) seen.set(key,{lbl,us:[]}); seen.get(key).us.push(u); });
+    for(const [k,{lbl,us}] of seen){ const others=us.filter(u=>u.id!==me.id); if(others.length) out.push(["r:"+k,`All ${lbl.toLowerCase().replace(/s$/,"")}s`,others]); }
+    return out;
+  }
+  const msgWhen=v=>{ const d=new Date(v), a=Date.now()-d; if(a<60e3) return "just now"; if(a<3600e3) return Math.round(a/60e3)+" min ago"; if(d.toDateString()===new Date().toDateString()) return d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}); return d.toLocaleDateString([],{month:"short",day:"numeric"})+" "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}); };
+  function msgCardHTML(m,box){
+    const j=m.wo_id&&db.jobs.find(x=>x.id===m.wo_id), k=msgMark(m), late=m.is_task&&m.due&&!k.done_at&&m.due<todayStr();
+    const car=j?`<button class="btn ghost sm" type="button" data-mwo="${j.id}">${j.number?"#"+esc(j.number)+" \u00b7 ":""}${esc(vehOf(j)||j.title)}</button>`:"";
+    if(box==="sent"){
+      const rs=(m.recipients||[]).map(id=>{ const r=msgMark(m,id); const st=m.is_task?(r.done_at?"done":r.seen_at?"seen":"new"):(r.seen_at?"seen":"new");
+        return `<span class="msg-who ${st}" title="${st==="done"?"Done "+msgWhen(r.done_at):st==="seen"?"Seen "+msgWhen(r.seen_at):"Not seen yet"}">${st==="done"?"\u2713\u2713 ":st==="seen"?"\u2713 ":""}${esc(userName(id))}</span>`; }).join("");
+      const doneN=(m.recipients||[]).filter(id=>m.is_task?msgMark(m,id).done_at:msgMark(m,id).seen_at).length;
+      return `<div class="msg-card"><div class="msg-top"><b>To ${esc(m.sent_to||"")}</b><span class="muted">${msgWhen(m.created_at)}</span></div>
+        <div class="msg-body">${m.is_task?'<span class="pill">To do</span> ':""}${esc(m.body)}</div>
+        <div class="msg-meta">${car}${m.due?`<span class="muted">Due ${esc(fmtDayShort(m.due))}</span>`:""}<span class="muted">${doneN}/${(m.recipients||[]).length} ${m.is_task?"done":"seen"}</span></div>
+        <div class="msg-whos">${rs}</div>
+        <div class="row end"><button class="btn ghost sm danger" type="button" data-mdel="${m.id}">Delete</button></div></div>`;
+    }
+    return `<div class="msg-card ${k.seen_at?"":"unread"} ${k.done_at?"done":""}"><div class="msg-top"><b>${esc(userName(m.sender))}</b><span class="muted">${msgWhen(m.created_at)}${m.sent_to&&(m.recipients||[]).length>1?" \u00b7 to "+esc(m.sent_to):""}</span></div>
+      <div class="msg-body">${m.is_task?'<span class="pill">To do</span> ':""}${esc(m.body)}</div>
+      <div class="msg-meta">${car}${m.due?`<span class="${late?"msg-late":"muted"}">Due ${esc(fmtDayShort(m.due))}</span>`:""}</div>
+      <div class="row end" style="gap:8px">${m.is_task
+        ?`${k.seen_at?"":`<button class="btn ghost sm" type="button" data-mseen="${m.id}">Seen</button>`}<label class="msg-check"><input type="checkbox" data-mdone="${m.id}" ${k.done_at?"checked":""}> ${k.done_at?"Done "+msgWhen(k.done_at):"Mark done"}</label>`
+        :(k.seen_at?`<span class="muted" style="font-size:12.5px">\u2713 Seen</span>`:`<button class="btn sm" type="button" data-mseen="${m.id}">Got it</button>`)}</div></div>`;
+  }
+  const fmtDayShort=d=>{ const x=new Date(d+"T12:00"); return isNaN(x)?d:x.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"}); };
+  function viewInbox(){
+    const box=viewInbox.box||"todo", inbox=msgInbox().sort((a,b)=>b.created_at.localeCompare(a.created_at));
+    const lists={todo:msgTodo().sort((a,b)=>a.created_at.localeCompare(b.created_at)),
+      done:inbox.filter(m=>!msgTodo().includes(m)).slice(0,100),
+      sent:(db.msgs||[]).filter(m=>m.sender===me.id).sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,100)};
+    const EMPTY={todo:"You're all caught up.",done:"Nothing checked off yet.",sent:"You haven't sent anything yet."};
+    $("#view").innerHTML=`<div class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">Messages</h2><span class="spacer"></span><button class="btn" type="button" id="msgNew">+ New message</button></div>
+      <div class="jtabs" role="tablist">${[["todo","To do"],["done","Checked off"],["sent","Sent"]].map(([k,l])=>`<button type="button" role="tab" class="${k===box?"on":""}" aria-selected="${k===box}" data-mbox="${k}">${l}<span>${lists[k].length}</span></button>`).join("")}</div>
+      ${lists[box].length?`<div class="msg-list">${lists[box].map(m=>msgCardHTML(m,box)).join("")}</div>`:`<div class="empty">${EMPTY[box]}</div>`}</div>`;
+    const V=$("#view");
+    V.querySelectorAll("[data-mbox]").forEach(b=>b.onclick=()=>{ viewInbox.box=b.dataset.mbox; viewInbox(); });
+    $("#msgNew").onclick=()=>msgCompose();
+    V.querySelectorAll("[data-mwo]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mwo; if(me.role==="manager") openWO(id); else { viewJobs.open=id; show("jobs"); } });
+    const mark=async(id,seen,done)=>{ const {error}=await sb.rpc("mark_team_message",{p_id:id,p_seen:seen,p_done:done}); if(error){ toast("Couldn't save: "+error.message); return; }
+      const ex=(db.msgMarks||[]).find(r=>r.message_id===id&&r.user_id===me.id), now=new Date().toISOString();
+      if(ex){ ex.seen_at=ex.seen_at||now; if(done!==null) ex.done_at=done?(ex.done_at||now):null; } else (db.msgMarks=db.msgMarks||[]).push({message_id:id,user_id:me.id,seen_at:now,done_at:done?now:null});
+      updateChrome(); viewInbox(); };
+    V.querySelectorAll("[data-mseen]").forEach(b=>b.onclick=()=>{ b.disabled=true; mark(b.dataset.mseen,true,null); });
+    V.querySelectorAll("[data-mdone]").forEach(c=>c.onchange=()=>{ c.disabled=true; mark(c.dataset.mdone,true,c.checked); });
+    V.querySelectorAll("[data-mdel]").forEach(b=>{ let armed=false; b.onclick=async()=>{ if(!armed){ armed=true; b.textContent="Tap again to delete"; return; }
+      const {error}=await sb.from("team_messages").delete().eq("id",b.dataset.mdel); if(error){ toast("Couldn't delete: "+error.message); return; }
+      db.msgs=db.msgs.filter(m=>m.id!==b.dataset.mdel); viewInbox(); }; });
+    clearInterval(tick); tick=setInterval(()=>{ if(!$("#modalRoot").innerHTML&&tab==="inbox"&&!document.activeElement.closest?.("#view")) viewInbox(); },60000);
+  }
+  // write a message: to people and/or whole roles, optionally a to-do about a car
+  function msgCompose(preset){
+    preset=preset||{}; const picked=new Set(preset.to||[]), grp=new Set(), groups=msgGroups(), ppl=msgPeople();
+    const openWOs=db.jobs.filter(j=>isWO(j)&&!j.done&&j.status!=="picked_up").sort((a,b)=>Number(b.number||0)-Number(a.number||0));
+    modal(`<h2>New message</h2>
+      <label>To</label>
+      <div class="crew">${groups.map(([k,l])=>`<label class="crew-pick"><input type="checkbox" data-mg="${k}"> ${esc(l)}</label>`).join("")}</div>
+      <div class="crew" style="margin-top:6px">${ppl.map(u=>`<label class="crew-pick ${picked.has(u.id)?"on":""}"><input type="checkbox" data-mp="${u.id}" ${picked.has(u.id)?"checked":""}> ${esc(u.name)} <small class="muted">${esc(roleLabel(u))}</small></label>`).join("")}</div>
+      <label>Message</label><textarea id="msgBody" rows="4" maxlength="2000" placeholder="e.g. Order the brake pads for the Camry before noon">${esc(preset.body||"")}</textarea>
+      <label class="inline" style="margin-top:8px"><input type="checkbox" id="msgTask" ${preset.task!==false?"checked":""}> This is a to-do (they check it off when it's done)</label>
+      <div class="two"><div><label>Due (optional)</label><input type="date" id="msgDue"></div>
+        <div><label>About a car (optional)</label><select id="msgWo"><option value="">None</option>${openWOs.map(j=>`<option value="${j.id}" ${preset.wo===j.id?"selected":""}>${j.number?"#"+esc(j.number)+" \u00b7 ":""}${esc(vehOf(j)||j.title)}${custOf(j)?" \u00b7 "+esc(custOf(j).name):""}</option>`).join("")}</select></div></div>
+      <div class="err" id="msgErr"></div>
+      <div class="row end"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="msgSend" type="button">Send</button></div>`,
+      root=>{
+        const sync=()=>{ root.querySelectorAll("[data-mp]").forEach(c=>c.parentElement.classList.toggle("on",c.checked)); root.querySelectorAll("[data-mg]").forEach(c=>c.parentElement.classList.toggle("on",c.checked)); };
+        root.querySelectorAll("[data-mg]").forEach(c=>c.onchange=()=>{ c.checked?grp.add(c.dataset.mg):grp.delete(c.dataset.mg); sync(); });
+        root.querySelectorAll("[data-mp]").forEach(c=>c.onchange=sync);
+        root.querySelector("#msgBody").focus();
+        root.querySelector("#msgSend").onclick=async()=>{
+          const er=root.querySelector("#msgErr"), body=root.querySelector("#msgBody").value.trim();
+          const people=[...root.querySelectorAll("[data-mp]")].filter(c=>c.checked).map(c=>c.dataset.mp);
+          const to=new Set(people), names=[];
+          groups.filter(([k])=>grp.has(k)).forEach(([k,l,us])=>{ us.forEach(u=>to.add(u.id)); names.push(l); });
+          people.forEach(id=>{ if(!groups.some(([k,,us])=>grp.has(k)&&us.some(u=>u.id===id))) names.push(userName(id)); });
+          if(!to.size){ er.textContent="Pick who it's for."; return; } if(!body){ er.textContent="Write the message."; return; }
+          const b=root.querySelector("#msgSend"); b.disabled=true; er.textContent="";
+          const row={sender:me.id,recipients:[...to],sent_to:names.join(", "),body,is_task:root.querySelector("#msgTask").checked,due:root.querySelector("#msgDue").value||null,wo_id:root.querySelector("#msgWo").value||null};
+          const {data,error}=await sb.from("team_messages").insert(row).select().single();
+          if(error){ er.textContent="Couldn't send: "+error.message; b.disabled=false; return; }
+          db.msgs=(db.msgs||[]).filter(m=>m.id!==data.id); db.msgs.push(data); closeModal(); toast("Sent to "+names.join(", "));
+          if(tab==="inbox"){ viewInbox.box="sent"; viewInbox(); }
+        };
+      });
+  }
   function viewTraining(){
     const w = db.watched[me.id] || {};
     const req = db.videos.filter(v=>v.required), reqDone=req.filter(v=>w[v.id]).length;
@@ -5460,6 +5571,9 @@
           title:`Ask ${esc(c.name)} for a Google review`,text:`Picked up ${esc(vehOf(j))} a few days ago`,act:["Ask for review","review:"+j.id]}); });
     }
     clockAlerts().forEach(a=>items.push({...a,kind:"clock",at:a.at||nowT,title:a.text,text:""}));
+    // new team messages: they leave the bell once marked seen on the Messages page
+    msgInbox().filter(m=>!msgMark(m).seen_at).forEach(m=>items.push({k:"msg-"+m.id,kind:"msg",cls:m.is_task?"warn":"good",loud:true,at:Date.parse(m.created_at)||nowT,
+      title:`${esc(userName(m.sender))}${m.is_task?" \u00b7 to do":""}`,text:esc(String(m.body).slice(0,140)),act:["Open messages","inbox"]}));
     return items.filter(a=>!D[a.k]).sort((a,b)=>(b.at||0)-(a.at||0));
   }
   function ntfDo(a){
