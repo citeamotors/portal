@@ -1584,6 +1584,10 @@
         const col=p.t==="part_costs"?"part_id":p.t==="wo_costs"?"wo_id":"id"; const {error}=await q.in(col,gone); if(error) failures.push(error.message); else gone.forEach(g=>old.delete(g));
       }
     }catch(e){ failures.push(e.message||String(e)); }
+    const timeRefused=failures.filter(m=>/overlaps another clock-in|Clock-out time is before/.test(m||""));
+    if(timeRefused.length){ for(let i=failures.length-1;i>=0;i--) if(timeRefused.includes(failures[i])) failures.splice(i,1);
+      try{ const rows=await fetchAll("punches"); db.punches=rows.map(r=>fromRow("punches",r)); snap.punches=new Map(rows.map(r=>[r.id,JSON.stringify(toRow("punches",fromRow("punches",r)))])); }catch(e){}
+      toast("Time not saved: "+timeRefused[0].replace(/^.*?(This overlaps|Clock-out time)/,"$1")); scheduleRender(); }
     pushing=false;
     setSync(failures.length?"error":"ok", failures[0]); push.failed=failures.length>0;
     if(failures.length&&failures.some(isAuthErr)&&!(await authOK())){ /* the log-in-again box is up; changes stay queued */ }
@@ -5350,6 +5354,14 @@
       if(!p && day!==0 && now>open+30*60000 && now<close && jobsToday(u.id) && !db.punches.some(x=>x.userId===u.id&&x.in>=new Date(new Date().setHours(0,0,0,0)).getTime()))
         out.push({k:"noin-"+u.id+"-"+t,cls:"warn",text:`${you?"You haven't":esc(u.name)+" hasn't"} clocked in today${you?"":" and has jobs on the board"}.`,act:you?["Clock in","clock"]:null});
     }
+    // clocked out automatically at midnight (missed clock-out): managers fix the real time; the person is told too
+    for(const p of db.punches){ const a=p.geo&&p.geo.autoOut; if(!a||p.out!==a.out||now-Number(a.at)>14*864e5) continue;
+      const you=p.userId===me.id; if(!you&&me.role!=="manager") continue;
+      const inTxt=new Date(p.in).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+      out.push({k:"autoout-"+p.id,cls:"bad",loud:true,at:Number(a.at),
+        text:you?`You were clocked out automatically at midnight (clocked in ${inTxt}). Tell your manager your real clock-out time.`
+                :`${esc(userName(p.userId))} was clocked out automatically at midnight (clocked in ${inTxt}, no clock-out). Fix the time.`,
+        act:!you&&me.finance?["Fix in Timesheets","timesheets"]:null}); }
     // away-from-shop punches: one alert per person (the newest), not one per punch
     if(me.role==="manager"){ const by={};
       for(const p of db.punches){ for(const k of ["in","out"]){ const g=p.geo&&p.geo[k]; if(!g||g.inside||now-g.at>24*3600000) continue;
