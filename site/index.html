@@ -5388,11 +5388,7 @@
   function ntfItems(){
     const items=[], nowT=Date.now(), D=disMap(), base=seenAt();
     if(me.role==="manager"){
-      noticeList().filter(r=>String(r.decided_at)>base&&nowT-Date.parse(r.decided_at)<7*864e5).forEach(r=>{
-        const s=r.snapshot||{}, part=(r.declined_jobs||[]).length;
-        items.push({k:"est-"+r.id,kind:"approval",cls:r.status==="approved"?"good":"bad",at:Date.parse(r.decided_at),loud:true,
-          title:`${esc(s.customer||"Customer")} ${r.status==="approved"?(part?"approved part of":"approved"):"declined"} the estimate`,
-          text:`${esc(s.vehicle||"")}${r.status==="approved"?` \u00b7 <span class="mono">${money(Number(r.approved_total||0))}</span>`:""}`,act:["Open work order","wo:"+r.wo_id]}); });
+      // estimate approvals and declines aren't listed here (they show on the work order and the dashboard)
       const low=db.inventory.filter(invLow).sort((a,b)=>a.desc.localeCompare(b.desc));
       if(low.length){ const out=low.filter(p=>Number(p.qty)<=0), names=low.slice(0,3).map(p=>esc(p.desc)).join(", ")+(low.length>3?` +${low.length-3} more`:"");
         if(low.some(p=>!D["lowid-"+p.id])) items.push({k:"low-"+ntfHash(low.map(p=>p.id).join(".")),keys:low.map(p=>"lowid-"+p.id),kind:"stock",cls:out.length?"bad":"warn",at:nowT,loud:true,
@@ -5626,6 +5622,31 @@
       };
     });
   }
+  // let a team member go: clock them out, stop their timers, move their open jobs to others, turn off their login
+  function terminateModal(u){
+    const first=esc(String(u.name||"").split(" ")[0]||u.name);
+    const open=db.jobs.filter(j=>!j.done&&!["picked_up","declined","cancelled","completed","qc"].includes(j.status)&&(j.assignee===u.id||(j.techs||[]).includes(u.id))).length;
+    modal(`<h2>Terminate ${esc(u.name)}?</h2>
+      <p>This will:</p><ul class="term-list"><li>${openPunch(u.id)?"Clock them out now and stop":"Stop"} any job timer they have running</li>
+        <li>Move their ${open} open job${open===1?"":"s"} to other technicians</li><li>Turn off their login right away</li>
+        <li>Save their last day on their team file. Their time, pay and paperwork stay on record.</li></ul>
+      <div class="two"><div><label>Last day</label><input type="date" id="tmDay" value="${todayStr()}"></div><div></div></div>
+      <label>Reason (optional, only owners see it)</label><input id="tmWhy" maxlength="300">
+      <div class="err" id="tmErr"></div>
+      <div class="row end"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn danger" id="tmGo" type="button">Terminate ${first}</button></div>`,
+      root=>{ const b=root.querySelector("#tmGo"), er=root.querySelector("#tmErr"); let armed=false;
+        b.onclick=async()=>{ if(!armed){ armed=true; b.textContent="Tap again to confirm"; return; }
+          b.disabled=true; er.textContent="Working\u2026";
+          try{ const day=root.querySelector("#tmDay").value||todayStr();
+            const {data,error}=await sb.rpc("terminate_team_member",{p_user:u.id,p_last_day:day,p_reason:root.querySelector("#tmWhy").value.trim()||null});
+            if(error) throw new Error(error.message);
+            await teamAdmin({action:"update",user_id:u.id,active:false});
+            logAct("action","Terminated "+u.name+" (last day "+day+")");
+            await loadUsersOnly(); await loadPins(); try{ await resync(); }catch(e){}
+            closeModal(); viewTeam(); toast(`${u.name} terminated${data&&data.moved?` \u2014 ${data.moved} open job${data.moved>1?"s":""} moved to others`:""}${data&&data.left?`; ${data.left} need${data.left>1?"":"s"} a technician`:""}`);
+          }catch(e){ er.textContent=e.message||String(e); b.disabled=false; armed=false; b.textContent="Terminate "+u.name.split(" ")[0]; } };
+      });
+  }
   function userModal(u){
     const x=u||{name:"",dbRole:"tech",active:true};
     modal(`<h2>${u?"Edit team member":"Add team member"}</h2>
@@ -5640,7 +5661,7 @@
         <div class="uPayF"><label>Flag rate ($ per flag hour)</label><input id="uPayF" class="mono" inputmode="decimal" value="${pp?esc(pp.flag_rate):""}"></div></div>
         <div class="hint">Only owners see this. Flag hours are the tech hours on finished repair jobs.</div>`; })():""}
       <div class="err" id="uErr"></div>
-      <div class="row end">${u&&u.id!==me.id?`<button class="btn ghost" id="uAct">${u.active?"Turn off login":"Turn login back on"}</button><span class="spacer"></span>`:""}<button class="btn ghost" data-close>Cancel</button><button class="btn" id="uSave">Save</button></div>`,
+      <div class="row end">${u&&u.id!==me.id?`<button class="btn ghost" id="uAct">${u.active?"Turn off login":"Turn login back on"}</button>${isFin()&&u.active?`<button class="btn ghost danger" id="uTerm" type="button">Terminate</button>`:""}<span class="spacer"></span>`:""}<button class="btn ghost" data-close>Cancel</button><button class="btn" id="uSave">Save</button></div>`,
       root=>{
         const err=m=>root.querySelector("#uErr").textContent=m;
         const pt=root.querySelector("#uPayT"), payVis=()=>{ if(!pt) return; root.querySelector(".uPayH").style.display=pt.value==="flag"?"none":""; root.querySelector(".uPayF").style.display=pt.value==="hourly"?"none":""; };
@@ -5662,6 +5683,7 @@
             await loadUsersOnly(); await loadPins(); closeModal(); viewTeam(); toast(u?"Saved":"Team member added");
           }catch(e){ err(e.message); root.querySelector("#uSave").disabled=false; }
         };
+        const tb=root.querySelector("#uTerm"); if(tb) tb.onclick=()=>{ closeModal(); terminateModal(u); };
         const a=root.querySelector("#uAct"); if(a) a.onclick=async()=>{
           a.disabled=true; try{ await teamAdmin({action:"update",user_id:u.id,active:!u.active}); await loadUsersOnly(); await loadPins(); closeModal(); viewTeam(); toast(u.active?"Login turned off":"Login turned back on"); }catch(e){ err(e.message); a.disabled=false; }
         };
