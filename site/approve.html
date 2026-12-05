@@ -325,12 +325,14 @@
   function render(s, docHash, sm){   // sm: one-link mode {token, note}
     const t0=Date.now(), jobs=jobsOf(s), legacy=!(s.jobs&&s.jobs.length), pick={};
     jobs.forEach(x=>pick[x.key]=true);
+    // shop supplies / hazardous waste go with whatever work is approved; they aren't approved or declined on their own
+    const real=jobs.filter(x=>!x.fee), syncFees=()=>{ const any=real.some(x=>pick[x.key]); jobs.filter(x=>x.fee).forEach(x=>pick[x.key]=any); };
     const line=(d,sub,amt)=>`<div class="ln"><span>${esc(d)}<small>${sub}</small></span><span>${amt}</span></div>`;
     $("#main").innerHTML=`
       ${sm?stepsHTML("estimate"):""}
       <div class="hello"><div class="eyebrow">${sm&&sm.updated?"Updated estimate":"Estimate for approval"}</div><h1>Hi ${esc(s.first||"there")}</h1>
         ${sm&&sm.note?`<div class="card note" style="margin:10px 0 8px">${sm.note}</div>`:""}
-        <div class="muted" style="font-size:14px">${legacy||jobs.length<2?"Review the work below. If it looks right, approve and sign at the bottom.":"Each job below can be approved or declined on its own. Then sign at the bottom."}</div></div>
+        <div class="muted" style="font-size:14px">${legacy||real.length<2?"Review the work below. If it looks right, approve and sign at the bottom.":"Each job below can be approved or declined on its own. Then sign at the bottom."}</div></div>
       <section><div class="card veh">
         <div><b>Vehicle</b>${esc(s.vehicle||"")}</div><div><b>Mileage</b><span class="mono">${esc(s.mileage||"\u2014")}</span></div>
         <div><b>VIN</b><span class="mono">${esc(s.vin||"\u2014")}</span></div><div><b>Estimate date</b>${esc(s.date?new Date(s.date+"T12:00").toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}):"")}</div>
@@ -345,7 +347,7 @@
           ${x.tax?line("Sales tax","On parts",money(x.tax)):""}
           ${(x.discounts||[]).map(d=>line(d.desc,"Discount","\u2212"+money(d.amount))).join("")}
         </div></details>
-        ${jobs.length>1?`<div class="choice"><button class="ok" type="button" data-pick="${esc(x.key)}" data-v="1">Approve</button><button class="no" type="button" data-pick="${esc(x.key)}" data-v="0">Decline</button></div>`:""}</div>`).join("")}</section>
+        ${x.fee?`<div class="muted" style="font-size:12.5px;margin-top:8px">Added to any work you approve.</div>`:real.length>1?`<div class="choice"><button class="ok" type="button" data-pick="${esc(x.key)}" data-v="1">Approve</button><button class="no" type="button" data-pick="${esc(x.key)}" data-v="0">Decline</button></div>`:""}</div>`).join("")}</section>
       <h2>Summary</h2>
       <section><div class="card sum" id="sum"></div></section>
       <h2 id="signH">Authorize &amp; sign</h2>
@@ -361,9 +363,9 @@
         <div class="err" id="err"></div>
         <button class="decline" id="decline" type="button">I don't want any of this work done</button>
       </div></section>${footer}`;
-    const approvedTotal=()=>{ const sub=jobs.filter(x=>pick[x.key]).reduce((a,x)=>a+Number(x.total||0),0); const any=jobs.some(x=>pick[x.key]);
+    const approvedTotal=()=>{ syncFees(); const sub=jobs.filter(x=>pick[x.key]).reduce((a,x)=>a+Number(x.total||0),0); const any=jobs.some(x=>pick[x.key]);
       return any?Math.max(0,Math.round((sub-Number(s.whole_discount||0))*100)/100):0; };
-    const sum=()=>{ const any=jobs.some(x=>pick[x.key]), tot=approvedTotal(), declined=jobs.filter(x=>!pick[x.key]);
+    const sum=()=>{ syncFees(); const any=jobs.some(x=>pick[x.key]), tot=approvedTotal(), declined=jobs.filter(x=>!pick[x.key]);
       $("#sum").innerHTML=jobs.map(x=>`<div class="ln"><span>${esc(x.title)}${pick[x.key]?"":" <small>Declined</small>"}</span><span>${pick[x.key]?money(x.total):"\u2014"}</span></div>`).join("")
         +((s.whole_discounts||[]).map(d=>`<div class="ln"><span>${esc(d.desc)}</span><span>\u2212${money(d.amount)}</span></div>`).join(""))
         +`<div class="ln tot"><span>Total approved</span><span>${money(tot)}</span></div>`
@@ -582,7 +584,7 @@
         <div><span>Subtotal</span><span>${money(sub)}</span></div>
         <div><span>Taxes</span><span>${money(s.tax)}</span></div>
         <div class="g"><span>Order total</span><span>${money(total)}</span></div>
-        ${pays.map(p=>`<div><span>${p.kind==="refund"?"Refund \u00b7 ":""}${esc(M_LABEL[p.method]||p.method)} ${esc(fmtDay(p.at))}${Number(p.surcharge)>0?` (charged ${money(r2(Number(p.amount)+Number(p.surcharge)))} incl. ${money(p.surcharge)} 3% credit card surcharge)`:""}</span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
+        ${pays.map(p=>`<div><span>${p.kind==="refund"?"Refund \u00b7 ":""}${esc(M_LABEL[p.method]||p.method)} ${esc(fmtDay(p.at))}${Number(p.surcharge)>0?` (charged ${money(r2(Number(p.amount)+Number(p.surcharge)))} incl. ${money(p.surcharge)} 3.5% credit card surcharge)`:""}</span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
         ${pays.length?`<div class="g"><span>Balance due</span><span>${money(bal)}</span></div>`:""}</div>
       <div class="inv-fine">${esc(opt.fine||FINE_PRINT)}</div>
       <div class="inv-sign"><div>Signature</div><div>Date</div><div>Time</div></div></div>
@@ -699,7 +701,7 @@
         <div class="card sum">
           ${s.whole_discount?`<div class="ln"><span>Discount</span><span>\u2212${money(s.whole_discount)}</span></div>`:""}
           <div class="ln"><span>Estimate total</span><span>${money(total)}</span></div>
-          ${pays.map(p=>`<div class="ln"><span>${p.kind==="deposit"?"Deposit":p.kind==="refund"?"Refund":"Payment"} \u00b7 ${esc(M_LABEL[p.method]||p.method)}<small>${esc(fmtWhen(p.at))}${Number(p.surcharge)>0?` \u00b7 charged ${money(r2(Number(p.amount)+Number(p.surcharge)))} incl. ${money(p.surcharge)} credit card surcharge (3%)`:""}</small></span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
+          ${pays.map(p=>`<div class="ln"><span>${p.kind==="deposit"?"Deposit":p.kind==="refund"?"Refund":"Payment"} \u00b7 ${esc(M_LABEL[p.method]||p.method)}<small>${esc(fmtWhen(p.at))}${Number(p.surcharge)>0?` \u00b7 charged ${money(r2(Number(p.amount)+Number(p.surcharge)))} incl. ${money(p.surcharge)} credit card surcharge (3.5%)`:""}</small></span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
           <div class="ln tot"><span>Balance</span><span>${money(bal)}</span></div>
         </div></section>
 
