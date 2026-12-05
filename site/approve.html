@@ -582,7 +582,7 @@
         <div><span>Subtotal</span><span>${money(sub)}</span></div>
         <div><span>Taxes</span><span>${money(s.tax)}</span></div>
         <div class="g"><span>Order total</span><span>${money(total)}</span></div>
-        ${pays.map(p=>`<div><span>${p.kind==="refund"?"Refund \u00b7 ":""}${esc(M_LABEL[p.method]||p.method)} ${esc(fmtDay(p.at))}</span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
+        ${pays.map(p=>`<div><span>${p.kind==="refund"?"Refund \u00b7 ":""}${esc(M_LABEL[p.method]||p.method)} ${esc(fmtDay(p.at))}${Number(p.surcharge)>0?` (charged ${money(r2(Number(p.amount)+Number(p.surcharge)))} incl. ${money(p.surcharge)} 3% credit card surcharge)`:""}</span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
         ${pays.length?`<div class="g"><span>Balance due</span><span>${money(bal)}</span></div>`:""}</div>
       <div class="inv-fine">${esc(opt.fine||FINE_PRINT)}</div>
       <div class="inv-sign"><div>Signature</div><div>Date</div><div>Time</div></div></div>
@@ -699,7 +699,7 @@
         <div class="card sum">
           ${s.whole_discount?`<div class="ln"><span>Discount</span><span>\u2212${money(s.whole_discount)}</span></div>`:""}
           <div class="ln"><span>Estimate total</span><span>${money(total)}</span></div>
-          ${pays.map(p=>`<div class="ln"><span>${p.kind==="deposit"?"Deposit":p.kind==="refund"?"Refund":"Payment"} \u00b7 ${esc(M_LABEL[p.method]||p.method)}<small>${esc(fmtWhen(p.at))}</small></span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
+          ${pays.map(p=>`<div class="ln"><span>${p.kind==="deposit"?"Deposit":p.kind==="refund"?"Refund":"Payment"} \u00b7 ${esc(M_LABEL[p.method]||p.method)}<small>${esc(fmtWhen(p.at))}${Number(p.surcharge)>0?` \u00b7 charged ${money(r2(Number(p.amount)+Number(p.surcharge)))} incl. ${money(p.surcharge)} credit card surcharge (3%)`:""}</small></span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
           <div class="ln tot"><span>Balance</span><span>${money(bal)}</span></div>
         </div></section>
 
