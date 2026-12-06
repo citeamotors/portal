@@ -1348,7 +1348,7 @@
     inventory:{table:"inventory",map:{id:"id",partNo:"part_no",desc:"description",location:"location",vendor:"vendor",qty:"qty",min:"min",price:"price",isSample:"is_sample"},skip:["cost"],extra:true},
     jobs:{table:"work_orders",map:{id:"id",number:"number",date:"date",title:"title",status:"status",customerId:"customer_id",vehicleId:"vehicle_id",year:"year",make:"make",model:"model",vin:"vin",mileage:"mileage",engine:"engine",plate:"plate",labor:"labor",parts:"parts",rate:"rate",worksheet:"worksheet",promised:"promised",assignee:"assignee",techs:"techs",priority:"priority",notes:"notes",done:"done",completedAt:"completed_at",isSample:"is_sample"},extra:true},
     appointments:{table:"appointments",map:{id:"id",date:"date",start:"start",mins:"mins",customerId:"customer_id",vehicleId:"vehicle_id",vehicle:"vehicle",concern:"concern",tech:"tech",type:"type",status:"status",notes:"notes",woId:"wo_id",isSample:"is_sample"},extra:true},
-    videos:{table:"videos",map:{id:"id",title:"title",desc:"description",url:"url",required:"required"},extra:true},
+    videos:{table:"videos",map:{id:"id",title:"title",desc:"description",url:"url",required:"required",released:"released_at"},extra:true},
     punches:{table:"punches",map:{id:"id",userId:"user_id",in:"in_ms",out:"out_ms",geo:"geo"}},
     jobTime:{table:"job_time",map:{id:"id",userId:"user_id",jobId:"job_id",lineKey:"line_key",start:"start_ms",end:"end_ms"}}
   };
@@ -2325,7 +2325,7 @@
       }
       const ts=db.jobs.filter(j=>!isWO(j)&&mine(j)&&has(j.title,j.notes,vehOf(j))).slice(0,5);
       add("Tasks",ts.map(j=>`<button class="gr" ${mgr?'data-gp="board"':`data-gw="${j.id}"`}>${esc(j.title)}<small>${esc(vehOf(j))}</small></button>`));
-      const vd=db.videos.filter(v=>has(v.title,v.desc)).slice(0,4);
+      const vd=db.videos.filter(v=>(me.role==="manager"||v.released)&&has(v.title,v.desc)).slice(0,4);
       add("Training",vd.map(v=>`<button class="gr" data-gp="training">${esc(v.title)}<small>${esc(v.desc||"")}</small></button>`));
       if(mgr){
         const rs=REPORT_TOPICS.filter(([t,lv])=>(lv===0||(lv===2?canC:fin))&&has(t,"reports")).slice(0,6);
@@ -3450,18 +3450,27 @@
         };
       });
   }
+  // Front desk training pack: hidden from the team (server and page) until a manager sends it
+  const FD_PACK=["fd-training-video","fd-training-practice"];
+  const mayRelease=()=>!!me&&me.dbRole!=="tech"&&canPage("team");  // managers with the Team page (matches the database rule)
+  const canSeeVid=v=>mayRelease()||!!v.released;
   function viewTraining(){
     const w = db.watched[me.id] || {};
-    const req = db.videos.filter(v=>v.required), reqDone=req.filter(v=>w[v.id]).length;
-    $("#view").innerHTML = `<div class="card">
+    const vids = db.videos.filter(canSeeVid);
+    const req = vids.filter(v=>v.required), reqDone=req.filter(v=>w[v.id]).length;
+    const fdOn = db.videos.some(v=>FD_PACK.includes(v.id)&&v.released);
+    const fdBox = mayRelease() ? `<div class="card" style="margin-bottom:14px"><div class="row"><b>Front desk training</b><span class="spacer"></span>${fdOn?'<span class="pill green">Sent to Tony and Kevin</span>':'<span class="pill">Not sent yet</span>'}</div>
+      <div class="muted" style="font-size:13px;margin:6px 0 10px">The training video and the practice portal stay hidden from the team until you send them.</div>
+      <div class="row end">${fdOn?'<button class="btn ghost sm" id="fdPull" type="button">Take back</button>':'<button class="btn" id="fdSend" type="button">Send to Tony and Kevin</button>'}</div></div>` : "";
+    $("#view").innerHTML = `${fdBox}<div class="card">
       <div class="row" style="margin-bottom:12px"><h2 style="margin:0">Training videos</h2><span class="spacer"></span>
         <span class="muted">${reqDone}/${req.length} required done</span>
         ${me.role==="manager"?'<button class="btn sm" id="addVid">+ Add video</button>':""}</div>
-      ${db.videos.length?`<div class="vids">${db.videos.map(v=>`
+      ${vids.length?`<div class="vids">${vids.map(v=>`
         <div class="vid">
           <div class="thumb">${playIcon}${w[v.id]?'<span class="pill green done-badge">Watched</span>':""}</div>
           <div class="vid-body">
-            <div class="row"><b>${esc(v.title)}</b>${v.required?'<span class="pill red">Required</span>':""}</div>
+            <div class="row"><b>${esc(v.title)}</b>${v.required?'<span class="pill red">Required</span>':""}${mayRelease()&&!v.released?'<span class="pill">Not sent</span>':""}</div>
             <div class="muted" style="font-size:13px">${esc(v.desc)}</div>
             <div class="row"><button class="btn sm" data-play="${v.id}">Watch</button>
               ${me.role==="manager"?`<button class="btn ghost sm" data-delv="${v.id}">Remove</button>`:""}</div>
@@ -3472,6 +3481,32 @@
     $("#view").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>playModal(db.videos.find(v=>v.id===b.dataset.play)));
     $("#view").querySelectorAll("[data-delv]").forEach(b=>b.onclick=()=>{ db.videos=db.videos.filter(v=>v.id!==b.dataset.delv); save(); viewTraining(); });
     const a=$("#addVid"); if(a) a.onclick=videoModal;
+    const fs=$("#fdSend"); if(fs) fs.onclick=fdSendModal;
+    const fp=$("#fdPull"); if(fp) fp.onclick=async()=>{ if(await fdSetRelease(null)) { toast("Taken back"); viewTraining(); } };
+  }
+  async function fdSetRelease(when){
+    const {error}=await sb.from("videos").update({released_at:when}).in("id",FD_PACK);
+    if(error){ toast("Couldn't update: "+error.message); return false; }
+    db.videos.forEach(v=>{ if(FD_PACK.includes(v.id)) v.released=when; });
+    return true;
+  }
+  function fdSendModal(){
+    modal(`<h2>Send front desk training?</h2>
+      <p class="muted" style="margin:6px 0 12px">Tony and Kevin will see the training video and the practice portal on their Training page, and get a message about them. Nothing is sent until you press Send.</p>
+      <div class="err" id="fdErr"></div>
+      <div class="row end"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="fdGo" type="button">Send</button></div>`,
+      root=>{ root.querySelector("#fdGo").onclick=async()=>{
+        const b=root.querySelector("#fdGo"); b.disabled=true;
+        if(!await fdSetRelease(new Date().toISOString())){ b.disabled=false; return; }
+        const to=db.users.filter(u=>/^(tony|kevin)$/i.test(u.name)&&u.active!==false);
+        if(to.length){
+          const row={sender:me.id,recipients:to.map(u=>u.id),sent_to:to.map(u=>u.name).join(", "),body:"Front desk training is ready on your Training page: the video and the practice portal.",is_task:false,due:null,wo_id:null};
+          const {data,error}=await sb.from("team_messages").insert(row).select().single();
+          if(error) toast("Sent, but the message didn't go: "+error.message);
+          else if(data){ db.msgs=(db.msgs||[]).filter(m=>m.id!==data.id); db.msgs.push(data); }
+        }
+        closeModal(); toast("Sent to "+(to.map(u=>u.name).join(" and ")||"the front desk")); viewTraining();
+      }; });
   }
   function trainingProgressHTML(){
     const req=db.videos.filter(v=>v.required);
@@ -3486,7 +3521,8 @@
     modal(`<h2>${esc(v.title)}</h2>
       <p class="muted" style="margin:6px 0 12px">${esc(v.desc)}</p>
       ${src?`<video src="${src}" controls playsinline></video>`
-        : v.url?`<div class="demo-note">On the live site this video plays right here. In this preview, open it here: <a style="color:var(--accent2)" href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.url)}</a></div>`
+        : v.url&&/\.mp4(\?|$)/i.test(v.url)?`<video src="${esc(v.url)}" controls playsinline></video>`
+        : v.url?`<a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">Open</a>`
         : `<div class="thumb" style="border-radius:10px">${playIcon}</div><div class="demo-note">Sample video. On the live site, your uploaded video plays here.</div>`}
       <div class="row end"><button class="btn ghost" data-close>Close</button><button class="btn" id="mDone">${done?"Mark not watched":"Mark as watched"}</button></div>`,
       root=>{ root.querySelector("#mDone").onclick=()=>{ db.watched[me.id]=db.watched[me.id]||{}; db.watched[me.id][v.id]=!done; save(); closeModal(); viewTraining(); }; });
@@ -3502,7 +3538,7 @@
       <div class="row end"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="vSave">Add</button></div>`,
       root=>{ root.querySelector("#vSave").onclick=()=>{
         const title=root.querySelector("#vT").value.trim(); if(!title){ root.querySelector("#vErr").textContent="Give the video a title."; return; }
-        const v={id:uid(),title,desc:root.querySelector("#vD").value.trim(),url:root.querySelector("#vU").value.trim(),required:root.querySelector("#vR").checked};
+        const v={id:uid(),title,desc:root.querySelector("#vD").value.trim(),url:root.querySelector("#vU").value.trim(),required:root.querySelector("#vR").checked,released:new Date().toISOString()};
         const f=root.querySelector("#vF").files[0]; if(f) localVideoBlobs[v.id]=URL.createObjectURL(f);
         db.videos.push(v); save(); closeModal(); viewTraining(); toast("Video added");
       }; });
