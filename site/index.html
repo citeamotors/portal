@@ -95,8 +95,8 @@
   .side-user{display:flex;align-items:center;gap:10px}
   .avatar{width:32px;height:32px;flex:none;background:#fff;color:#000;display:grid;place-items:center;font-weight:700;font-size:13px}
   .side-user b{display:block;font-size:13px} .side-user small{color:#8A8A88;font-size:11.5px}
-  .side-foot .services{color:#8A8A88;font-size:9.5px;letter-spacing:.22em;margin-top:14px}
-  .side-foot .services span{padding:0 9px}
+  .side-foot .services{color:#8A8A88;font-size:9.5px;letter-spacing:.18em;margin-top:14px;white-space:nowrap;overflow:hidden}
+  .side-foot .services span{padding:0 7px}
   .side-foot .services span:first-child{padding-left:0}
 
   .main{margin-left:var(--side);min-height:100vh;display:flex;flex-direction:column}
@@ -344,7 +344,8 @@
   .menu-btn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2}
 
   @media (max-width:900px){
-    .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:60;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+    .sidebar .nav{overflow-x:hidden;touch-action:pan-y}
     .side-logo{padding-top:calc(28px + env(safe-area-inset-top));flex:none}
     #app.nav-open .sidebar{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
     .main{margin-left:0}
