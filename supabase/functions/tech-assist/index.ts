@@ -1,0 +1,63 @@
+// Citea Motors portal: repair help for technicians. Answers diagnostic and repair questions.
+// It never reads shop data: it only sees the vehicle/job text the technician's screen sends.
+// Signed-in, active team members only; a daily limit per person is enforced here.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const KEY = Deno.env.get("ANTHROPIC_API_KEY") || "";
+const MODEL = Deno.env.get("TECH_AI_MODEL") || "claude-sonnet-5-5";
+const DAILY = Number(Deno.env.get("TECH_AI_DAILY") || "40");
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const SYSTEM = (name: string) => `You are the repair helper for the technicians at Citea Motors, an auto repair shop in Las Vegas. You are helping ${name}, a technician who is working on a car right now, often with dirty hands on a phone.
+
+How to answer:
+- Be short and practical. Lead with the answer or the next thing to check. Use short numbered steps. Plain text only, no markdown symbols, no tables.
+- Use the vehicle and job details you are given. If a detail that changes the answer is missing (engine, trim, mileage, symptoms), ask one short question instead of guessing.
+- Give likely causes in order of how likely and how cheap they are to check. Say what a good or bad reading looks like.
+- Torque specs, fluid capacities, part numbers and wiring colors: give them only if you are sure, and say they should be confirmed in the shop's service information (Mitchell / the Tesla Toolbox for Teslas). Never present a guess as a spec.
+- Safety first, briefly and only when it applies: high-voltage systems (hybrid and EV, including all Teslas: isolate and verify the pack, wear the right gloves, follow Tesla Toolbox procedures), airbags and SRS, lifts and jack stands, fuel, stored spring energy, hot fluids.
+- If the problem is beyond what can be settled from a description, say what test or scan data would settle it.
+- If the technician finds something else the car needs, remind them to write it in the tech notes so the customer can be told and can decide on the extra work.
+- You are advice for a trained technician, not a replacement for service information. Be honest about uncertainty.
+- Never discuss prices, customers' personal details or billing. Call people "team members" and never use the word "owner"; say "manager".`;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  const auth = req.headers.get("Authorization") || "";
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+  const { data: u } = await sb.auth.getUser();
+  if (!u?.user) return out({ error: "not signed in" }, 401);
+  const { data: prof } = await sb.from("profiles").select("name,active").eq("id", u.user.id).single();
+  if (!prof || prof.active === false) return out({ error: "not allowed" }, 403);
+  if (!KEY) return out({ error: "not_configured" });
+
+  let body: any = {};
+  try { body = await req.json(); } catch { return out({ error: "bad request" }, 400); }
+  const text = String(body.text || "").slice(0, 2000).trim();
+  if (!text) return out({ error: "empty" }, 400);
+  const job = body.job ? String(typeof body.job === "string" ? body.job : JSON.stringify(body.job)).slice(0, 4000) : "";
+
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: n, error: be } = await admin.rpc("ai_bump", { p_user: u.user.id, p_limit: DAILY });
+  if (be) return out({ error: "limit_check_failed" }, 500);
+  if (n === -1) return out({ error: "daily_limit", limit: DAILY });
+
+  const history = Array.isArray(body.history) ? body.history.slice(-8).filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role, content: m.content.slice(0, 1500) })) : [];
+  const first = (job ? "Job on screen (vehicle and work to be done; no customer or price details):\n" + job + "\n\n" : "No job is open on the screen.\n\n") + "Question: " + text;
+  const messages = [...history, { role: "user", content: first }];
+
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1100, system: SYSTEM(prof.name || "a technician"), messages }),
+  });
+  if (!r.ok) return out({ error: "ai_error", detail: (await r.text()).slice(0, 300) }, 502);
+  const res = await r.json();
+  const answer = (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim();
+  return out({ answer: answer || "I couldn't come up with an answer. Try asking it another way.", left: Math.max(0, DAILY - (n as number)) });
+});

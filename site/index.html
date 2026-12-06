@@ -135,6 +135,14 @@
   .v-line{font-size:13.5px;line-height:1.35;padding:6px 8px;border-left:3px solid #2E7D32;background:rgba(46,125,50,.07)}
   .v-line.ai{border-left-color:var(--black);background:rgba(0,0,0,.05)}.v-ask{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
   .v-fab .v-ai{position:absolute;top:-6px;right:-6px;background:#C8201F;color:#fff;font:700 10px/1 Montserrat,sans-serif;letter-spacing:.08em;padding:3px 5px;border:2px solid #fff}
+  .t-panel{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:31;width:min(440px,calc(100vw - 32px));height:min(70vh,560px);display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--ink);border:1px solid var(--hairline,#ddd);border-top:6px solid var(--black);box-shadow:0 10px 30px rgba(0,0,0,.3);padding:12px 14px}
+  .t-panel.hidden{display:none}.t-ctx{font-size:12.5px;color:var(--muted,#666);margin:4px 0 8px}
+  .t-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0}
+  .t-msg{white-space:pre-wrap;font-size:14.5px;line-height:1.45;padding:8px 10px;max-width:92%}
+  .t-msg.me{align-self:flex-end;background:var(--black);color:#fff}.t-msg.ai{align-self:flex-start;background:rgba(0,0,0,.06);border-left:3px solid var(--red,#C8201F)}
+  .t-row{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.t-row textarea{flex:1;min-height:44px;max-height:110px;resize:none}
+  .t-row .v-mic.on{background:var(--red,#C8201F)}
+  @media (min-width:901px){ .t-panel{right:24px;bottom:96px} }
   .v-line.no{border-left-color:var(--red,#C8201F);background:rgba(200,32,31,.07)}
   .v-help{margin-top:12px;border-top:1px solid var(--hairline,#ddd);padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:13px}
   .v-help b{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase}.v-help span{color:var(--steel,#666)}
@@ -2199,7 +2207,7 @@
     $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
     loadOnClock().then(()=>{ if(db.onClock) scheduleRender(); });
     warmVinScanner();
-    voiceSetup();
+    voiceSetup(); techAiSetup();
     $("#whoName").textContent=me.name; $("#whoRole").textContent= roleLabel(me);
     $("#whoInit").textContent=(me.name||"?").slice(0,1).toUpperCase();
     const mgr = me.role==="manager";
@@ -8581,6 +8589,68 @@
       p.querySelector("#vForm").onsubmit=e=>{ e.preventDefault(); try{ if(vOn&&vRec) vRec.abort(); }catch(_){} const i=$("#vText"); const t=i.value; i.value=""; vHandle(t); };
     }
     p.classList.remove("hidden");
+  }
+  /* ---------- technician repair helper (AI): answers questions about the car on the screen; sees no customer or price details ---------- */
+  const techAi={hist:[],busy:false,rec:null,on:false};
+  function techJobCtx(){
+    const j=tab==="jobs"&&viewJobs.open&&db.jobs.find(x=>x.id===viewJobs.open); if(!j) return {text:"",label:""};
+    const L=[]; L.push("Vehicle: "+(vehOf(j)||"unknown")); if(j.engine) L.push("Engine: "+j.engine); if(j.mileage) L.push("Mileage: "+j.mileage); if(j.vin) L.push("VIN: "+j.vin);
+    if(j.title) L.push("Customer concern: "+j.title);
+    let gs=[]; try{ gs=jobGroups(j); }catch(e){}
+    gs.slice(0,8).forEach(g=>{ const labs=(g.labor||[]).map(l=>String(l[0]||"").trim()).filter(Boolean).join("; "), prts=(g.parts||[]).map(p=>(p.qty>1?p.qty+" x ":"")+String(p.desc||"").trim()).filter(Boolean).join("; ");
+      L.push("Job: "+(g.title||"")+(labs&&labs!==g.title?" ("+labs+")":"")+(prts?" | parts: "+prts:"")); });
+    const w=((db.worksheets||{})[j.id]||{}).data||{}; if(w.notes) L.push("Tech notes so far: "+String(w.notes).slice(0,500));
+    const fin=Object.entries(w.items||{}).filter(([k,x])=>x&&x.f&&String(x.f).trim()).slice(0,12).map(([k,x])=>"["+(x.r||"note")+"] "+String(x.f).trim().slice(0,120));
+    if(fin.length) L.push("Inspection findings: "+fin.join(" / "));
+    return {text:L.join("\n"),label:vehOf(j)||""};
+  }
+  function techAiMsg(cls,text){ const l=$("#tLog"); if(!l) return null; const d=document.createElement("div"); d.className="t-msg "+cls; d.textContent=text; l.appendChild(d); l.scrollTop=l.scrollHeight; return d; }
+  async function techAiAsk(text){
+    text=String(text||"").trim(); if(!text||techAi.busy) return;
+    techAi.busy=true; techAiMsg("me",text); const wait=techAiMsg("ai","Thinking\u2026"), ctx=techJobCtx();
+    let r=null; try{ const {data,error}=await sb.functions.invoke("tech-assist",{body:{text,job:ctx.text,history:techAi.hist}}); if(error) throw error; r=data; }catch(e){ r={error:"network"}; }
+    techAi.busy=false;
+    if(!r||r.error){ const m=r&&r.error==="daily_limit"?"You've used today's questions ("+r.limit+"). It resets tomorrow. Ask your manager if you need more.":r&&r.error==="not_configured"?"The repair helper isn't switched on yet. Ask your manager.":"Couldn't reach the repair helper. Check your signal and try again."; wait.textContent=m; return; }
+    wait.textContent=r.answer||""; techAi.hist.push({role:"user",content:text},{role:"assistant",content:r.answer||""}); techAi.hist=techAi.hist.slice(-8);
+    const l=$("#tLog"); if(l) l.scrollTop=l.scrollHeight;
+  }
+  function techAiListen(){
+    const b=$("#tMic"); if(!SR){ toast("This phone can't listen. Type your question."); $("#tText").focus(); return; }
+    if(techAi.on){ try{ techAi.rec.stop(); }catch(e){} return; }
+    const rec=new SR(); techAi.rec=rec; rec.lang="en-US"; rec.interimResults=true; rec.continuous=false; let last="";
+    rec.onstart=()=>{ techAi.on=true; b&&b.classList.add("on"); };
+    rec.onresult=e=>{ let s=""; for(let i=0;i<e.results.length;i++) s+=e.results[i][0].transcript; last=s; $("#tText").value=s; };
+    rec.onerror=e=>{ if(e.error==="not-allowed"||e.error==="service-not-allowed") toast("Microphone is blocked for this site. Type your question."); };
+    rec.onend=()=>{ techAi.on=false; b&&b.classList.remove("on"); const v=$("#tText"); if(v&&last.trim()){ const q=v.value; v.value=""; techAiAsk(q); } };
+    try{ rec.start(); }catch(e){}
+  }
+  function techAiOpen(){
+    let p=$("#tPanel");
+    if(!p){
+      p=document.createElement("div"); p.id="tPanel"; p.className="t-panel no-print";
+      p.innerHTML=`<div class="v-head"><b>Repair help</b><span class="spacer"></span><button class="x" id="tClose" aria-label="Close" type="button">\u00d7</button></div>
+        <div class="t-ctx" id="tCtx"></div><div class="t-log" id="tLog"></div>
+        <div class="t-row"><button class="v-mic" id="tMic" type="button" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <textarea id="tText" rows="1" placeholder="Ask about this car or a repair\u2026" enterkeyhint="send"></textarea><button class="btn sm" id="tSend" type="button">Ask</button></div>`;
+      document.body.appendChild(p);
+      p.querySelector("#tClose").onclick=()=>{ p.classList.add("hidden"); try{ techAi.rec&&techAi.rec.stop(); }catch(e){} };
+      p.querySelector("#tMic").onclick=techAiListen;
+      const go=()=>{ const v=p.querySelector("#tText"), q=v.value; v.value=""; techAiAsk(q); };
+      p.querySelector("#tSend").onclick=go;
+      p.querySelector("#tText").onkeydown=e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); go(); } };
+      techAiMsg("ai","Ask me about a symptom, a test, a procedure or what to check next. I use the car you have open. Confirm torque specs in the service info.");
+    }
+    const c=techJobCtx(); p.querySelector("#tCtx").textContent=c.label?"About: "+c.label:"No job open. Open a job and I'll use its car.";
+    p.classList.remove("hidden"); setTimeout(()=>{ try{ p.querySelector("#tText").focus(); }catch(e){} },50);
+  }
+  function techAiSetup(){
+    let b=$("#tFab");
+    if(!me||me.role!=="tech"){ if(b) b.remove(); const p=$("#tPanel"); if(p) p.remove(); techAi.hist=[]; return; }
+    if(b) return;
+    b=document.createElement("button"); b.id="tFab"; b.className="v-fab no-print"; b.type="button"; b.setAttribute("aria-label","Repair help");
+    b.innerHTML=`<svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg><span class="v-ai">AI</span>`;
+    b.onclick=()=>{ const p=$("#tPanel"); if(p&&!p.classList.contains("hidden")){ p.classList.add("hidden"); return; } techAiOpen(); };
+    document.body.appendChild(b);
   }
   function voiceSetup(){
     let b=$("#vFab");
