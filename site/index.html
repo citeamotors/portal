@@ -7056,10 +7056,11 @@
                 <label style="margin-top:0">Name</label><div class="ac-wrap"><input id="cName" type="search" name="wo-lookup-a" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Start typing \u2014 existing customers will show up" value="${esc(j._cName||"")}"><div class="ac-list hidden" id="cAc"></div></div>
                 <div><div><label>Phone</label><input id="cPhone" type="search" name="wo-lookup-b" inputmode="tel" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(j._cPhone||"")}"></div>
                 <div><label>Email</label><input id="cEmail" type="search" name="wo-lookup-c" inputmode="email" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${esc(j._cEmail||"")}"></div></div>
+                <label>How did they hear about us?</label><select id="cSrc">${["","TikTok","Instagram","YouTube","Google","Walk-in or drive-by","Referral","Other"].map(o=>`<option value="${o}" ${o===(j._cSrc||"")?"selected":""}>${o||"Choose…"}</option>`).join("")}</select>
                 <label class="txtok ${j._cTextOk?"on":""}"><input type="checkbox" id="cTextOk" ${j._cTextOk?"checked":""}> Text message OK</label>`
               :`<div class="cust-ro"><label style="margin-top:0">Name</label><div class="ro-val">${esc((cust||{}).name||"")}</div>
                 <label>Phone</label><div class="ro-val mono">${esc(fmtPhone((cust||{}).phone)||"\u2014")}</div>
-                <label>Email</label><div class="ro-val">${esc((cust||{}).email||"\u2014")}</div></div>
+                <label>Email</label><div class="ro-val">${esc((cust||{}).email||"\u2014")}</div><label>How they heard about us</label><div class="ro-val">${esc((cust||{}).heardFrom||"\u2014")}</div></div>
                 ${cust?`<div class="muted" style="font-size:12.5px;margin-top:8px">${db.jobs.filter(x=>x.customerId===cust.id).length} visit${db.jobs.filter(x=>x.customerId===cust.id).length===1?"":"s"}</div><label class="txtok ${cust.textOk?"on":""}"><input type="checkbox" id="custTextOk" ${cust.textOk?"checked":""}> Text message OK${cust.textOkAt?` <span class="muted">\u00b7 ${esc(new Date(cust.textOkAt).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}))}</span>`:""}</label>${me.role==="manager"?`<label class="inline tax-ex" style="margin-top:10px"><input type="checkbox" id="custTaxEx" ${cust.taxExempt?"checked":""}> Tax exempt (fleet, dealer or resale)</label>`:""}<button class="btn ghost sm" id="custEdit" type="button" style="margin-top:10px">Edit name, phone or email</button>`:""}`}
             </div>
             <div class="card" style="flex:1" data-msec="cv">
@@ -7153,7 +7154,7 @@
     const pull=()=>{
       const v=s=>{ const e=$(s); return e?e.value:undefined; };
       j._costs=j._costs||{...((db.woCosts||{})[j.id]||{})};
-      if(newCust||(custLive&&$("#cName"))){ j._cName=v("#cName")?.trim(); j._cPhone=v("#cPhone")?.trim(); j._cEmail=v("#cEmail")?.trim(); const ct=$("#cTextOk"); if(ct) j._cTextOk=ct.checked; }
+      if(newCust||(custLive&&$("#cName"))){ j._cName=v("#cName")?.trim(); j._cPhone=v("#cPhone")?.trim(); j._cEmail=v("#cEmail")?.trim(); const ct=$("#cTextOk"); if(ct) j._cTextOk=ct.checked; const cs=$("#cSrc"); if(cs) j._cSrc=cs.value; }
       Object.assign(j,{year:v("#vYear").trim(),make:v("#vMake").trim(),model:v("#vModel").trim(),vin:v("#vVin").replace(/\s/g,"").toUpperCase(),mileage:$("#vMiles")?odoVal($("#vMiles")):undefined,engine:(v("#vEngine")||"").trim(),plate:(v("#vPlate")||"").trim().toUpperCase(),
         title:v("#wTitle").trim(),status:v("#wStatus"),assignee:v("#wTech"),techs:[...$("#view").querySelectorAll("[data-crew]")].filter(e=>e.checked&&e.dataset.crew!==v("#wTech")).map(e=>e.dataset.crew),priority:v("#wPri"),date:v("#wDate")||todayStr(),time:v("#wTime")||"",
         notes:v("#wNotes").trim()});
@@ -7410,8 +7411,8 @@
       if(canCost()){ const keep={}; j.parts.forEach(p=>{ if(j._costs[p.lid]!=null) keep[p.lid]=j._costs[p.lid]; }); db.woCosts=db.woCosts||{}; if(Object.keys(keep).length) db.woCosts[j.id]=keep; else delete db.woCosts[j.id]; }
       j._costs={...((db.woCosts||{})[j.id]||{})};   // keep the editor's copy: the cost boxes are redrawn from it
       if(custLive&&!newCust){ const c0=db.customers.find(x=>x.id===custLive); if(c0&&String(j._cName||"").trim()){ c0.name=j._cName; c0.phone=fmtPhone(j._cPhone||""); c0.email=j._cEmail||""; if(j._cTextOk&&!c0.textOk){ c0.textOk=true; c0.textOkAt=Date.now(); } } }
-      if(newCust){ const c={id:uid(),name:j._cName,phone:fmtPhone(j._cPhone||""),email:j._cEmail||"",...(j._cTextOk?{textOk:true,textOkAt:Date.now()}:{})}; db.customers.push(c); j.customerId=c.id; }
-      delete j._cName; delete j._cPhone; delete j._cEmail; delete j._cTextOk;
+      if(newCust){ const c={id:uid(),name:j._cName,phone:fmtPhone(j._cPhone||""),email:j._cEmail||"",...(j._cTextOk?{textOk:true,textOkAt:Date.now()}:{})}; if(j._cSrc) c.heardFrom=j._cSrc; db.customers.push(c); j.customerId=c.id; }
+      delete j._cName; delete j._cSrc; delete j._cPhone; delete j._cEmail; delete j._cTextOk;
       // create or update the vehicle record
       let veh=db.vehicles.find(v=>v.id===j.vehicleId);
       if(!veh){ veh={id:uid(),customerId:j.customerId}; db.vehicles.push(veh); j.vehicleId=veh.id; }
