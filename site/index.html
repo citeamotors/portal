@@ -3461,7 +3461,8 @@
     const fdOn = db.videos.some(v=>FD_PACK.includes(v.id)&&v.released);
     const fdBox = mayRelease() ? `<div class="card" style="margin-bottom:14px"><div class="row"><b>Front desk training</b><span class="spacer"></span>${fdOn?'<span class="pill green">Sent to Tony and Kevin</span>':'<span class="pill">Not sent yet</span>'}</div>
       <div class="muted" style="font-size:13px;margin:6px 0 10px">The training video and the practice portal stay hidden from the team until you send them.</div>
-      <div class="row end">${fdOn?'<button class="btn ghost sm" id="fdPull" type="button">Take back</button>':'<button class="btn" id="fdSend" type="button">Send to Tony and Kevin</button>'}</div></div>` : "";
+      <div class="muted" style="font-size:13px;margin:0 0 10px">${(db.videos.find(v=>v.id==="fd-training-video")||{}).url&&String(db.videos.find(v=>v.id==="fd-training-video").url).startsWith("training-videos/")?"Video: stored privately.":"Video: not uploaded yet."}</div>
+      <div class="row end"><button class="btn ghost sm" id="fdUp" type="button">Upload video file</button>${fdOn?'<button class="btn ghost sm" id="fdPull" type="button">Take back</button>':'<button class="btn" id="fdSend" type="button">Send to Tony and Kevin</button>'}</div></div>` : "";
     $("#view").innerHTML = `${fdBox}<div class="card">
       <div class="row" style="margin-bottom:12px"><h2 style="margin:0">Training videos</h2><span class="spacer"></span>
         <span class="muted">${reqDone}/${req.length} required done</span>
@@ -3483,12 +3484,37 @@
     const a=$("#addVid"); if(a) a.onclick=videoModal;
     const fs=$("#fdSend"); if(fs) fs.onclick=fdSendModal;
     const fp=$("#fdPull"); if(fp) fp.onclick=async()=>{ if(await fdSetRelease(null)) { toast("Taken back"); viewTraining(); } };
+    const fu=$("#fdUp"); if(fu) fu.onclick=()=>fdUploadModal();
   }
   async function fdSetRelease(when){
     const {error}=await sb.from("videos").update({released_at:when}).in("id",FD_PACK);
     if(error){ toast("Couldn't update: "+error.message); return false; }
     db.videos.forEach(v=>{ if(FD_PACK.includes(v.id)) v.released=when; });
     return true;
+  }
+  const isPrivateVid=v=>!!v&&String(v.url||"").startsWith("training-videos/");
+  async function uploadTrainingFile(file,path){
+    const {error}=await sb.storage.from("training-videos").upload(path,file,{contentType:"video/mp4",upsert:true});
+    if(error){ toast("Couldn't upload: "+error.message); return false; }
+    return true;
+  }
+  function fdUploadModal(){
+    modal(`<h2>Upload the front desk video</h2>
+      <p class="muted" style="margin:6px 0 12px">The file is stored privately. Team members only see it after you send it to them.</p>
+      <input id="fdFile" type="file" accept="video/mp4,video/*">
+      <div class="err" id="fdErr"></div>
+      <div class="row end"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="fdGo" type="button">Upload</button></div>`,
+      root=>{ root.querySelector("#fdGo").onclick=async()=>{
+        const f=root.querySelector("#fdFile").files[0];
+        if(!f){ root.querySelector("#fdErr").textContent="Choose the video file."; return; }
+        const b=root.querySelector("#fdGo"); b.disabled=true; b.textContent="Uploading...";
+        const path="training-videos/front-desk-training.mp4";
+        if(!await uploadTrainingFile(f,"front-desk-training.mp4")){ b.disabled=false; b.textContent="Upload"; return; }
+        const {error}=await sb.from("videos").update({url:path}).eq("id","fd-training-video");
+        if(error){ toast("Uploaded, but the link didn't save: "+error.message); b.disabled=false; b.textContent="Upload"; return; }
+        const v=db.videos.find(x=>x.id==="fd-training-video"); if(v) v.url=path;
+        closeModal(); toast("Video uploaded"); viewTraining();
+      }; });
   }
   function fdSendModal(){
     modal(`<h2>Send front desk training?</h2>
@@ -3521,11 +3547,16 @@
     modal(`<h2>${esc(v.title)}</h2>
       <p class="muted" style="margin:6px 0 12px">${esc(v.desc)}</p>
       ${src?`<video src="${src}" controls playsinline></video>`
+        : isPrivateVid(v)?`<div id="vidSlot" class="muted" style="padding:20px 0">Loading video...</div>`
         : v.url&&/\.mp4(\?|$)/i.test(v.url)?`<video src="${esc(v.url)}" controls playsinline></video>`
         : v.url?`<a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">Open</a>`
         : `<div class="thumb" style="border-radius:10px">${playIcon}</div><div class="demo-note">Sample video. On the live site, your uploaded video plays here.</div>`}
       <div class="row end"><button class="btn ghost" data-close>Close</button><button class="btn" id="mDone">${done?"Mark not watched":"Mark as watched"}</button></div>`,
-      root=>{ root.querySelector("#mDone").onclick=()=>{ db.watched[me.id]=db.watched[me.id]||{}; db.watched[me.id][v.id]=!done; save(); closeModal(); viewTraining(); }; });
+      root=>{ root.querySelector("#mDone").onclick=()=>{ db.watched[me.id]=db.watched[me.id]||{}; db.watched[me.id][v.id]=!done; save(); closeModal(); viewTraining(); };
+        if(isPrivateVid(v)&&!src) sb.storage.from("training-videos").createSignedUrl(v.url.slice("training-videos/".length),3600).then(({data,error})=>{
+          const slot=root.querySelector("#vidSlot"); if(!slot) return;
+          if(error||!data){ slot.textContent="Couldn't open the video. Ask Basir or Kean to check it."; return; }
+          slot.outerHTML=`<video src="${esc(data.signedUrl)}" controls playsinline></video>`; }); });
   }
   function videoModal(){
     modal(`<h2>Add training video</h2>
@@ -3539,8 +3570,10 @@
       root=>{ root.querySelector("#vSave").onclick=()=>{
         const title=root.querySelector("#vT").value.trim(); if(!title){ root.querySelector("#vErr").textContent="Give the video a title."; return; }
         const v={id:uid(),title,desc:root.querySelector("#vD").value.trim(),url:root.querySelector("#vU").value.trim(),required:root.querySelector("#vR").checked,released:new Date().toISOString()};
-        const f=root.querySelector("#vF").files[0]; if(f) localVideoBlobs[v.id]=URL.createObjectURL(f);
-        db.videos.push(v); save(); closeModal(); viewTraining(); toast("Video added");
+        const f=root.querySelector("#vF").files[0];
+        const finish=()=>{ db.videos.push(v); save(); closeModal(); viewTraining(); toast("Video added"); };
+        if(f){ v.url="training-videos/"+v.id+".mp4"; uploadTrainingFile(f,v.id+".mp4").then(ok=>{ if(ok) finish(); else root.querySelector("#vErr").textContent="Couldn't upload the file."; }); return; }
+        finish();
       }; });
   }
 
