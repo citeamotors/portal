@@ -1,0 +1,135 @@
+// Citea Motors portal AI assistant. Understands plain speech, looks things up with the
+// signed-in team member's own access (database rules apply), and answers with
+// portal commands that the page runs through its normal screens.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const KEY = Deno.env.get("ANTHROPIC_API_KEY") || "";
+const MODEL = Deno.env.get("AI_MODEL") || "claude-haiku-5-5";
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const COMMANDS = `Portal commands (write each exactly in this style, one per item):
+- go to calendar | go to tech board | go to customers | go to inventory | go to reports | go to timesheets | go to time clock | go to team | go to training | go to settings | go to work in progress
+- search <text>
+- new work order for <name>, <phone>, <year make model>, vin <vin>, mileage <n>, concern <text>
+- open <customer name or vehicle>     (opens their work order; most other commands need a work order open)
+- add labor <description> <hours> hours | add labor <description> flat <price>
+- add part <name> $<price> | add part <qty> <name> at <price>
+- concern <text> | mileage <n> | vehicle <year make model> | assign to <team member> | mark urgent
+- mark approved | mark in progress | waiting on parts | mark ready for pickup
+- note <text> | discount <n> percent | discount $<n> | remove last part
+- save | send for approval | text the customer link | text ready for pickup
+- record payment <amount> cash|card|zelle|check | deposit <amount> <method> | what's the total
+- book appointment for <name> <day> at <time>, <concern>`;
+
+const SYSTEM = (name: string, today: string) => `You are the assistant inside the Citea Motors team portal (an auto repair shop in Las Vegas). You are helping ${name}. Today is ${today}.
+You do tasks by returning portal commands, and you answer questions using the lookup tools. Keep spoken replies short (one or two sentences), plain and friendly.
+
+${COMMANDS}
+
+Rules:
+- Only use the commands above. Put them in order; if a task needs a work order that is not already open, first add "open <name>" (or "new work order ...").
+- Never invent prices, hours, phone numbers or VINs. Use what the person said, or ask.
+- If the request is unclear or a needed detail is missing, return no commands and ask one short question.
+- Shop pricing: labor $179/hr ($199/hr for Tesla); diagnostic fee $179 ($199 Tesla); credit cards get a 3.5% surcharge.
+- Customer texts always go through Google Voice (the text commands already do this).
+- Call people "team members". Do not use the word "owner"; say "manager".
+- When you are done, call the respond tool exactly once.`;
+
+const TOOLS = [
+  { name: "find_customers", description: "Find customers by name or phone.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
+  { name: "find_work_orders", description: "Find work orders by customer name, vehicle, VIN or work order number. Returns status and vehicle.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
+  { name: "open_work_orders", description: "List open work orders (not picked up), newest first.", input_schema: { type: "object", properties: {} } },
+  { name: "appointments", description: "List appointments for a date (YYYY-MM-DD).", input_schema: { type: "object", properties: { date: { type: "string" } }, required: ["date"] } },
+  { name: "find_parts", description: "Find parts in inventory by name or part number (shows quantity on the shelf and price).", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
+  { name: "respond", description: "Final answer: what to say and the portal commands to run.", input_schema: { type: "object", properties: { say: { type: "string" }, commands: { type: "array", items: { type: "string" } } }, required: ["say", "commands"] } },
+];
+
+const like = (q: string) => "%" + String(q || "").replace(/[%_,()]/g, " ").trim() + "%";
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  const auth = req.headers.get("Authorization") || "";
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+  const { data: u } = await sb.auth.getUser();
+  if (!u?.user) return out({ error: "not signed in" }, 401);
+  const { data: prof } = await sb.from("profiles").select("name,role,active").eq("id", u.user.id).single();
+  if (!prof || prof.active === false || prof.role === "tech") return out({ error: "not allowed" }, 403);
+  if (!KEY) return out({ error: "not_configured" });
+
+  let body: any = {};
+  try { body = await req.json(); } catch { return out({ error: "bad request" }, 400); }
+  const text = String(body.text || "").slice(0, 1500);
+  if (!text) return out({ error: "empty" }, 400);
+  const today = String(body.today || new Date().toISOString().slice(0, 10));
+  const ctx = `Screen: ${String(body.page || "").slice(0, 40)}\nOpen work order: ${body.wo ? JSON.stringify(body.wo).slice(0, 3000) : "none"}`;
+
+  const run = async (name: string, a: any) => {
+    if (name === "find_customers") {
+      const q = like(a.query), digits = String(a.query || "").replace(/\D/g, "");
+      let r = sb.from("customers").select("id,name,phone").limit(8);
+      r = digits.length >= 4 ? r.ilike("phone", "%" + digits.slice(-4) + "%") : r.ilike("name", q);
+      const { data, error } = await r; return error ? { error: error.message } : data;
+    }
+    if (name === "find_work_orders") {
+      const q = like(a.query);
+      const { data: cs } = await sb.from("customers").select("id,name").ilike("name", q).limit(10);
+      const ids = (cs || []).map((c: any) => c.id);
+      const cols = "id,number,title,status,year,make,model,vin,date,customer_id";
+      const ors = [`title.ilike.${q}`, `model.ilike.${q}`, `make.ilike.${q}`, `vin.ilike.${q}`];
+      if (/^\d+$/.test(String(a.query).trim())) ors.push(`number.eq.${String(a.query).trim()}`);
+      if (ids.length) ors.push(`customer_id.in.(${ids.join(",")})`);
+      const { data, error } = await sb.from("work_orders").select(cols).or(ors.join(",")).order("date", { ascending: false }).limit(10);
+      if (error) return { error: error.message };
+      const names = new Map((cs || []).map((c: any) => [c.id, c.name]));
+      return (data || []).map((w: any) => ({ ...w, customer: names.get(w.customer_id) || undefined }));
+    }
+    if (name === "open_work_orders") {
+      const { data, error } = await sb.from("work_orders").select("number,title,status,year,make,model,customer_id,date").neq("status", "picked_up").order("date", { ascending: false }).limit(25);
+      if (error) return { error: error.message };
+      const ids = [...new Set((data || []).map((w: any) => w.customer_id).filter(Boolean))];
+      const { data: cs } = ids.length ? await sb.from("customers").select("id,name").in("id", ids) : { data: [] };
+      const names = new Map((cs || []).map((c: any) => [c.id, c.name]));
+      return (data || []).map((w: any) => ({ ...w, customer: names.get(w.customer_id) }));
+    }
+    if (name === "appointments") {
+      const { data, error } = await sb.from("appointments").select("date,start,mins,vehicle,concern,status,customer_id").eq("date", a.date).order("start").limit(30);
+      if (error) return { error: error.message };
+      const ids = [...new Set((data || []).map((x: any) => x.customer_id).filter(Boolean))];
+      const { data: cs } = ids.length ? await sb.from("customers").select("id,name").in("id", ids) : { data: [] };
+      const names = new Map((cs || []).map((c: any) => [c.id, c.name]));
+      return (data || []).map((x: any) => ({ ...x, customer: names.get(x.customer_id) }));
+    }
+    if (name === "find_parts") {
+      const q = like(a.query);
+      const { data, error } = await sb.from("inventory").select("part_no,description,location,qty,price").or(`description.ilike.${q},part_no.ilike.${q}`).limit(10);
+      return error ? { error: error.message } : data;
+    }
+    return { error: "unknown tool" };
+  };
+
+  const history = Array.isArray(body.history) ? body.history.slice(-6).filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role, content: m.content.slice(0, 800) })) : [];
+  const messages: any[] = [...history, { role: "user", content: ctx + "\n\nRequest: " + text }];
+  for (let step = 0; step < 6; step++) {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: MODEL, max_tokens: 900, system: SYSTEM(prof.name || "a team member", today), tools: TOOLS, tool_choice: { type: "any" }, messages }),
+    });
+    if (!r.ok) return out({ error: "ai_error", detail: (await r.text()).slice(0, 300) }, 502);
+    const res = await r.json();
+    messages.push({ role: "assistant", content: res.content });
+    const uses = (res.content || []).filter((c: any) => c.type === "tool_use");
+    const fin = uses.find((c: any) => c.name === "respond");
+    if (fin) return out({ say: String(fin.input.say || ""), commands: (fin.input.commands || []).map(String).slice(0, 15) });
+    if (!uses.length) return out({ say: (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join(" ").trim(), commands: [] });
+    const results = [];
+    for (const t of uses) results.push({ type: "tool_result", tool_use_id: t.id, content: JSON.stringify(await run(t.name, t.input || {})).slice(0, 6000) });
+    messages.push({ role: "user", content: results });
+  }
+  return out({ say: "That took too many steps. Try asking a smaller piece.", commands: [] });
+});

@@ -133,6 +133,8 @@
   .v-form{flex:1;display:flex;gap:6px;min-width:0}.v-form input{flex:1;min-width:0;margin:0}
   .v-log{margin-top:10px;display:flex;flex-direction:column;gap:6px}
   .v-line{font-size:13.5px;line-height:1.35;padding:6px 8px;border-left:3px solid #2E7D32;background:rgba(46,125,50,.07)}
+  .v-line.ai{border-left-color:var(--black);background:rgba(0,0,0,.05)}.v-ask{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .v-fab .v-ai{position:absolute;top:-6px;right:-6px;background:#C8201F;color:#fff;font:700 10px/1 Montserrat,sans-serif;letter-spacing:.08em;padding:3px 5px;border:2px solid #fff}
   .v-line.no{border-left-color:var(--red,#C8201F);background:rgba(200,32,31,.07)}
   .v-help{margin-top:12px;border-top:1px solid var(--hairline,#ddd);padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:13px}
   .v-help b{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase}.v-help span{color:var(--steel,#666)}
@@ -8516,10 +8518,37 @@
   function vShowHelp(){
     const p=$("#vPanel"); if(!p) return; p.querySelector(".v-help").innerHTML=VOICE_HELP.map(([h,x])=>`<div><b>${h}</b><span>${x}</span></div>`).join(""); p.querySelector(".v-help").classList.remove("hidden");
   }
-  function vLog(ok,msg){ const l=$("#vLog"); if(!l) return; const d=document.createElement("div"); d.className="v-line "+(ok?"ok":"no"); d.textContent=(ok?"\u2713 ":"\u26a0 ")+msg; l.prepend(d); while(l.children.length>3) l.lastChild.remove(); }
+  function vLog(ok,msg){ const l=$("#vLog"); if(!l) return; const d=document.createElement("div"); d.className="v-line "+(ok?"ok":"no"); d.textContent=(ok?"\u2713 ":"\u26a0 ")+msg; l.prepend(d); while(l.children.length>4) l.lastChild.remove(); return d; }
+  // ---- AI: understands plain speech, looks things up with this person's access, then runs the normal commands ----
+  const ai={off:false,hist:[]};
+  const AI_ASK=/\b(record payment|deposit|text|send for approval|mark|discount|remove|assign)\b/i; // money, customer texts and status changes wait for a tap
+  function aiWo(){ if(!woCtl) return null; try{ woCtl.pull(); }catch(e){} const j=woCtl.j||{}, c=custOf(j)||{}; let total=null; try{ total=woTotals(j).total; }catch(e){}
+    return {number:j.number||null,customer:c.name||j._cName||"",vehicle:vehOf(j),status:j.status,concern:j.title,mileage:j.mileage,labor:(j.labor||[]).slice(0,20),parts:(j.parts||[]).slice(0,30),total}; }
+  function aiLine(text){ const l=$("#vLog"); if(!l) return null; const d=document.createElement("div"); d.className="v-line ai"; d.textContent=text; l.prepend(d); while(l.children.length>4) l.lastChild.remove(); return d; }
+  async function aiRun(cmds){ for(const c of cmds){ try{ const [ok,msg]=await vRun(c); vLog(ok,msg); if(!ok) return; }catch(e){ vLog(false,e.message||String(e)); return; } } }
+  async function aiHandle(text){
+    const wait=aiLine("Thinking\u2026");
+    let r=null; try{ const {data,error}=await sb.functions.invoke("ai-assist",{body:{text,page:tab,wo:aiWo(),history:ai.hist,today:todayStr()}}); if(error) throw error; r=data; }catch(e){ r={error:"network"}; }
+    if(wait) wait.remove();
+    if(r&&r.error==="not_configured"){ ai.off=true; return false; }
+    if(!r||r.error){ vLog(false,"The AI couldn't answer right now, so I used the basic commands."); return false; }
+    const cmds=(r.commands||[]).filter(Boolean);
+    ai.hist.push({role:"user",content:text},{role:"assistant",content:(r.say||"")+(cmds.length?" [commands: "+cmds.join("; ")+"]":"")}); ai.hist=ai.hist.slice(-6);
+    if(r.say){ aiLine(r.say); vSay(r.say); }
+    if(!cmds.length) return true;
+    if(cmds.some(c=>AI_ASK.test(c))){
+      const box=aiLine("I'll do this:\n\u2022 "+cmds.join("\n\u2022 ")); if(!box){ return true; } box.style.whiteSpace="pre-line";
+      const row=document.createElement("div"); row.className="v-ask";
+      row.innerHTML='<button class="btn ghost sm" type="button">Cancel</button><button class="btn sm" type="button">Do it</button>';
+      const [no,yes]=row.querySelectorAll("button"); no.onclick=()=>{ row.remove(); vLog(false,"Cancelled."); }; yes.onclick=()=>{ row.remove(); aiRun(cmds); };
+      box.appendChild(row); return true;
+    }
+    await aiRun(cmds); return true;
+  }
   async function vHandle(text){
     text=String(text||"").trim(); if(!text) return;
     $("#vHeard").textContent="\u201c"+text+"\u201d";
+    if(!ai.off&&await aiHandle(text)) return;
     const parts=/^(?:start|create|make|open|write up|do)?\s*(?:a\s+)?new\s+(?:work order|ticket|repair order|ro|job)\b|^(?:new|book|schedule|make|set up|add)\s+(?:an?\s+)?(?:appointment|appt)\b/i.test(vDigits(text)) ? [vDigits(text)] : vSplit(text);
     for(const p of parts){ try{ const [ok,msg]=await vRun(p); vLog(ok,msg); } catch(e){ vLog(false,e.message||String(e)); } }
   }
@@ -8540,10 +8569,10 @@
     let p=$("#vPanel");
     if(!p){
       p=document.createElement("div"); p.id="vPanel"; p.className="v-panel";
-      p.innerHTML=`<div class="v-head"><b>Voice</b><span class="spacer"></span><button class="linkbtn" id="vHelpBtn" type="button">What can I say?</button><button class="x" id="vClose" aria-label="Close">\u00d7</button></div>
-        <div class="v-heard" id="vHeard">Tap the mic and talk.</div>
+      p.innerHTML=`<div class="v-head"><b>AI assistant</b><span class="spacer"></span><button class="linkbtn" id="vHelpBtn" type="button">What can I say?</button><button class="x" id="vClose" aria-label="Close">\u00d7</button></div>
+        <div class="v-heard" id="vHeard">Tap the mic and tell me what you need.</div>
         <div class="v-row"><button class="v-mic" id="vMic" type="button" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-          <form id="vForm" class="v-form"><input id="vText" placeholder="Or type a command\u2026" autocomplete="off" enterkeyhint="go"><button class="btn sm" type="submit">Go</button></form></div>
+          <form id="vForm" class="v-form"><input id="vText" placeholder="Or type what you need\u2026" autocomplete="off" enterkeyhint="go"><button class="btn sm" type="submit">Go</button></form></div>
         <div class="v-log" id="vLog"></div><div class="v-help hidden"></div>`;
       document.body.appendChild(p);
       p.querySelector("#vClose").onclick=()=>{ p.classList.add("hidden"); try{ vRec&&vRec.stop(); }catch(e){} };
@@ -8557,8 +8586,8 @@
     let b=$("#vFab");
     if(!me||me.role!=="manager"){ if(b) b.remove(); const p=$("#vPanel"); if(p) p.remove(); return; }
     if(b) return;
-    b=document.createElement("button"); b.id="vFab"; b.className="v-fab no-print"; b.type="button"; b.setAttribute("aria-label","Voice commands");
-    b.innerHTML=`<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
+    b=document.createElement("button"); b.id="vFab"; b.className="v-fab no-print"; b.type="button"; b.setAttribute("aria-label","AI assistant");
+    b.innerHTML=`<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="v-ai">AI</span>`;
     b.onclick=()=>{ const p=$("#vPanel"); if(p&&!p.classList.contains("hidden")){ vListen(); return; } vOpen(); vListen(); };
     document.body.appendChild(b);
   }

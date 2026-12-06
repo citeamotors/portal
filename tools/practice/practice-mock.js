@@ -167,7 +167,7 @@
     return ok();
   }
 
-  function fns(name, body, me){
+  function fns(name, body, me){ if(name === "ai-assist") return J(window.__aiNext || {error: "not_configured"});
     if(name === "login"){
       var n = String(body.name || "").trim().toLowerCase(), pw = String(body.password || "");
       var p = T("profiles").find(function(x){ return x.active && x.login === n; }), pin = p && T("team_pins").find(function(x){ return x.user_id === p.id; });

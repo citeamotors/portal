@@ -92,7 +92,7 @@
 
   // ---------- panel ----------
   var css = document.createElement("style");
-  css.textContent = "#pc{position:fixed;right:14px;bottom:14px;z-index:10020;width:340px;max-width:calc(100vw - 28px);font:14px/1.45 Montserrat,Arial,sans-serif;color:#111;background:#fff;border:1px solid #111;border-top:8px solid #C8201F;box-shadow:0 8px 28px rgba(0,0,0,.28)}"
+  css.textContent = ".v-panel{z-index:10030!important}#pc{position:fixed;right:14px;bottom:14px;z-index:10020;width:340px;max-width:calc(100vw - 28px);font:14px/1.45 Montserrat,Arial,sans-serif;color:#111;background:#fff;border:1px solid #111;border-top:8px solid #C8201F;box-shadow:0 8px 28px rgba(0,0,0,.28)}"
     + "#pc header{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #DADAD7;cursor:pointer}#pc header b{font-size:11px;letter-spacing:.14em;text-transform:uppercase}#pc header span{margin-left:auto;font-size:12px;color:#686868}"
     + "#pc .mini{display:none;padding:8px 12px;font-weight:600;font-size:13.5px;cursor:pointer}#pc.min .mini{display:block}#pc.min.alert .mini{background:#C8201F;color:#fff}"
     + "#pc .bd{padding:12px;max-height:min(58vh,520px);overflow:auto}#pc.min .bd{display:none}#pc.min header{border-bottom:0}"
