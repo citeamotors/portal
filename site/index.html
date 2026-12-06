@@ -1379,7 +1379,7 @@
   const tblOf=k=>(k==="customers"&&!isMgr())?"customer_names":SPEC[k].table;
   const EST_LITE="id,wo_id,status,approved_total,approved_jobs,declined_jobs,decided_at,superseded_at,expires_at,seen_at,content_hash,created_at";
   const fetchEst=mgr=>mgr?fetchFresh("estimate_requests",EST_COLS):fetchFresh("estimate_status",EST_LITE);
-  async function loadOnClock(){ if(isMgr()) return; try{ db.onClock=new Set((await fetchAll("team_on_clock")).map(r=>r.user_id)); }catch(e){} }
+  async function loadOnClock(){ if(isMgr()&&canPage("timesheets")) return; try{ db.onClock=new Set((await fetchAll("team_on_clock")).map(r=>r.user_id)); }catch(e){} }
   let deltaOK=null;
   async function canDelta(){ if(deltaOK!==null) return deltaOK; try{ const {error}=await sb.from("estimate_requests").select("updated_at").limit(1); deltaOK=!error; }catch(e){ return false; } return deltaOK; }
   const rcDB=()=>new Promise((res,rej)=>{ const r=indexedDB.open("citea-rows",1); r.onupgradeneeded=()=>r.result.createObjectStore("t"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
@@ -1408,9 +1408,9 @@
   }
   // team roles: each has an access level the database enforces (owner / gm / tech) plus switches set in Settings
   let ROLES_DB=[];
-  const PAGE_PERMS={gm:[["wip","Work orders"],["calendar","Calendar"],["board","Tech board"],["customers","Customers"],["inventory","Inventory"],["parts","Parts"],["reports","Reports"],["clock","Time clock"],["training","Training"],["team","Team"],["settings","Settings"]],
+  const PAGE_PERMS={gm:[["wip","Work orders"],["calendar","Calendar"],["board","Tech board"],["customers","Customers"],["inventory","Inventory"],["parts","Parts"],["reports","Reports"],["clock","Time clock"],["training","Training"],["forsale","Cars for sale"],["leads","Website leads"],["team","Team"],["timesheets","Timesheets (everyone's hours)"],["settings","Settings"]],
     tech:[["jobs","My jobs"],["clock","Time clock"],["training","Training"]]};
-  const ACT_PERMS={gm:[["create","Create new work orders"],["send","Send estimates and texts to customers"],["pay","Take payments and charge cards"],["qbo","Send invoices to QuickBooks"]],tech:[]};
+  const ACT_PERMS={gm:[["create","Create new work orders"],["send","Send estimates and texts to customers"],["pay","Take payments and charge cards"],["qbo","Send invoices to QuickBooks"],["costs","See and enter part costs"],["delete","Delete work orders, customers and payments"]],tech:[]};
   const roleById=id=>ROLES_DB.find(r=>r.id===id);
   const roleOfU=u=>roleById(u&&u.roleId)||null;
   const permsOf=u=>{ const r=roleOfU(u); return (r&&r.perms)||{}; };
@@ -1707,7 +1707,9 @@
   }
   async function loadPins(){ if(!isFin()) return; try{ const tp=await fetchAll("team_pins"); db.pins=Object.fromEntries(tp.map(r=>[r.user_id,r.pin])); }catch(e){} }
   async function loadUsersOnly(){ try{ if(sessionDead||!(await authOK())) return; const prof=await fetchAll("profiles"); if(!prof.length) return; db.allUsers=prof.map(userFromProfile); db.users=db.allUsers.filter(u=>u.active);
-    const mine=db.allUsers.find(u=>u.id===me.id); if(!mine||!mine.active){ toast("Your access was turned off."); return logout(); } scheduleRender(); }catch(e){} }
+    const mine=db.allUsers.find(u=>u.id===me.id); if(!mine||!mine.active){ toast("Your access was turned off."); return logout(); }
+    if(mine.dbRole!==me.dbRole||mine.roleId!==me.roleId){ toast("Your role was changed. Reloading\u2026"); try{ await flushPush(); }catch(e){} setTimeout(()=>location.reload(),1200); return; }
+    scheduleRender(); }catch(e){} }
   function subscribe(){
     if(channel) sb.removeChannel(channel);
     let dropped=false;
@@ -1923,7 +1925,7 @@
     .observe(document.body,{childList:true,subtree:true});
   let db = {users:[],allUsers:[],jobs:[],customers:[],vehicles:[],inventory:[],appointments:[],punches:[],jobTime:[],videos:[],watched:{},settings:null};
   const isFin = () => !!(me && me.finance);
-  const canCost = () => !!(me && me.role==="manager"); // owners and the GM see and edit part costs
+  const canCost = () => !!(me && me.role==="manager" && can("costs")); // owners and the GM see and edit part costs
   ["jobTime","customers","vehicles","inventory"].forEach(k=>{ db[k]=db[k]||[]; });
   const save = () => { if(me){ if(me.role==="manager") (db.jobs||[]).forEach(j=>{ if(j.status==="estimate"&&isOwnCar(j)&&!woMissing(j)) j.status="approved"; }); updateChrome(); setSync("saving"); queuePush(); } };
   let me = null, tab = null, tick = null, woOpenId = null, wsOpenId = null, woCtl = null;
@@ -2199,8 +2201,8 @@
     const mgr = me.role==="manager";
     TITLES.reports=me.finance?"Accounting":"Reports";
     const groups = (mgr
-      ? [["Shop",["wip","calendar","board","customers","parts","inventory",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),["Website",["forsale","leads"]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[])]]]
-      : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","inbox","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr||k==="logins"||canPage(k))]).filter(([g,keys])=>keys.length);
+      ? [["Shop",["wip","calendar","board","customers","parts","inventory",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),...(worksOnCars(me)&&me.dbRole!=="owner"?[["My work",["jobs"]]]:[]),["Website",["forsale","leads"]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[])]]]
+      : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","inbox","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr&&(canPage("team")||canPage("timesheets"))||k==="logins"||(k!=="team"&&canPage(k)))]).filter(([g,keys])=>keys.length);
     $("#tabs").innerHTML = groups.map(([g,keys])=>`<div class="sect">${g}</div>`+keys.map(k=>
       `<button data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${TITLES[k]}</span>${k==="leads"?'<span class="count red hidden" id="leadCount"></span>':""}${k==="wip"?'<span class="count" id="wipCount"></span>':""}${k==="inbox"?'<span class="count red hidden" id="msgCount"></span>':""}</button>`).join("")).join("");
     $("#tabs").onclick = e=>{ const b=e.target.closest("button"); if(b){ if(b.dataset.tab==="team") viewTeam.open=null; show(b.dataset.tab); $("#app").classList.remove("nav-open"); } };
@@ -2270,6 +2272,7 @@
     if(me&&t==="earnings"&&!isFin()) t=me.role==="manager"?"timesheets":"clock";
     if(me&&t==="clock"&&me.dbRole==="owner") t="team";
     if(me&&t==="team"&&!canPage("team")&&me.role==="manager") t="timesheets";
+    if(me&&t==="timesheets"&&me.role==="manager"&&!canPage("timesheets")) t="clock";
     if(me&&t!=="settings"&&t!=="timesheets"&&t!=="earnings"&&!canPage(t)){ const f=document.querySelector("#tabs button[data-tab]"); if(f&&f.dataset.tab!==t) t=f.dataset.tab; }
     if(t==="jobs") viewJobs.open=null;
     if(tab==="jobs") wsOpenId=null;
@@ -2828,7 +2831,7 @@
       <label>Work date</label><input id="mDate" type="date" value="${j.date}" style="max-width:220px">
       <label>Notes</label><textarea id="mNotes" rows="2">${esc(j.notes)}</textarea>
       <div class="err" id="mErr"></div>
-      <div class="row end">${job?'<button class="btn ghost" id="mDel">Delete</button><span class="spacer"></span>':""}<button class="btn ghost" data-close>Cancel</button><button class="btn" id="mSave">Save</button></div>`,
+      <div class="row end">${job&&can("delete")?'<button class="btn ghost" id="mDel">Delete</button><span class="spacer"></span>':""}<button class="btn ghost" data-close>Cancel</button><button class="btn" id="mSave">Save</button></div>`,
       root=>{
         const q=s=>root.querySelector(s);
         const refresh=()=>{
@@ -5662,7 +5665,7 @@
   // Team / Timesheets / Earnings live together under Team
   function teamStrip(cur){
     if(me.role!=="manager") return "";
-    const ks=[["team","Team members"],["timesheets","Timesheets"],["earnings","Earnings"]].filter(([k])=>k==="timesheets"||(k==="team"&&canPage("team"))||(k==="earnings"&&isFin()));
+    const ks=[["team","Team members"],["timesheets","Timesheets"],["earnings","Earnings"]].filter(([k])=>(k==="timesheets"&&canPage("timesheets"))||(k==="team"&&canPage("team"))||(k==="earnings"&&isFin()));
     return `<div class="board-tools rep-cats no-print team-strip" style="margin-bottom:12px">${ks.map(([k,l])=>`<button type="button" class="chip ${cur===k?"on":""}" data-tstrip="${k}">${l}</button>`).join("")}</div>`;
   }
   document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-tstrip]"); if(!b) return; if(b.dataset.tstrip==="team") viewTeam.open=null; show(b.dataset.tstrip); window.scrollTo(0,0); });
@@ -5676,7 +5679,7 @@
       <div class="row" style="margin-bottom:12px"><h2 style="margin:0">Team</h2><span class="spacer"></span>${isFin()?'<button class="btn sm" id="addUser">+ Add team member</button>':""}</div>
       ${isFin()?'<div class="hint" style="margin:-4px 0 10px">Tap a team member to open their file: pay, contact info, emergency contacts, ID and signed paperwork. Clock people in or out on Timesheets.</div>':""}
       <div class="tablewrap"><table class="team-tbl"><thead><tr><th>Name</th><th>Role</th><th>Phone</th>${isFin()?"<th>Pay</th><th>Started</th><th class=\"num\">Files</th>":""}<th>Status</th><th></th></tr></thead><tbody>
-      ${(isFin()?db.allUsers:db.users).map(u=>{ const d=info(u.id); return `<tr ${isFin()?`class="team-row" data-member="${u.id}" tabindex="0" role="button"`:""}><td><b>${esc(u.name)}</b>${isFin()?`<div class="muted mono" style="font-size:11.5px">${esc(u.login)}</div>`:""}</td><td>${roleLabel(u)}</td>
+      ${(isFin()?db.allUsers:db.users).map(u=>{ const d=info(u.id); return `<tr ${isFin()?`class="team-row" data-member="${u.id}" tabindex="0" role="button"`:""}><td><b>${esc(u.name)}</b>${isFin()?`<div class="muted mono" style="font-size:11.5px">${esc(u.login)}</div>`:""}</td><td>${roleLabel(u)}${isFin()&&u.active&&(u.roleId==="tech"||u.roleId==="frontdesk")&&roleById("frontdesk")?`<div><button class="btn ghost sm" type="button" data-desk="${u.id}" style="margin-top:4px">${u.roleId==="frontdesk"?"Switch to Technician":"Switch to Front Desk"}</button></div>`:""}</td>
         <td class="mono" style="white-space:nowrap">${esc(fmtPhone(d.phone||"")||"")}</td>
         ${isFin()?`<td style="white-space:nowrap">${payTxt(u)}</td><td style="white-space:nowrap">${d.start?esc(new Date(d.start+"T12:00").toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"})):""}</td><td class="num">${docsN(u.id)||""}</td>`:""}
         <td>${!u.active?'<span class="pill">Turned off</span>':isLocked(u)?'<span class="pill red">Locked</span>':openPunch(u.id)?'<span class="pill green">Clocked in</span>':'<span class="pill">Clocked out</span>'}</td>
@@ -5689,6 +5692,8 @@
     if(me.role==="manager") bindAutoAssign();
     const au=$("#addUser"); if(au) au.onclick=()=>userModal(null);
     $("#view").querySelectorAll("[data-member]").forEach(r=>{ const go=e=>{ if(e.target.closest("button")) return; viewTeam.open=r.dataset.member; viewTeam(); window.scrollTo(0,0); }; r.onclick=go; r.onkeydown=e=>{ if(e.key==="Enter") go(e); }; });
+    $("#view").querySelectorAll("[data-desk]").forEach(b=>b.onclick=async()=>{ const u=db.allUsers.find(x=>x.id===b.dataset.desk); if(!u) return; const to=u.roleId==="frontdesk"?"tech":"frontdesk"; b.disabled=true;
+      try{ await teamAdmin({action:"update",user_id:u.id,role_id:to}); await loadUsersOnly(); toast(u.name+(to==="frontdesk"?" now has the front desk screens":" is back to technician screens")); logAct("action","Role: "+u.name+" \u2192 "+(to==="frontdesk"?"Front Desk":"Technician")); }catch(e){ toast("Not changed: "+(e.message||e)); } if(tab==="team") viewTeam(); });
     $("#view").querySelectorAll("[data-unlock]").forEach(b=>b.onclick=async()=>{ b.disabled=true;
       try{ await teamAdmin({action:"unlock",user_id:b.dataset.unlock}); await loadUsersOnly(); viewTeam(); toast("Login unlocked"); }catch(e){ toast(e.message); b.disabled=false; } });
     clearTimeout(viewTeam.t); const next=db.allUsers.filter(isLocked).map(u=>u.lockedUntil).sort()[0];
@@ -7056,7 +7061,7 @@
                 <label style="margin-top:0">Name</label><div class="ac-wrap"><input id="cName" type="search" name="wo-lookup-a" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Start typing \u2014 existing customers will show up" value="${esc(j._cName||"")}"><div class="ac-list hidden" id="cAc"></div></div>
                 <div><div><label>Phone</label><input id="cPhone" type="search" name="wo-lookup-b" inputmode="tel" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(j._cPhone||"")}"></div>
                 <div><label>Email</label><input id="cEmail" type="search" name="wo-lookup-c" inputmode="email" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${esc(j._cEmail||"")}"></div></div>
-                <label>How did they hear about us?</label><select id="cSrc">${["","TikTok","Instagram","YouTube","Google","Walk-in or drive-by","Referral","Other"].map(o=>`<option value="${o}" ${o===(j._cSrc||"")?"selected":""}>${o||"Choose…"}</option>`).join("")}</select>
+                <label>How did they hear about us?</label><select id="cSrc">${["","TikTok","Instagram","YouTube","Google","Walk-in or drive-by","Referral","Other"].map(o=>`<option value="${o}" ${o===(j._cSrc||"")?"selected":""}>${o||"Choose\u2026"}</option>`).join("")}</select>
                 <label class="txtok ${j._cTextOk?"on":""}"><input type="checkbox" id="cTextOk" ${j._cTextOk?"checked":""}> Text message OK</label>`
               :`<div class="cust-ro"><label style="margin-top:0">Name</label><div class="ro-val">${esc((cust||{}).name||"")}</div>
                 <label>Phone</label><div class="ro-val mono">${esc(fmtPhone((cust||{}).phone)||"\u2014")}</div>
@@ -7136,7 +7141,7 @@
                 ${existing&&me.role==="manager"&&!["completed","picked_up"].includes(j.status)?`<button class="btn ghost" id="woPrintEst" type="button">Print estimate</button>`:""}
                 ${existing&&me.role==="manager"&&j.status==="qc"?`<div class="qc-box"><b>Final QC</b><span>The technician finished this car. Check the tech notes and the estimate, make any changes, then move it on.</span><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="woQcOk" type="button">QC done \u00b7 ready for pickup</button><button class="btn ghost" id="woQcBack" type="button">Send back to the technician</button></div></div>`:""}
                 ${existing&&me.role==="manager"&&j.customerId&&j.status==="picked_up"?`<button class="btn ghost" id="woReview" type="button">${j.reviewAsked?"Review requested \u2713 \u00b7 ask again":"Ask for a Google review"}</button>`:""}
-                <div class="row" style="gap:8px">${existing&&(me.dbRole==="owner"||me.dbRole==="gm")?'<button class="btn ghost sm" id="woDel">Delete complete work order</button>':""}<span class="spacer"></span><button class="btn ghost sm" id="woCancel">${existing?"Close":"Cancel"}</button></div>
+                <div class="row" style="gap:8px">${existing&&(me.dbRole==="owner"||me.dbRole==="gm")&&can("delete")?'<button class="btn ghost sm" id="woDel">Delete complete work order</button>':""}<span class="spacer"></span><button class="btn ghost sm" id="woCancel">${existing?"Close":"Cancel"}</button></div>
               </div>
             </div>
           </div>
