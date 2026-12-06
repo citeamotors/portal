@@ -5644,6 +5644,14 @@
         return j.status==="estimate"&&j.custTextAt&&!j.estReminderAt&&age>=4*3600000&&age<24*3600000&&c&&c.textOk&&!validApproval(j)&&!(db.estimates||[]).some(r=>r.wo_id===j.id&&(r.status==="declined"||r.status==="approved")); })
         .forEach(j=>{ const c=custOf(j); items.push({k:"estrem-"+j.id,kind:"estimate",cls:"warn",at:Number(j.custTextAt)+4*3600000,
           title:`${esc(c.name)} hasn't answered the estimate`,text:esc(vehOf(j)),act:["Send reminder","estrem:"+j.id]}); });
+      const seenC=new Set();
+      (db.jobs||[]).filter(j=>{ const at=Number((j.pickup&&j.pickup.at)||0), age=nowT-at, c=custOf(j);
+        if(j.status!=="picked_up"||j.reviewAsked||!at||age<3*864e5||age>=7*864e5||!c||!c.textOk||!j.customerId||seenC.has(j.customerId)) return false;
+        if(isOwnCar(j)||/^\s*citea\s+motors\b/i.test(c.name||"")) return false; // our own cars: never ask ourselves for a review
+        if((db.jobs||[]).some(x=>x.customerId===j.customerId&&Number(x.reviewAsked||0)>nowT-90*864e5)) return false;
+        seenC.add(j.customerId); return true; })
+        .forEach(j=>{ const c=custOf(j); items.push({k:"review-"+j.id,kind:"review",cls:"good",at:Number(j.pickup.at)+3*864e5,
+          title:`Ask ${esc(c.name)} for a Google review`,text:`Picked up ${esc(vehOf(j))} a few days ago`,act:["Ask for review","review:"+j.id]}); });
     }
     clockAlerts().forEach(a=>items.push({...a,kind:"clock",at:a.at||nowT,title:a.text,text:""}));
     // new team messages: they leave the bell once marked seen on the Messages page
