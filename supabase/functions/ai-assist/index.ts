@@ -19,7 +19,6 @@ const COMMANDS = `Portal commands (write each exactly in this style, one per ite
 - open <customer name or vehicle>     (opens their work order; most other commands need a work order open)
 - add labor <description> <hours> hours | add labor <description> flat <price>
 - add part <name> $<price> | add part <qty> <name> at <price>
-- order <part> from <supplier> | order <qty> <part> from <supplier> for <customer name or vehicle>     (adds the part to the work order as "to order" and gives the person a one-tap button that opens the supplier; suppliers: Tesla, O'Reilly, AutoZone, RockAuto, Amazon, eBay, Facebook Marketplace, OfferUp, Craigslist, PartsTech. Leave out "from <supplier>" if the person did not say where, and they will get buttons to pick.)
 - concern <text> | mileage <n> | vehicle <year make model> | assign to <team member> | mark urgent
 - mark approved | mark in progress | waiting on parts | mark ready for pickup
 - note <text> | discount <n> percent | discount $<n> | remove last part
@@ -37,7 +36,6 @@ Rules:
 - Never invent prices, hours, phone numbers or VINs. Use what the person said, or ask.
 - If the request is unclear or a needed detail is missing, return no commands and ask one short question.
 - Shop pricing: labor $179/hr ($199/hr for Tesla); diagnostic fee $179 ($199 Tesla); credit cards get a 3.5% surcharge.
-- When someone wants to order, buy, get or find a part for a car, use the "order" command (not "add part"). It never places or pays for an order: a person does that on the supplier's site. Say so in a few words, for example "Added it. Tap Open Tesla to place the order."
 - Customer texts always go through Google Voice (the text commands already do this).
 - Call people "team members". Do not use the word "owner"; say "manager".
 - When you are done, call the respond tool exactly once.`;
