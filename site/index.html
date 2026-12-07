@@ -1606,6 +1606,8 @@
     try{
       const plan=ORDER.map(k=>({t:SPEC[k].table,key:k,rows:rowsOf(k),pk:r=>r.id}));
       const x=extraRows(); for(const t in x) plan.push({t,key:t,rows:x[t],pk:PK[t]});
+      // costs go up before the work orders that already exist on the server: the database won't complete a work order whose parts have no cost yet
+      if(x.wo_costs&&snap.jobs){ const wi=plan.findIndex(p=>p.t==="work_orders"); if(wi>=0) plan.splice(wi,0,{t:"wo_costs",key:"wo_costs",rows:x.wo_costs.filter(r=>snap.jobs.has(r.wo_id)),pk:PK.wo_costs,noDel:true}); }
       const dels=[];
       for(const p of plan){
         const old=snap[p.key]||new Map(), seen=new Set(), up=[];
@@ -1640,7 +1642,7 @@
           // rows with different fields go up separately: in one batch a field one row doesn't have would be sent as empty (null)
           const groups={}; up.forEach(r=>{ const k=Object.keys(r).sort().join(","); (groups[k]=groups[k]||[]).push(r); });
           for(const g of Object.values(groups)){ const {error}=await sb.from(p.t).upsert(g); if(error) failures.push(error.message); else g.forEach(r=>{ old.set(p.pk(r),JSON.stringify(r)); markPushed(p.key,p.pk(r),r); }); } }
-        const gone=[...old.keys()].filter(id=>!seen.has(id)); if(gone.length) dels.push({p,old,gone});
+        const gone=[...old.keys()].filter(id=>!seen.has(id)); if(gone.length&&!p.noDel) dels.push({p,old,gone});
         snap[p.key]=old;
       }
       for(const {p,old,gone} of dels.reverse()){
@@ -6184,7 +6186,10 @@
   }
   // picked-up cars drop off the board after a week (the work order, payments and sales stay)
   const onBoard=j=>j.status!=="picked_up"||(Date.now()-Number((j.pickup&&j.pickup.at)||j.completedAt||0))<7*864e5;
+  // every part needs our cost before a work order can be completed (the database enforces this too)
+  const costMissing=j=>{ const c=(db.woCosts||{})[j.id]||{}; return (j.parts||[]).filter(p=>p&&String(p.desc||"").trim()&&!p.declined&&!p.partId&&p.lid&&(c[p.lid]==null||c[p.lid]===""||Number.isNaN(Number(c[p.lid])))); };
   function setStatus(j,st){
+    if(isWO(j)&&(st==="completed"||st==="picked_up")&&j.status!==st&&!["completed","picked_up"].includes(j.status)){ const m=costMissing(j); if(m.length){ toast("Enter our cost for every part first: "+m.slice(0,4).map(p=>p.desc).join(", ")+(m.length>4?" +"+(m.length-4)+" more":"")); return false; } }
     // technicians can't finish a car until the whole tech sheet is filled out
     if((st==="qc"||st==="completed")&&me&&me.role!=="manager"&&!j.done&&isWO(j)){ const m=techSheetMissing(j); if(m.length){ toast("Finish the tech sheet first: "+m.join(", ")); return false; } }
     j.status=st; j.done = (st==="qc"||st==="completed"||st==="picked_up");
@@ -6999,7 +7004,7 @@
         <div class="jdesc"><input data-p="${i}" data-f="desc" data-k="${p.lid}" value="${esc(p.desc)}" placeholder="Add a part\u2026">${has(p.desc)?X("data-dp",i):""}</div>
         ${inv?`<div class="hint"><span class="mono">#${esc(inv.partNo)}</span> \u00b7 ${inv.qty} in stock now</div>`:""}${p.declined?'<div class="hint"><span class="pill red">Customer declined</span></div>':""}
         <div class="jnums ${canCost()?"c4":""}"><label>Qty<input data-p="${i}" data-f="qty" data-k="${p.lid}" inputmode="decimal" class="num" value="${p.qty}"></label>
-          ${canCost()?`<label title="What the part cost us. Owners and the GM only.">Our cost<input data-p="${i}" data-f="cost" data-k="${p.lid}" inputmode="decimal" class="num cost-in" placeholder="\u2014" value="${c??""}"></label>`:""}
+          ${canCost()?`<label title="What the part cost us. Required before the work order can be completed.">Our cost<input data-p="${i}" data-f="cost" data-k="${p.lid}" inputmode="decimal" class="num cost-in" placeholder="\u2014" value="${c??""}"></label>`:""}
           <label>Price ea.<input data-p="${i}" data-f="price" data-k="${p.lid}" inputmode="decimal" class="num" placeholder="0.00" value="${Number(p.price)||has(p.desc)?p.price:""}"></label>
           <div class="jamt"><span>Amount</span><b class="mono" data-amt-p="${i}">${money(has(p.desc)?Number(p.qty||0)*Number(p.price||0):0)}</b></div></div></div>`; };
     const discRow=(d,i)=>`<div class="jrow ${has(d.desc)?"":"blank"}">
@@ -7407,7 +7412,7 @@
       const wpr=$("#woPickupRec"); if(wpr) wpr.onclick=()=>pickupRecord(db.jobs.find(x=>x.id===j.id)||existing);
       const wpe=$("#woPrintEst"); if(wpe) wpe.onclick=()=>{ if(!persistWO()) return; printCustReceipt(db.jobs.find(x=>x.id===j.id)||existing); };
       const qok=$("#woQcOk"), qbk=$("#woQcBack");
-      if(qok) qok.onclick=()=>{ if(!persistWO()) return; const live=db.jobs.find(x=>x.id===j.id)||existing; setStatus(live,"completed"); save(); toast("QC done \u2014 #"+(live.number||"")+" is ready for pickup"); openWO(live.id); };
+      if(qok) qok.onclick=()=>{ if(!persistWO()) return; const live=db.jobs.find(x=>x.id===j.id)||existing; if(setStatus(live,"completed")===false) return; save(); toast("QC done \u2014 #"+(live.number||"")+" is ready for pickup"); openWO(live.id); };
       if(qbk) qbk.onclick=()=>{ if(!persistWO()) return; const live=db.jobs.find(x=>x.id===j.id)||existing; setStatus(live,"in_progress"); save(); toast("Sent back to the technician"); openWO(live.id); };
       const wr=$("#woReady"); if(wr) wr.onclick=()=>{ if(!persistWO(true)) return; readyForPickup(db.jobs.find(x=>x.id===j.id)||existing); };
       const wsb=$("#wsOpen"); if(wsb) wsb.onclick=()=>{ pull(); if(j.status!=="estimate"){ j.wsViewedAt=Date.now(); j.wsViewedBy=me.id; } if(persistWO()) openWorksheet(j.id); };
