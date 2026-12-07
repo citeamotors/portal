@@ -145,6 +145,8 @@
   function rpc(name, a, me){
     var ok = function(x){ persist(); return J(Object.assign({ok: true}, x || {})); };
     var wo = function(id){ return T("work_orders").find(function(w){ return w.id === id; }); };
+    if(name === "parts_arrived"){ var pr = T("parts_requests").find(function(r){ return r.id === a.p_id; }); if(!pr || ["ordered", "shipped", "backordered"].indexOf(pr.status) < 0) return J({error: "not_on_order"});
+      pr.status = "arrived"; pr.arrived_by = me; pr.arrived_at = nowIso(); pr.updated_at = nowIso(); return ok(); }
     if(name === "tech_set_status"){ var w = wo(a.p_id); if(!w) return J({error: "not_found"});
       w.status = a.p_status; w.done = a.p_status === "completed"; w.completed_at = a.p_status === "completed" ? (w.completed_at || Date.now()) : null; w.updated_at = nowIso();
       if(a.p_status === "completed") T("job_time").forEach(function(t){ if(t.job_id === w.id && !t.end_ms) t.end_ms = Date.now(); });

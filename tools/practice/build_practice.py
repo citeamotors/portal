@@ -107,11 +107,29 @@ inventory = [dict(id=f"di{i}", part_no=pn, description=d, location=loc, vendor=v
 videos = [dict(id=f"dvid{i}", title=t, url=u, required=r, created_at=iso(now)) for i, (t, u, r) in enumerate([
     ("Welcome to the shop (demo)", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", True)])]
 
+# parts manager sample data: one ready to order, one on the way, one still looking, one shop request
+_w2, _w3, _w4 = work_orders[1], work_orders[2], work_orders[3]
+def PR(descr, status, w=None, lid=None, kind="car", reason="not_ordered", source="auto", **kw):
+    return dict(dict(id=U(), source=source, kind=kind, reason=reason, wo_id=w["id"] if w else None, part_lid=lid, descr=descr, qty=1, vehicle=None, vin=None, why=None, urgency="today" if reason == "not_ordered" else "week",
+                link=None, photo=None, part_no=None, pref_supplier=None, price_ceiling=None, status=status, status_note=None, chosen_option=None, order_id=None, requested_by=None, requested_name="Parts manager",
+                portal_ok_by=None, portal_ok_name=None, portal_ok_at=None, arrived_by=None, arrived_at=None, is_sample=True, created_at=iso(now), updated_at=iso(now)), **kw)
+_ord = dict(id=U(), supplier="O'Reilly Auto Parts", order_no="PRACTICE-1001", total=41.20, promised=day(0), tracking=None, status="ordered", approved_by_name="Kean", approved_via="chat", approved_at=iso(now), note=None, created_at=iso(now), updated_at=iso(now))
+parts_requests = [
+    PR("Front brake pads", "ready", _w2, _w2["parts"][0]["lid"]),
+    PR("Ignition coil", "new", _w3, _w3["parts"][0]["lid"]),
+    PR("Oil filter", "ordered", _w4, _w4["parts"][1]["lid"], order_id=_ord["id"], status_note="Ordered at O'Reilly Auto Parts #PRACTICE-1001, approved by Kean"),
+    PR("Shop towels (case)", "new", None, None, kind="shop", reason="manual", source="manual", requested_by=ALEX, requested_name="Alex", why="We are almost out", urgency="week"),
+]
+_r = parts_requests[0]["id"]
+parts_options = [
+    dict(id=U(), request_id=_r, rank=1, supplier="O'Reilly Auto Parts", part_no="BC1210", brand="Bosch QuietCast", descr="Front ceramic brake pads", cost=62.99, core=0, shipping=0, arrival="today by 2pm", arrival_date=day(0), link="https://www.oreillyauto.com/", note="Mid-grade ceramic, in stock locally", found_at=iso(now)),
+    dict(id=U(), request_id=_r, rank=2, supplier="RockAuto", part_no="17D1210CH", brand="ACDelco Gold", descr="Front ceramic brake pads", cost=48.79, core=0, shipping=9.99, arrival="Thursday", arrival_date=day(3), link="https://www.rockauto.com/", note="Cheaper, but 3 days out", found_at=iso(now)),
+]
 seed = {"__v": now.strftime("%Y%m%d%H%M%S"), "profiles": profiles, "team_pins": team_pins, "team_roles": team_roles, "shop_settings": shop_settings,
         "customers": customers, "vehicles": vehicles, "work_orders": work_orders, "payments": payments, "appointments": appointments, "punches": punches,
         "listings": listings, "leads": leads, "body_jobs": body_jobs, "body_parts": body_parts, "body_photos": [], "body_time": [], "body_events": [],
         "inventory": inventory, "videos": [dict(id="fd-training-video", title="Front Desk training (video)", description="Walk-through of the team portal for the front desk: intake, approvals, work orders, sending to technicians and pickup.", url="training-videos/front-desk-training.mp4", required=True, released_at=None, extra={}), dict(id="fd-training-practice", title="Front Desk practice (interactive)", description="Practice the front desk on made-up customers. The coach checks each step.", url="https://teams.citeamotors.com/practice/", required=True, released_at=None, extra={})], "job_time": [], "video_views": [], "estimate_requests": [], "worksheets": [], "customer_links": [],
-        "wo_costs": [], "part_costs": [], "car_deals": [], "team_info": [], "team_pay": [], "punch_edits": [], "qbo_links": [], "tech_skills": [], "dispatch_queue": [], "team_messages": [], "team_message_marks": [], "wo_drafts": [], "inventory_categories": []}
+        "wo_costs": [], "parts_requests": parts_requests, "parts_options": parts_options, "parts_orders": [_ord], "parts_events": [], "part_costs": [], "car_deals": [], "team_info": [], "team_pay": [], "punch_edits": [], "qbo_links": [], "tech_skills": [], "dispatch_queue": [], "team_messages": [], "team_message_marks": [], "wo_drafts": [], "inventory_categories": []}
 
 # ---------- build the page ----------
 s = open(SRC, encoding="utf-8").read()
