@@ -124,6 +124,7 @@
   .v-panel{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:31;width:min(420px,calc(100vw - 32px));max-height:55vh;overflow:auto;background:var(--surface,#fff);color:var(--ink);border:1px solid var(--hairline,#ddd);border-top:6px solid var(--black);box-shadow:0 10px 30px rgba(0,0,0,.3);padding:12px 14px}
   body.wo-open .v-panel{bottom:calc(152px + env(safe-area-inset-bottom))}
   @media (min-width:901px){ .v-panel,body.wo-open .v-panel{bottom:92px;right:24px} }
+  .v-usage{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--hairline,#ddd);font-size:12px;color:var(--graphite,#555)}.v-usage b{font-family:var(--mono,monospace);color:var(--ink)}.v-usage b.red{color:var(--red,#C8201F)}
   .v-head{display:flex;align-items:center;gap:10px}.v-head b{font-size:12px;letter-spacing:.2em;text-transform:uppercase}
   .v-heard{font-size:15px;margin:10px 0;min-height:22px;color:var(--ink)}
   .v-row{display:flex;gap:10px;align-items:center}
@@ -8642,7 +8643,7 @@
   async function aiHandle(text){
     const wait=aiLine("Thinking\u2026");
     let r=null; try{ const {data,error}=await sb.functions.invoke("ai-assist",{body:{text,page:tab,wo:aiWo(),history:ai.hist,today:todayStr()}}); if(error) throw error; r=data; }catch(e){ r={error:"network"}; }
-    if(wait) wait.remove();
+    if(wait) wait.remove(); aiUsage();
     if(r&&r.error==="not_configured"){ ai.off=true; return false; }
     if(!r||r.error){ vLog(false,"The AI couldn't answer right now, so I used the basic commands."); return false; }
     const cmds=(r.commands||[]).filter(Boolean);
@@ -8686,14 +8687,32 @@
         <div class="v-heard" id="vHeard">Tap the mic and tell me what you need.</div>
         <div class="v-row"><button class="v-mic" id="vMic" type="button" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
           <form id="vForm" class="v-form"><input id="vText" placeholder="Or type what you need\u2026" autocomplete="off" enterkeyhint="go"><button class="btn sm" type="submit">Go</button></form></div>
-        <div class="v-log" id="vLog"></div><div class="v-help hidden"></div>`;
+        <div class="v-log" id="vLog"></div><div class="v-help hidden"></div><div class="v-usage hidden" id="vUsage"></div>`;
       document.body.appendChild(p);
       p.querySelector("#vClose").onclick=()=>{ p.classList.add("hidden"); try{ vRec&&vRec.stop(); }catch(e){} };
       p.querySelector("#vMic").onclick=vListen;
       p.querySelector("#vHelpBtn").onclick=()=>{ const h=p.querySelector(".v-help"); if(h.classList.contains("hidden")) vShowHelp(); else h.classList.add("hidden"); };
       p.querySelector("#vForm").onsubmit=e=>{ e.preventDefault(); try{ if(vOn&&vRec) vRec.abort(); }catch(_){} const i=$("#vText"); const t=i.value; i.value=""; vHandle(t); };
     }
-    p.classList.remove("hidden");
+    p.classList.remove("hidden"); aiUsage();
+  }
+  // AI credit: tokens used since the last top-up and what's left (managers only; the database checks this too)
+  async function aiUsage(){
+    const el=$("#vUsage"); if(!el||!me||me.role!=="manager") return;
+    let r=null; try{ const {data,error}=await sb.rpc("ai_usage_summary"); if(error) throw error; r=data; }catch(e){ return; }
+    if(!r||r.error){ el.classList.add("hidden"); return; }
+    const n=x=>Number(x||0).toLocaleString("en-US"), d=x=>"$"+Number(x||0).toFixed(Number(x||0)<1?3:2);
+    const low=Number(r.left)<2;
+    el.innerHTML=`<span>${n(r.tokens)} tokens used · ${d(r.used)} of ${d(r.credit)}</span><span class="spacer"></span><b class="${low?"red":""}">${d(r.left)} left</b><button class="linkbtn" id="vCredit" type="button">Added credit?</button>`;
+    el.title=`Since ${new Date(r.since).toLocaleDateString()} · ${n(r.requests)} AI requests · this month ${n(r.month_tokens)} tokens (${d(r.month_cost)}). Check the real balance at platform.claude.com.`;
+    el.classList.remove("hidden");
+    el.querySelector("#vCredit").onclick=()=>{
+      modal(`<h2>AI credit</h2><p class="muted" style="margin-top:0">After you buy credit in the Claude Console, enter the balance it shows now. The count starts again from here.</p>
+        <label>Balance in the Console now<input id="acAmt" inputmode="decimal" class="num" placeholder="20.00" value="${Number(r.left).toFixed(2)}"></label>
+        <div class="row end" style="margin-top:14px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="acSave" type="button">Save</button></div>`);
+      $("#acSave").onclick=async()=>{ const v=parseFloat(String($("#acAmt").value).replace(/[^\d.]/g,"")); if(isNaN(v)){ toast("Enter an amount"); return; }
+        const {data,error}=await sb.rpc("ai_set_credit",{p_amount:v}); if(error||data&&data.error){ toast("Not saved: "+(error?error.message:data.error)); return; } closeModal(); toast("AI credit set to $"+v.toFixed(2)); aiUsage(); };
+    };
   }
   /* ---------- technician repair helper (AI): answers questions about the car on the screen; sees no customer or price details ---------- */
   const techAi={hist:[],busy:false,rec:null,on:false};

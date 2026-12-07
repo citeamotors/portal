@@ -13,6 +13,17 @@ const CORS = {
 };
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
+// $ per million tokens (input, output). Haiku 5.5 rate is for prompts up to 100k tokens.
+const PRICES: Record<string, [number, number]> = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [5, 25] };
+const costOf = (m: string, i: number, o: number) => { const p = PRICES[m] || [2, 10]; return (i * p[0] + o * p[1]) / 1e6; };
+async function logTokens(uid: string, feature: string, model: string, i: number, o: number) {
+  if (!i && !o) return;
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    await admin.from("ai_token_log").insert({ user_id: uid, feature, model, input_tokens: i, output_tokens: o, cost: costOf(model, i, o) });
+  } catch (_) { /* never block an answer over logging */ }
+}
+
 const SYSTEM = (name: string) => `You are the repair helper for the technicians at Citea Motors, an auto repair shop in Las Vegas. You are helping ${name}, a technician who is working on a car right now, often with dirty hands on a phone.
 
 How to answer:
@@ -58,6 +69,7 @@ Deno.serve(async (req) => {
   });
   if (!r.ok) return out({ error: "ai_error", detail: (await r.text()).slice(0, 300) }, 502);
   const res = await r.json();
+  await logTokens(u.user.id, "tech_helper", MODEL, Number(res.usage?.input_tokens || 0) + Number(res.usage?.cache_read_input_tokens || 0), Number(res.usage?.output_tokens || 0));
   const answer = (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim();
   return out({ answer: answer || "I couldn't come up with an answer. Try asking it another way.", left: Math.max(0, DAILY - (n as number)) });
 });

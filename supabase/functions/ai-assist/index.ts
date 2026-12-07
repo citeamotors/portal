@@ -49,6 +49,17 @@ const TOOLS = [
   { name: "respond", description: "Final answer: what to say and the portal commands to run.", input_schema: { type: "object", properties: { say: { type: "string" }, commands: { type: "array", items: { type: "string" } } }, required: ["say", "commands"] } },
 ];
 
+// $ per million tokens (input, output). Haiku 5.5 rate is for prompts up to 100k tokens.
+const PRICES: Record<string, [number, number]> = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [5, 25] };
+const costOf = (m: string, i: number, o: number) => { const p = PRICES[m] || [2, 10]; return (i * p[0] + o * p[1]) / 1e6; };
+async function logTokens(uid: string, feature: string, model: string, i: number, o: number) {
+  if (!i && !o) return;
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    await admin.from("ai_token_log").insert({ user_id: uid, feature, model, input_tokens: i, output_tokens: o, cost: costOf(model, i, o) });
+  } catch (_) { /* never block an answer over logging */ }
+}
+
 const like = (q: string) => "%" + String(q || "").replace(/[%_,()]/g, " ").trim() + "%";
 
 Deno.serve(async (req) => {
@@ -114,22 +125,25 @@ Deno.serve(async (req) => {
 
   const history = Array.isArray(body.history) ? body.history.slice(-6).filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role, content: m.content.slice(0, 800) })) : [];
   const messages: any[] = [...history, { role: "user", content: ctx + "\n\nRequest: " + text }];
+  let tin = 0, tout = 0;
+  const done = async (b: unknown, st = 200) => { await logTokens(u.user.id, "assistant", MODEL, tin, tout); return out(b, st); };
   for (let step = 0; step < 6; step++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model: MODEL, max_tokens: 900, system: SYSTEM(prof.name || "a team member", today), tools: TOOLS, tool_choice: { type: "any" }, messages }),
     });
-    if (!r.ok) return out({ error: "ai_error", detail: (await r.text()).slice(0, 300) }, 502);
+    if (!r.ok) return done({ error: "ai_error", detail: (await r.text()).slice(0, 300) }, 502);
     const res = await r.json();
+    tin += Number(res.usage?.input_tokens || 0) + Number(res.usage?.cache_read_input_tokens || 0) + Number(res.usage?.cache_creation_input_tokens || 0); tout += Number(res.usage?.output_tokens || 0);
     messages.push({ role: "assistant", content: res.content });
     const uses = (res.content || []).filter((c: any) => c.type === "tool_use");
     const fin = uses.find((c: any) => c.name === "respond");
-    if (fin) return out({ say: String(fin.input.say || ""), commands: (fin.input.commands || []).map(String).slice(0, 15) });
-    if (!uses.length) return out({ say: (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join(" ").trim(), commands: [] });
+    if (fin) return done({ say: String(fin.input.say || ""), commands: (fin.input.commands || []).map(String).slice(0, 15) });
+    if (!uses.length) return done({ say: (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join(" ").trim(), commands: [] });
     const results = [];
     for (const t of uses) results.push({ type: "tool_result", tool_use_id: t.id, content: JSON.stringify(await run(t.name, t.input || {})).slice(0, 6000) });
     messages.push({ role: "user", content: results });
   }
-  return out({ say: "That took too many steps. Try asking a smaller piece.", commands: [] });
+  return done({ say: "That took too many steps. Try asking a smaller piece.", commands: [] });
 });
