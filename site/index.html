@@ -1087,6 +1087,14 @@
   .fifo-n{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1.5px solid var(--ink);padding:6px 4px}
   .fifo-n b{font-size:22px;line-height:1}.fifo-n span{font-size:12px;font-weight:600;margin-top:4px}.fifo-n small{font-size:11px;color:var(--muted,#666)}
   .fifo-hint+.fifo-row .fifo-n{background:#C8201F;border-color:#C8201F;color:#fff}.fifo-hint+.fifo-row .fifo-n small{color:#fff}
+  .pm-list{display:flex;flex-direction:column;gap:10px;max-width:900px}
+  .pm-item{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;background:var(--surface);border:1px solid var(--hairline);padding:12px 14px}
+  .pm-main{min-width:0;flex:1;font-size:13.5px;line-height:1.5}.pm-what{font-size:14.5px;margin-bottom:2px}
+  .pm-found{margin:8px 0 2px;padding:8px 10px;border-left:3px solid #C8201F;background:var(--sub)}
+  .pm-acts{display:flex;flex-direction:column;gap:6px;flex:none}.pm-acts .btn{white-space:nowrap}
+  .pm-next{margin:6px 0 0}
+  .pm-wo{margin:10px 0;padding:10px 12px;border:1px solid var(--hairline);background:var(--sub);font-size:13px}.pm-woline{margin:4px 0}
+  @media(max-width:700px){.pm-item{flex-direction:column}.pm-acts{flex-direction:row;flex-wrap:wrap}}
   .scope-tog button.on{background:var(--ink);color:var(--surface,#fff)}
   .scope-tog button:focus-visible{outline:3px solid #C8201F;outline-offset:1px}
   .aa-q{display:grid;grid-template-columns:22px 1fr auto;gap:8px;font-size:13px;padding:4px 0;border-top:1px solid var(--hairline)}
@@ -2219,16 +2227,16 @@
     $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
     loadOnClock().then(()=>{ if(db.onClock) scheduleRender(); });
     warmVinScanner();
-    voiceSetup(); techAiSetup();
+    voiceSetup(); techAiSetup(); partsLoad();
     $("#whoName").textContent=me.name; $("#whoRole").textContent= roleLabel(me);
     $("#whoInit").textContent=(me.name||"?").slice(0,1).toUpperCase();
     const mgr = me.role==="manager";
     TITLES.reports=me.finance?"Accounting":"Reports";
     const groups = (mgr
-      ? [["Shop",["wip","calendar","board","customers","inventory",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),...(worksOnCars(me)&&me.dbRole!=="owner"?[["My work",["jobs"]]]:[]),["Website",["forsale","leads"]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[])]]]
-      : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","inbox","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr&&(canPage("team")||canPage("timesheets"))||k==="logins"||(k!=="team"&&canPage(k)))]).filter(([g,keys])=>keys.length);
+      ? [["Shop",["wip","calendar","board","customers","inventory","parts",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),...(worksOnCars(me)&&me.dbRole!=="owner"?[["My work",["jobs"]]]:[]),["Website",["forsale","leads"]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[])]]]
+      : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","inbox","parts","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr&&(canPage("team")||canPage("timesheets"))||k==="logins"||(k!=="team"&&canPage(k)))]).filter(([g,keys])=>keys.length);
     $("#tabs").innerHTML = groups.map(([g,keys])=>`<div class="sect">${g}</div>`+keys.map(k=>
-      `<button data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${TITLES[k]}</span>${k==="leads"?'<span class="count red hidden" id="leadCount"></span>':""}${k==="wip"?'<span class="count" id="wipCount"></span>':""}${k==="inbox"?'<span class="count red hidden" id="msgCount"></span>':""}</button>`).join("")).join("");
+      `<button data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${TITLES[k]}</span>${k==="leads"?'<span class="count red hidden" id="leadCount"></span>':""}${k==="wip"?'<span class="count" id="wipCount"></span>':""}${k==="parts"?'<span class="count red hidden" id="partsCount"></span>':""}${k==="inbox"?'<span class="count red hidden" id="msgCount"></span>':""}</button>`).join("")).join("");
     $("#tabs").onclick = e=>{ const b=e.target.closest("button"); if(b){ if(b.dataset.tab==="team") viewTeam.open=null; show(b.dataset.tab); $("#app").classList.remove("nav-open"); } };
     $("#menuBtn").onclick = ()=>$("#app").classList.toggle("nav-open");
     $("#app").classList.remove("nav-open"); document.querySelector(".topbar").classList.remove("search-open");
@@ -2306,7 +2314,7 @@
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t||(b.dataset.tab==="team"&&(t==="timesheets"||t==="earnings"))));
     $("#pageTitle").textContent = (innerWidth<=480&&SHORT_TITLES[t])||TITLES[t]||"";
     document.querySelector(".topbar").classList.remove("search-open");
-    ({inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
+    ({inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
     updateChrome(); window.scrollTo(0,0); logAct("page",TITLES[t]||t);
     setRoute("#"+slugOf(t)+(t==="reports"&&viewReports.cat?"/"+viewReports.cat:""));
   }
@@ -7074,6 +7082,7 @@
     const tags=[ j.priority==="high"?'<span class="pill red">Urgent</span>':"", schedPill(j), j.status==="estimate"&&woMissing(j)?'<span class="pill" style="background:var(--graphite);color:#fff">Write-up not finished</span>':"", showStatus&&!(j.status==="approved"&&apr)&&j.status!=="waiting_parts"?statusPill(j.status):"", j.status==="waiting_parts"?`<span class="pill red">${esc(waitLabel(j))}</span>`:"",
       apr&&apr.own?'<span class="pill green">Shop car</span>':apr?'<span class="pill green">Approved</span>':lastApproval(j)?'<span class="pill red">New estimate not approved</span>':j.status==="estimate"?'<span class="pill red">Not approved</span>':"",
       run?`<span class="pill work">\u25cf ${esc([...new Set(runs.map(r=>userName(r.userId)))].join(", "))} working</span>`:"",
+      canCost()&&PARTS.rows.some(r=>r.wo_id===j.id&&r.status==="ready")?'<span class="pill red">Part ready to order</span>':"", PARTS.rows.some(r=>r.wo_id===j.id&&P_WAY.includes(r.status))?'<span class="pill">Parts on the way</span>':"",
       er&&er.status==="declined"?`<span class="pill red">Customer declined estimate ${esc(tm(er.decided_at||er.created_at))}</span>`:!apr&&er&&er.status==="sent"&&(j.status==="estimate"||lastApproval(j))?(er.seen_at?`<span class="pill appr" style="background:var(--graphite)">Customer opened ${j.status==="estimate"?"":"revised "}estimate ${esc(tm(er.seen_at))}</span>`:`<span class="pill prog">${j.status==="estimate"?"Estimate":"Revised estimate"} sent ${esc(tm(er.created_at))}</span><span class="pill">Not opened yet</span>`):"" ].join("");
     return `<div class="wocard ${j.priority==="high"?"urgent":""}" data-wo="${j.id}" draggable="true" role="button" tabindex="0">
       <div class="wo-top"><div class="wo-txt">
@@ -7245,6 +7254,7 @@
                 ${existing&&me.role==="manager"&&!["completed","picked_up"].includes(j.status)?`<button class="btn ghost" id="woPrintEst" type="button">Print estimate</button>`:""}
                 ${existing&&me.role==="manager"&&j.status==="qc"?`<div class="qc-box"><b>Final QC</b><span>The technician finished this car. Check the tech notes and the estimate, make any changes, then move it on.</span><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="woQcOk" type="button">QC done \u00b7 ready for pickup</button><button class="btn ghost" id="woQcBack" type="button">Send back to the technician</button></div></div>`:""}
                 ${existing&&me.role==="manager"&&j.customerId&&j.status==="picked_up"?`<button class="btn ghost" id="woReview" type="button">${j.reviewAsked?"Review requested \u2713 \u00b7 ask again":"Ask for a Google review"}</button>`:""}
+                ${existing?partsWoLines(j):""}
                 <div class="row" style="gap:8px">${existing&&(me.dbRole==="owner"||me.dbRole==="gm")&&can("delete")?'<button class="btn ghost sm" id="woDel">Delete complete work order</button>':""}<span class="spacer"></span><button class="btn ghost sm" id="woCancel">${existing?"Close":"Cancel"}</button></div>
               </div>
             </div>
@@ -7442,6 +7452,7 @@
       ["#vVin","#vModel"].forEach(s=>$(s).addEventListener("input",hints)); hints();
       $("#woSave").onclick=saveWO; const ms=$("#mSave"); if(ms) ms.onclick=saveWO;
       // owners and the GM only (the server enforces it too); a reason is required and a full copy is kept with who/when/why
+      { const g=$("#pmGo"); if(g) g.onclick=()=>show("parts"); }
       const d=$("#woDel"); if(d) d.onclick=()=>{ if(!(me.dbRole==="owner"||me.dbRole==="gm")){ toast("Only owners and the GM can delete a work order."); return; }
         const pay=paysOf(existing).length;
         modal(`<h2>Delete the complete work order?</h2><p class="muted" style="margin-top:0">Parts on it go back into inventory. Logged tech time is kept. A copy is saved with your name, the time and the reason.</p>
@@ -8147,6 +8158,133 @@
         if(viewInventory.cat===x.id) viewInventory.cat=""; closeModal(); viewInventory(); };
     });
   }
+  /* ---------- Parts manager: the queue of parts to find, order and track ---------- */
+  const PARTS={rows:[],opts:[],orders:[],at:0,err:false};
+  const P_ST={new:"Looking",searching:"Looking",ready:"Ready to order",approved:"Approved, waiting to be ordered",ordered:"Ordered",shipped:"Shipped",backordered:"Back-ordered",arrived:"Arrived",installed:"Installed",returned:"Returned",skipped:"Skipped",cancelled:"Cancelled",not_needed:"No parts needed",not_found:"Couldn\u2019t find it"};
+  const P_OPEN=["new","searching","ready","approved"], P_WAY=["ordered","shipped","backordered"];
+  // suggested customer price from our cost: cheaper parts are marked up more (a suggestion only; the price is still set by hand)
+  const partsSuggest=c=>{ c=Number(c)||0; if(c<=0) return 0; const m=c<10?3:c<25?2.5:c<75?2:c<200?1.7:c<500?1.5:c<1000?1.4:1.3; return Math.max(1,Math.ceil(c*m))-0.01; };
+  const partsOptOf=(r,rank)=>PARTS.opts.filter(o=>o.request_id===r.id).sort((a,b)=>a.rank-b.rank)[rank||0]||null;
+  const partsPick=r=>PARTS.opts.find(o=>o.id===r.chosen_option)||partsOptOf(r,0);
+  const partsOptCost=o=>r2(Number(o.cost||0)+Number(o.core||0));
+  function partsBadge(){ const b=$("#partsCount"); if(!b) return; const n=canCost()?PARTS.rows.filter(r=>r.status==="ready").length:0; b.textContent=n; b.classList.toggle("hidden",!n); }
+  async function partsLoad(){
+    try{ const since=new Date(Date.now()-45*864e5).toISOString();
+      const {data,error}=await sb.from("parts_requests").select("*").gte("updated_at",since).order("created_at",{ascending:false}).limit(600); if(error) throw error;
+      PARTS.rows=data||[];
+      if(canCost()){ const live=PARTS.rows.filter(r=>["ready","approved"].concat(P_WAY).includes(r.status)).map(r=>r.id).slice(0,150);
+        const [o,d]=await Promise.all([live.length?sb.from("parts_options").select("*").in("request_id",live).order("rank"):Promise.resolve({data:[]}), sb.from("parts_orders").select("*").order("created_at",{ascending:false}).limit(200)]);
+        PARTS.opts=o.data||[]; PARTS.orders=d.data||[]; }
+      PARTS.at=Date.now(); PARTS.err=false; }catch(e){ PARTS.err=true; }
+    partsBadge();
+  }
+  const partsFor=r=>{ const j=r.wo_id&&db.jobs.find(x=>x.id===r.wo_id);
+    if(r.kind==="shop") return "The shop"; if(r.kind==="other") return "Other";
+    if(j) return `#${esc(String(j.number||""))} ${esc((custOf(j)||{}).name||"")} \xb7 ${esc(vehOf(j))}`;
+    return esc(r.vehicle||r.vin||"A car with no work order yet"); };
+  const partsWhen=d=>d?new Date(d).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
+  const partsLink=u=>/^https?:\/\//i.test(String(u||""))?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open the listing</a>`:"";
+  function viewParts(){
+    const mgr=canCost();
+    const draw=()=>{
+      if(tab!=="parts") return;
+      const rows=PARTS.rows, T=viewParts.tab||(mgr?"ready":"mine");
+      const sets={ ready:rows.filter(r=>["ready","approved"].includes(r.status)), look:rows.filter(r=>["new","searching","not_found"].includes(r.status)), way:rows.filter(r=>P_WAY.includes(r.status)),
+        mine:rows.filter(r=>r.requested_by===me.id), done:rows.filter(r=>["arrived","installed","returned","skipped","not_needed","cancelled"].includes(r.status)).slice(0,80) };
+      const tabs=mgr?[["ready","Ready to order"],["look","Looking"],["way","On the way"],["done","Done"],["mine","My requests"]]:[["mine","My requests"],["way","On the way"]];
+      const urg=r=>r.urgency==="today"&&P_OPEN.includes(r.status)?'<span class="pill red">Needed today</span> ':"";
+      const item=r=>{ const o=mgr?partsPick(r):null, alt=mgr?PARTS.opts.filter(x=>x.request_id===r.id&&(!o||x.id!==o.id))[0]:null, ord=mgr&&r.order_id?PARTS.orders.find(x=>x.id===r.order_id):null;
+        const found=o?`<div class="pm-found"><b>${r.status==="ready"?"Ready to order":"Chosen"}:</b> ${esc(o.descr||r.descr)} at <b>${esc(o.supplier)}</b>, <span class="mono">${money(partsOptCost(o))}</span>${Number(o.core)?` <span class="muted">(includes ${money(o.core)} core)</span>`:""}${o.arrival?`, arrives ${esc(o.arrival)}`:""}
+            <div class="muted">${[o.brand,o.part_no?"#"+o.part_no:"",o.note].filter(Boolean).map(esc).join(" \xb7 ")} ${partsLink(o.link)}</div>
+            ${r.kind==="car"?`<div class="muted">Suggested customer price <span class="mono">${money(partsSuggest(o.cost))}</span> each</div>`:""}
+            ${alt?`<div class="muted">Other option: ${esc(alt.supplier)}, <span class="mono">${money(partsOptCost(alt))}</span>${alt.arrival?`, arrives ${esc(alt.arrival)}`:""} ${[alt.brand,alt.part_no?"#"+alt.part_no:""].filter(Boolean).map(esc).join(" \xb7 ")} ${partsLink(alt.link)}</div>`:""}</div>`:"";
+        const acts=[];
+        if(mgr&&r.status==="ready"&&o){ acts.push(`<button class="btn sm" data-pok="${r.id}" type="button">Approve</button>`); if(alt) acts.push(`<button class="btn ghost sm" data-palt="${r.id}" type="button">Pick the other option</button>`); }
+        if(mgr&&r.status==="approved") acts.push(`<button class="btn ghost sm" data-pundo="${r.id}" type="button">Undo approval</button>`);
+        if(mgr&&P_OPEN.includes(r.status)) acts.push(`<button class="btn ghost sm" data-pskip="${r.id}" type="button">${r.reason==="not_ordered"?"Already have it":"Skip"}</button>`);
+        if(P_WAY.includes(r.status)) acts.push(`<button class="btn sm" data-parr="${r.id}" type="button">Arrived</button>`);
+        if(mgr&&r.status==="arrived") acts.push(`<button class="btn ghost sm" data-pset="${r.id}:installed" type="button">Installed</button><button class="btn ghost sm" data-pset="${r.id}:returned" type="button">Returned</button>`);
+        return `<div class="pm-item"><div class="pm-main"><div class="pm-what">${urg(r)}<b>${esc(r.descr)}</b>${Number(r.qty)!==1?` <span class="mono">\xd7 ${esc(String(r.qty))}</span>`:""} <span class="pill ${r.status==="ready"?"red":["arrived","installed"].includes(r.status)?"green":""}">${esc(P_ST[r.status]||r.status)}</span></div>
+          <div class="muted">For ${partsFor(r)}${r.why?` \xb7 ${esc(r.why)}`:""}</div>
+          <div class="muted">${r.source==="auto"?"Found by the parts manager":"Requested by "+esc(r.requested_name||userName(r.requested_by))} \xb7 ${esc(partsWhen(r.created_at))}${r.part_no?` \xb7 part # ${esc(r.part_no)}`:""}${r.pref_supplier?` \xb7 prefers ${esc(r.pref_supplier)}`:""}${mgr&&r.price_ceiling?` \xb7 up to ${money(r.price_ceiling)}`:""} ${partsLink(r.link).replace("Open the listing","What they want")}</div>
+          ${found}
+          ${r.status==="approved"?`<div class="hint pm-next">Approved by ${esc(r.portal_ok_name||"a manager")} ${esc(partsWhen(r.portal_ok_at))}. To place the order, tell Claude \u201corder the approved parts\u201d.</div>`:""}
+          ${ord?`<div class="muted">Order ${esc(ord.order_no||"")} at ${esc(ord.supplier)}${ord.promised?` \xb7 promised ${esc(ord.promised)}`:""}${ord.tracking?` \xb7 tracking ${esc(ord.tracking)}`:""} \xb7 approved by ${esc(ord.approved_by_name)}</div>`:""}
+          ${r.status_note&&!["new","ready","approved"].includes(r.status)?`<div class="muted">${esc(r.status_note)}</div>`:""}</div>
+          ${acts.length?`<div class="pm-acts">${acts.join("")}</div>`:""}</div>`; };
+      const list=sets[T]||[];
+      const empty={ready:"Nothing is waiting for a yes.",look:"The parts manager has nothing left to look for.",way:"No parts are on the way.",done:"Nothing here yet.",mine:"You haven\u2019t asked for anything yet. Use \u201cAdd a part\u201d."}[T];
+      $("#view").innerHTML=`<div class="board-tools">${tabs.map(([k,l])=>`<button class="chip ${T===k?"on":""}" data-ptab="${k}" type="button">${l}<span class="c">${(sets[k]||[]).length}</span></button>`).join("")}<span class="spacer"></span><button class="btn sm" id="pmAdd" type="button">+ Add a part</button></div>
+        <div class="hint" style="margin:0 0 10px">${mgr?"The parts manager checks work orders on its own, finds each part at the best supplier and lists it here. Approve the one you want, then tell Claude to place the order. Nothing is bought without a manager\u2019s yes.":"Ask for a part, a tool or shop supplies here. A manager approves it and you\u2019ll see it under On the way. Tap Arrived when it\u2019s on the shelf."}</div>
+        ${PARTS.err?'<div class="empty">Couldn\u2019t load parts. Check the connection and open this page again.</div>':!PARTS.at?'<div class="empty">Loading\u2026</div>':list.length?`<div class="pm-list">${list.map(item).join("")}</div>`:`<div class="empty">${empty}</div>`}`;
+      const V=$("#view"), find=id=>PARTS.rows.find(r=>r.id===id);
+      const upd=async(id,patch,msg)=>{ const {error}=await sb.from("parts_requests").update(patch).eq("id",id); if(error){ toast("Not saved: "+(error.message||"try again")); return false; } Object.assign(find(id)||{},patch); if(msg) toast(msg); await partsLoad(); draw(); return true; };
+      V.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{ viewParts.tab=b.dataset.ptab; draw(); });
+      $("#pmAdd").onclick=()=>partsAddModal(draw);
+      V.querySelectorAll("[data-pok]").forEach(b=>b.onclick=()=>partsApprove(find(b.dataset.pok),draw));
+      V.querySelectorAll("[data-palt]").forEach(b=>b.onclick=()=>{ const r=find(b.dataset.palt), cur=partsPick(r), alt=PARTS.opts.find(x=>x.request_id===r.id&&x.id!==cur.id); if(alt) upd(r.id,{chosen_option:alt.id},"Switched to the other option"); });
+      V.querySelectorAll("[data-pundo]").forEach(b=>b.onclick=()=>upd(b.dataset.pundo,{status:"ready"},"Approval undone"));
+      V.querySelectorAll("[data-pskip]").forEach(b=>b.onclick=()=>{ const r=find(b.dataset.pskip); upd(r.id,{status:"skipped",status_note:r.reason==="not_ordered"?"Already have it":"Skipped by "+me.name},"Skipped"); });
+      V.querySelectorAll("[data-pset]").forEach(b=>b.onclick=()=>{ const [id,st]=b.dataset.pset.split(":"); upd(id,{status:st},P_ST[st]); });
+      V.querySelectorAll("[data-parr]").forEach(b=>b.onclick=async()=>{ b.disabled=true; const {data,error}=await sb.rpc("parts_arrived",{p_id:b.dataset.parr}); if(error||(data&&data.error)){ toast("Not saved: try again"); b.disabled=false; return; } toast("Marked arrived"); await partsLoad(); draw(); });
+    };
+    draw(); partsLoad().then(draw);
+    clearInterval(tick); tick=setInterval(()=>{ if(!$("#modalRoot").innerHTML) partsLoad().then(draw); },60000);
+  }
+  // a manager's Approve picks the option and puts the customer price on the work order; buying still waits for the yes to Claude
+  function partsApprove(r,done){
+    const o=partsPick(r); if(!r||!o) return;
+    const j=r.kind==="car"&&r.wo_id&&db.jobs.find(x=>x.id===r.wo_id), line=j&&r.part_lid&&(j.parts||[]).find(p=>p.lid===r.part_lid);
+    const needPrice=j&&(!line||!(Number(line.price)>0)), sug=partsSuggest(o.cost);
+    modal(`<h2>Approve this part</h2><p style="margin-top:0"><b>${esc(o.descr||r.descr)}</b> at ${esc(o.supplier)} \xb7 our cost <span class="mono">${money(partsOptCost(o))}</span>${o.arrival?` \xb7 arrives ${esc(o.arrival)}`:""}</p>
+      ${needPrice?`<label>Customer price, each</label><input id="paPrice" type="number" step="0.01" min="0" value="${sug.toFixed(2)}" style="max-width:180px"><div class="hint">Suggested from our cost. Change it to whatever you want to charge. It goes on work order #${esc(String(j.number||""))}${j.status!=="estimate"&&!isOwnCar(j)?"; a higher total means the customer approves again":""}.</div>`:""}
+      <div class="hint">This picks the part. The order is placed after a manager tells Claude to order it.</div>
+      <div class="row end" style="margin-top:12px"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="paOk" type="button">Approve</button></div>`, root=>{
+      root.querySelector("#paOk").onclick=async()=>{ const btn=root.querySelector("#paOk"); btn.disabled=true;
+        const patch={status:"approved",chosen_option:o.id};
+        if(needPrice){ const pr=r2(root.querySelector("#paPrice").value); if(!(pr>=0)){ toast("Enter a price"); btn.disabled=false; return; }
+          if(line){ line.price=pr; } else { const lid=uid(); patch.part_lid=lid; j.parts=j.parts||[]; j.parts.push({lid,desc:o.descr||r.descr,qty:Number(r.qty)||1,price:pr,partNo:o.part_no||""}); } }
+        const {error}=await sb.from("parts_requests").update(patch).eq("id",r.id);
+        if(error){ if(needPrice&&!line) j.parts=j.parts.filter(p=>p.lid!==patch.part_lid); toast("Not saved: "+(error.message||"try again")); btn.disabled=false; return; }
+        if(needPrice) save();
+        closeModal(); toast("Approved. Tell Claude to place the order."); await partsLoad(); done&&done(); };
+    });
+  }
+  function partsAddModal(done){
+    const open=db.jobs.filter(j=>isWO(j)&&j.status!=="picked_up").sort((a,b)=>Number(b.number||0)-Number(a.number||0));
+    modal(`<h2>Add a part</h2>
+      <label>What do you need?</label><input id="pnWhat" placeholder="Front brake pads, shop towels, 10mm sockets\u2026" maxlength="200">
+      <div class="two"><div><label>How many</label><input id="pnQty" type="number" min="1" step="1" value="1"></div>
+        <div><label>How soon</label><select id="pnUrg"><option value="today">Today</option><option value="week" selected>This week</option><option value="whenever">Whenever</option></select></div></div>
+      <label>Who is it for?</label><div class="scope-tog" id="pnKind" role="group">${[["car","A car"],["shop","The shop"],["other","Other"]].map(([k,l],i)=>`<button type="button" data-k="${k}" class="${i?"":"on"}">${l}</button>`).join("")}</div>
+      <div id="pnCar"><label>Work order</label><select id="pnWo"><option value="">No work order yet</option>${open.map(j=>`<option value="${esc(j.id)}">#${esc(String(j.number||""))} ${esc((custOf(j)||{}).name||"")} \xb7 ${esc(vehOf(j))}</option>`).join("")}</select>
+        <div id="pnVehBox"><label>VIN or year, make and model</label><input id="pnVeh" placeholder="2019 Honda Civic 1.5L, or the VIN" maxlength="120"></div></div>
+      <label>Why, or what is it for?</label><input id="pnWhy" maxlength="300" placeholder="Optional">
+      <div class="two"><div><label>Part number</label><input id="pnNo" maxlength="80" placeholder="Optional"></div><div><label>Preferred store</label><input id="pnSup" maxlength="80" placeholder="Optional"></div></div>
+      <div class="two"><div><label>Link to what you want</label><input id="pnLink" type="url" maxlength="500" placeholder="Optional"></div><div><label>Most to spend ($)</label><input id="pnMax" type="number" min="0" step="0.01" placeholder="Optional"></div></div>
+      <div class="row end" style="margin-top:12px"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="pnSave" type="button">Send request</button></div>`, root=>{
+      let kind="car"; const q=s=>root.querySelector(s);
+      const sync=()=>{ q("#pnCar").classList.toggle("hidden",kind!=="car"); q("#pnVehBox").classList.toggle("hidden",!!q("#pnWo").value); };
+      root.querySelectorAll("#pnKind button").forEach(b=>b.onclick=()=>{ kind=b.dataset.k; root.querySelectorAll("#pnKind button").forEach(x=>x.classList.toggle("on",x===b)); sync(); });
+      q("#pnWo").onchange=sync; sync();
+      q("#pnSave").onclick=async()=>{ const what=q("#pnWhat").value.trim(); if(!what){ toast("Say what you need"); return; }
+        const wo=kind==="car"?q("#pnWo").value:"", j=wo&&db.jobs.find(x=>x.id===wo), veh=q("#pnVeh").value.trim();
+        if(kind==="car"&&!wo&&!veh){ toast("Pick a work order or type the car"); return; }
+        const isVin=/^[A-HJ-NPR-Z0-9]{17}$/i.test(veh), link=q("#pnLink").value.trim();
+        const row={kind,descr:what,qty:Math.max(1,Number(q("#pnQty").value)||1),urgency:q("#pnUrg").value,why:q("#pnWhy").value.trim()||null,part_no:q("#pnNo").value.trim()||null,pref_supplier:q("#pnSup").value.trim()||null,
+          link:/^https?:\/\//i.test(link)?link:null,price_ceiling:Number(q("#pnMax").value)>0?Number(q("#pnMax").value):null,wo_id:wo||null,vehicle:j?vehOf(j):(kind==="car"&&!isVin?veh:null),vin:j?(j.vin||null):(isVin?veh.toUpperCase():null),
+          requested_by:me.id,requested_name:me.name,source:"manual",status:"new"};
+        q("#pnSave").disabled=true; const {error}=await sb.from("parts_requests").insert(row);
+        if(error){ toast("Not saved: "+(error.message||"try again")); q("#pnSave").disabled=false; return; }
+        closeModal(); toast("Request sent to the parts manager"); viewParts.tab="mine"; await partsLoad(); done&&done(); };
+    });
+  }
+  // the line shown on a work order and its card
+  const partsOfWO=j=>PARTS.rows.filter(r=>r.wo_id===j.id&&!["cancelled","skipped","not_needed"].includes(r.status)&&!(r.reason==="labor_only"&&!canCost()));
+  function partsWoLines(j){ const rs=partsOfWO(j).filter(r=>r.reason!=="labor_only"||r.status==="ready"); if(!rs.length) return "";
+    return `<div class="pm-wo"><div class="jsub">Parts manager</div>${rs.map(r=>{ const o=canCost()&&["ready","approved"].includes(r.status)?partsPick(r):null;
+      return `<div class="pm-woline"><span class="pill ${r.status==="ready"?"red":["arrived","installed"].includes(r.status)?"green":""}">${esc(P_ST[r.status]||r.status)}</span> ${o?`${esc(o.descr||r.descr)} at ${esc(o.supplier)}, <span class="mono">${money(partsOptCost(o))}</span>${o.arrival?`, arrives ${esc(o.arrival)}`:""} ${partsLink(o.link)}`:esc(r.descr)}</div>`; }).join("")}
+      ${canPage("parts")?'<button class="linkbtn" id="pmGo" type="button">Open the Parts page</button>':""}</div>`; }
   function viewInventory(){
     const q=(viewInventory.q||"").toLowerCase(), low=!!viewInventory.low, cats=invCats(), mgr=me.role==="manager";
     let cat=viewInventory.cat||""; if(cat&&cat!=="none"&&!cats.some(c=>c.id===cat)) cat=viewInventory.cat="";
