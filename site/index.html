@@ -2956,7 +2956,7 @@
     };
     draw();
   }
-  const LEAD_KIND={contact:"Message",availability:"Car question",trade:"Sell / trade",service:"Service request",test_drive:"Test drive"};
+  const LEAD_KIND={contact:"Message",availability:"Car question",trade:"Sell / trade",service:"Service request",test_drive:"Test drive",job_application:"Job application"};
   function viewLeads(){
     if(!web.leads){ $("#view").innerHTML='<div class="card"><div class="empty">Loading\u2026</div></div>'; loadWeb().then(()=>{ if(tab==="leads") viewLeads(); }); return; }
     const f=viewLeads.f||"new", list=web.leads.filter(l=>f==="all"||l.status===f);
@@ -2965,7 +2965,7 @@
     $("#view").innerHTML=`<div class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">Website leads</h2><span class="spacer"></span><button class="btn ghost sm" id="ldRef" type="button">Refresh</button></div>
       <div class="jtabs">${[["new","New"],["done","Done"],["all","All"]].map(([k,l])=>`<button type="button" class="${k===f?"on":""}" data-ldf="${k}">${l}<span>${k==="all"?web.leads.length:web.leads.filter(x=>x.status===k).length}</span></button>`).join("")}</div>
       ${list.length?list.map(l=>{ const d=l.data||{}, car=l.listing_id&&(web.cars||[]).find(c=>c.id===l.listing_id), ph=String(l.phone||"").replace(/[^\d+]/g,"");
-        const extra=Object.entries(d).filter(([k,v])=>!skip.has(k)&&v).map(([k,v])=>`<span><b>${esc(k.replace(/_/g," "))}:</b> ${esc(v)}</span>`).join("");
+        const extra=Object.entries(d).filter(([k,v])=>!skip.has(k)&&v).map(([k,v])=>`<span><b>${esc(k.replace(/_/g," "))}:</b> ${k==="resume_link"&&/^https?:\/\//i.test(String(v))?`<a href="${esc(String(v))}" target="_blank" rel="noopener noreferrer">open link</a>`:esc(v)}</span>`).join("");
         return `<div class="lead ${l.status==="new"?"new":""}"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill ${l.status==="new"?"red":""}">${esc(LEAD_KIND[l.kind]||l.kind)}</span><b>${esc(l.name||"")}</b><span class="spacer"></span><span class="muted" style="font-size:12.5px">${esc(when(l.created_at))}</span></div>
           ${d.vehicle||car?`<div style="margin-top:6px;font-size:13.5px">About: <b>${esc(d.vehicle||lstName(car))}</b></div>`:""}
           ${l.message?`<p style="margin:8px 0;white-space:pre-wrap">${esc(l.message)}</p>`:""}${extra?`<div class="lead-x">${extra}</div>`:""}
