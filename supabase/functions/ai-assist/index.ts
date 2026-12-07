@@ -35,6 +35,7 @@ Rules:
 - Only use the commands above. Put them in order; if a task needs a work order that is not already open, first add "open <name>" (or "new work order ...").
 - Never invent prices, hours, phone numbers or VINs. Use what the person said, or ask.
 - If the request is unclear or a needed detail is missing, return no commands and ask one short question.
+- Work order status names in the data and what the board calls them: estimate = Estimates; approved = Approved (in the queue); in_progress = In progress; waiting_parts = Waiting (the "wait" field says why: parts, customer or diag); qc = Final QC; completed = Ready for pickup; picked_up = Picked up (gone). Count with these exact meanings.
 - Shop pricing: labor $179/hr ($199/hr for Tesla); diagnostic fee $179 ($199 Tesla); credit cards get a 3.5% surcharge.
 - Customer texts always go through Google Voice (the text commands already do this).
 - Call people "team members". Do not use the word "owner"; say "manager".
@@ -43,7 +44,7 @@ Rules:
 const TOOLS = [
   { name: "find_customers", description: "Find customers by name or phone.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
   { name: "find_work_orders", description: "Find work orders by customer name, vehicle, VIN or work order number. Returns status and vehicle.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
-  { name: "open_work_orders", description: "List open work orders (not picked up), newest first.", input_schema: { type: "object", properties: {} } },
+  { name: "open_work_orders", description: "List every open work order (not picked up), newest first, with status and wait reason. Use it to count cars by status.", input_schema: { type: "object", properties: {} } },
   { name: "appointments", description: "List appointments for a date (YYYY-MM-DD).", input_schema: { type: "object", properties: { date: { type: "string" } }, required: ["date"] } },
   { name: "find_parts", description: "Find parts in inventory by name or part number (shows quantity on the shelf and price).", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
   { name: "respond", description: "Final answer: what to say and the portal commands to run.", input_schema: { type: "object", properties: { say: { type: "string" }, commands: { type: "array", items: { type: "string" } } }, required: ["say", "commands"] } },
@@ -100,12 +101,15 @@ Deno.serve(async (req) => {
       return (data || []).map((w: any) => ({ ...w, customer: names.get(w.customer_id) || undefined }));
     }
     if (name === "open_work_orders") {
-      const { data, error } = await sb.from("work_orders").select("number,title,status,year,make,model,customer_id,date").neq("status", "picked_up").order("date", { ascending: false }).limit(25);
+      const { data, error } = await sb.from("work_orders").select("number,title,status,wait:extra->>waitReason,year,make,model,customer_id,date").neq("status", "picked_up").or("is_sample.is.null,is_sample.eq.false").order("date", { ascending: false }).limit(150);
       if (error) return { error: error.message };
       const ids = [...new Set((data || []).map((w: any) => w.customer_id).filter(Boolean))];
       const { data: cs } = ids.length ? await sb.from("customers").select("id,name").in("id", ids) : { data: [] };
       const names = new Map((cs || []).map((c: any) => [c.id, c.name]));
-      return (data || []).map((w: any) => ({ ...w, customer: names.get(w.customer_id) }));
+      const counts: Record<string, number> = {};
+      for (const w of data || []) { const k = w.status === "waiting_parts" ? "waiting_parts (" + (w.wait || "no reason") + ")" : w.status; counts[k] = (counts[k] || 0) + 1; }
+      return { total_open: (data || []).length, counts_by_status: counts,
+        cars: (data || []).map((w: any) => ({ wo: w.number, status: w.status, wait: w.wait || undefined, car: [w.year, w.make, w.model].filter(Boolean).join(" "), customer: names.get(w.customer_id), job: String(w.title || "").slice(0, 60) })) };
     }
     if (name === "appointments") {
       const { data, error } = await sb.from("appointments").select("date,start,mins,vehicle,concern,status,customer_id").eq("date", a.date).order("start").limit(30);
@@ -142,7 +146,7 @@ Deno.serve(async (req) => {
     if (fin) return done({ say: String(fin.input.say || ""), commands: (fin.input.commands || []).map(String).slice(0, 15) });
     if (!uses.length) return done({ say: (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join(" ").trim(), commands: [] });
     const results = [];
-    for (const t of uses) results.push({ type: "tool_result", tool_use_id: t.id, content: JSON.stringify(await run(t.name, t.input || {})).slice(0, 6000) });
+    for (const t of uses) results.push({ type: "tool_result", tool_use_id: t.id, content: JSON.stringify(await run(t.name, t.input || {})).slice(0, 14000) });
     messages.push({ role: "user", content: results });
   }
   return done({ say: "That took too many steps. Try asking a smaller piece.", commands: [] });
