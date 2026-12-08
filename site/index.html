@@ -7038,7 +7038,7 @@
     const partRow=(p,i)=>{ const inv=p.partId&&db.inventory.find(x=>x.id===p.partId), c=(j._costs||{})[p.lid];
       return `<div class="jrow ${p.declined?"declined":""} ${has(p.desc)?"":"blank"}">
         <div class="jdesc"><input data-p="${i}" data-f="desc" data-k="${p.lid}" value="${esc(p.desc)}" placeholder="Add a part\u2026">${has(p.desc)?X("data-dp",i):""}</div>
-        ${inv?`<div class="hint"><span class="mono">#${esc(inv.partNo)}</span> \u00b7 ${inv.qty} in stock now</div>`:""}${p.declined?'<div class="hint"><span class="pill red">Customer declined</span></div>':""}
+        ${inv?`<div class="hint"><span class="mono">#${esc(inv.partNo)}</span> \u00b7 ${inv.qty} in stock now</div>`:""}${p.declined?'<div class="hint"><span class="pill red">Customer declined</span></div>':""}${partsSrcHint(j,p)}
         <div class="jnums ${canCost()?"c4":""}"><label>Qty<input data-p="${i}" data-f="qty" data-k="${p.lid}" inputmode="decimal" class="num" value="${p.qty}"></label>
           ${canCost()?`<label title="What the part cost us. Required before the work order can be completed.">Our cost<input data-p="${i}" data-f="cost" data-k="${p.lid}" inputmode="decimal" class="num cost-in" placeholder="\u2014" value="${c??""}"></label>`:""}
           <label>Price ea.<input data-p="${i}" data-f="price" data-k="${p.lid}" inputmode="decimal" class="num" placeholder="0.00" value="${Number(p.price)||has(p.desc)?p.price:""}"></label>
@@ -8319,6 +8319,28 @@
         closeModal(); toast("Request sent to the parts manager"); viewParts.tab="mine"; await partsLoad(); done&&done(); };
     });
   }
+  // "Source part automatically" on a work order part line: queue it and search right away
+  function partsSrcHint(j,p){
+    if(!canCost()||!canPage("parts")||!isWO(j)||!String(p.desc||"").trim()||p.partId||p.declined) return "";
+    const r=PARTS.rows.find(x=>x.wo_id===j.id&&x.part_lid===p.lid&&!["cancelled","skipped","not_needed","returned"].includes(x.status));
+    const o=r&&["ready","approved"].includes(r.status)?partsPick(r):null;
+    const st=r?`<span class="pill ${r.status==="ready"?"red":["arrived","installed"].includes(r.status)?"green":""}">${esc(P_ST[r.status]||r.status)}</span>${o?` ${esc(o.supplier)} <span class="mono">${money(partsOptCost(o))}</span>`:""} `:"";
+    const can=!r||["new","not_found","ready"].includes(r.status);
+    return `<div class="hint pm-src">${st}${can?`<button class="linkbtn" type="button" data-src="${esc(p.lid)}" data-srcwo="${esc(j.id)}">${r?"Search again":"Source part automatically"}</button>`:""}</div>`;
+  }
+  document.addEventListener("click",async e=>{ const b=e.target.closest("[data-src]"); if(!b||b.disabled) return;
+    const j=db.jobs.find(x=>x.id===b.dataset.srcwo), p=j&&(j.parts||[]).find(x=>x.lid===b.dataset.src); if(!p) return;
+    b.disabled=true; const old=b.textContent; b.textContent="Searching suppliers\u2026 (about a minute)";
+    try{ if(typeof save==="function") save(); }catch(err){}
+    let d=null; try{ const x=await sb.rpc("parts_source_line",{p_wo:j.id,p_lid:p.lid,p_descr:String(p.desc),p_qty:Number(p.qty)||1}); if(x.error) throw x.error; d=x.data; }catch(err){ d={error:"network"}; }
+    if(!d||d.error){ b.disabled=false; b.textContent=old; toast(d&&d.error==="save_first"?"Save the work order first, then try again.":d&&String(d.error).startsWith("already_")?"This part is already "+String(d.error).slice(8)+".":"Couldn\u2019t start the search. Try again."); return; }
+    let f=null; if(!d.busy){ try{ const x=await sb.functions.invoke("parts-search",{body:{request_id:d.id}}); if(x.error) throw x.error; f=x.data; }catch(err){ f={error:"network"}; } }
+    await partsLoad(); try{ renderAlerts(); }catch(err){}
+    const one=f&&f.done&&f.done[0];
+    toast(d.busy?"Already searching. It\u2019ll show on the Parts page.":one&&one.found?"Found "+one.found+" option"+(one.found>1?"s":"")+". Approve it on the Parts page.":f&&f.error==="low_credit"?"AI credit is almost used up.":one?"Couldn\u2019t find it. See the note on the Parts page.":"Search didn\u2019t finish. Try again from the Parts page.");
+    b.disabled=false; b.textContent=old;
+    const cur=db.jobs.find(x=>x.id===j.id); if(cur&&typeof openWO==="function"&&$("#view")&&$("#view").querySelector(`[data-src="${CSS.escape(p.lid)}"]`)){ const h=$("#view").querySelector(`[data-src="${CSS.escape(p.lid)}"]`).closest(".pm-src"); if(h) h.outerHTML=partsSrcHint(cur,p); }
+  });
   // the line shown on a work order and its card
   const partsOfWO=j=>PARTS.rows.filter(r=>r.wo_id===j.id&&!["cancelled","skipped","not_needed"].includes(r.status)&&!(r.reason==="labor_only"&&!canCost()));
   function partsWoLines(j){ const rs=partsOfWO(j).filter(r=>r.reason!=="labor_only"||r.status==="ready"); if(!rs.length) return "";
