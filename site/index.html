@@ -3350,7 +3350,7 @@
   }
   const LOGIN_WHY={wrong_password:"Wrong password",wrong_password_locked:"Wrong password \u00b7 locked out",locked:"Tried while locked",unknown_login:"Unknown username",server:"Server error"};
   /* ---------- AI activity: managers see what team members ask the assistants ---------- */
-  const AI_FEAT={assistant:"Portal assistant",tech_helper:"Repair help",tech_helper_deep:"Repair help (think harder)"};
+  const AI_FEAT={assistant:"Portal assistant",tech_helper:"Repair help",tech_helper_deep:"Repair help (think harder)",parts_manager:"Parts manager"};
   async function viewAiUse(){
     if(!me||me.role!=="manager"||!canPage("team")){ show("wip"); return; }
     const days=viewAiUse.days||7, who=viewAiUse.who||"", feat=viewAiUse.feat||"", flag=viewAiUse.flag||"";
@@ -3359,7 +3359,19 @@
     const {data,error}=await sb.from("ai_chat_log").select("*").gte("created_at",since).order("created_at",{ascending:false}).limit(1000);
     if(tab!=="aiuse") return;
     if(error){ $("#view").innerHTML=`<div class="card"><div class="empty">Couldn\u2019t load AI activity: ${esc(error.message)}</div></div>`; return; }
-    const all=data||[], names=[...new Set(all.map(r=>r.user_name||"Unknown"))].sort();
+    let all=data||[];
+    // the parts manager runs on its own schedule; its work is recorded in the parts history, so show it here too
+    if(canCost()){ try{
+      const {data:ev}=await sb.from("parts_events").select("id,request_id,at,actor_name,action,detail").gte("at",since).in("action",["found","requested","not_found","cancelled"]).order("at",{ascending:false}).limit(1000);
+      const mine=(ev||[]).filter(e=>e.actor_name==="Parts manager"||e.action==="found");
+      const ids=[...new Set(mine.map(e=>e.request_id).filter(Boolean))], reqs={};
+      for(let i=0;i<ids.length;i+=100){ const {data:rq}=await sb.from("parts_requests").select("id,descr,vehicle,wo_id").in("id",ids.slice(i,i+100)); (rq||[]).forEach(x=>reqs[x.id]=x); }
+      const LBL={found:"Looked up",requested:"Added a part request for",not_found:"Couldn\u2019t find",cancelled:"Cancelled the request for"};
+      all=all.concat(mine.map(e=>{ const q=reqs[e.request_id]||{}, m=/\$(\d+(?:\.\d+)?)/.exec(e.detail||"");
+        return {id:"pe"+e.id,created_at:e.at,user_name:"Parts manager",feature:"parts_manager",prompt:(LBL[e.action]||e.action)+": "+(q.descr||"a part"),reply:e.detail||"",context:[q.vehicle,e.actor_name!=="Parts manager"?"run by "+e.actor_name:""].filter(Boolean).join(" \xb7 "),commands:null,cost:e.action==="found"&&m?Number(m[1]):0}; }));
+      all.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+    }catch(e){} }
+    const names=[...new Set(all.map(r=>r.user_name||"Unknown"))].sort();
     let rows=all.filter(r=>(!who||(r.user_name||"Unknown")===who)&&(!feat||r.feature===feat));
     if(flag==="blocked") rows=rows.filter(r=>/^\[blocked/.test(r.reply||""));
     if(flag==="long") rows=rows.filter(r=>(r.prompt||"").length>300);
@@ -3367,7 +3379,7 @@
     const people=Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
     const tot=all.reduce((a,r)=>a+Number(r.cost||0),0);
     const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${String(cur)===String(v)?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
-    $("#view").innerHTML=`<div class="card"><div class="hint" style="margin:0 0 10px">Everything team members type to the portal assistant and the repair helper, with the answer. Use it to see what is helping and where people need training. Team members are told their questions are saved.</div>
+    $("#view").innerHTML=`<div class="card"><div class="hint" style="margin:0 0 10px">Everything team members type to the portal assistant and the repair helper, with the answer, plus what the parts manager looked up and found on its own. Use it to see what is helping and where people need training. Team members are told their questions are saved.</div>
       <div class="board-tools">${sel("aiDays",[[1,"Today"],[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"]],days)}${sel("aiWho",[["","Everyone"]].concat(names.map(n=>[n,n])),who)}${sel("aiFeat",[["","All assistants"]].concat(Object.entries(AI_FEAT)),feat)}${sel("aiFlag",[["","All questions"],["blocked","Hit the daily limit"],["long","Long questions"]],flag)}
         <span class="spacer"></span><span class="muted">${all.length} question${all.length===1?"":"s"} \xb7 <span class="mono">${money(tot)}</span> in AI cost</span></div>
       ${people.length?`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:14px"><thead><tr><th style="text-align:left">Team member</th><th>Questions</th><th>Think harder</th><th>Hit limit</th><th>AI cost</th><th>Last asked</th></tr></thead><tbody>${people.map(([n,o])=>`<tr><td><b>${esc(n)}</b></td><td class="r">${o.n}</td><td class="r">${o.deep}</td><td class="r">${o.blocked||""}</td><td class="r mono">${money(o.cost)}</td><td class="r">${esc(fmtWhen(o.last))}</td></tr>`).join("")}</tbody></table></div>`:""}
