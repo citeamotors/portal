@@ -1124,6 +1124,7 @@
   .ai-person:first-of-type{border-top:0}.ai-person:hover{background:var(--sub)}.ai-person.on{background:var(--sub);box-shadow:inset 3px 0 0 #C8201F}
   .ai-pn{flex:1;min-width:0}.ai-pn small{display:block;color:var(--steel);font-size:12px}.ai-pc{font-size:12px}
   .pm-found{margin:8px 0 2px;padding:8px 10px;border-left:3px solid #C8201F;background:var(--sub)}
+  .ps-tog{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:10px 12px;margin:0 0 10px;border:1px solid var(--hairline,#ddd);background:var(--surface)}.ps-tog.off{border-left:4px solid #C8201F}.ps-tog.on{border-left:4px solid #1f7a3a}.ps-tog .aa-tog{margin:0}
   .pm-acts{display:flex;flex-direction:column;gap:6px;flex:none}.pm-acts .btn{white-space:nowrap}
   .pm-next{margin:6px 0 0}
   .pm-wo{margin:10px 0;padding:10px 12px;border:1px solid var(--hairline);background:var(--sub);font-size:13px}.pm-woline{margin:4px 0}
@@ -8280,7 +8281,7 @@
     });
   }
   /* ---------- Parts manager: the queue of parts to find, order and track ---------- */
-  const PARTS={rows:[],opts:[],orders:[],at:0,err:false};
+  const PARTS={rows:[],opts:[],orders:[],at:0,err:false,search:{on:true}};
   const P_ST={new:"Looking",searching:"Looking",ready:"Ready to order",approved:"Approved, waiting to be ordered",ordered:"Ordered",shipped:"Shipped",backordered:"Back-ordered",arrived:"Arrived",installed:"Installed",returned:"Returned",skipped:"Skipped",cancelled:"Cancelled",not_needed:"No parts needed",not_found:"Couldn\u2019t find it"};
   const P_OPEN=["new","searching","ready","approved"], P_WAY=["ordered","shipped","backordered"];
   // suggested customer price from our cost: cheaper parts are marked up more (a suggestion only; the price is still set by hand)
@@ -8296,6 +8297,7 @@
       if(canCost()){ const live=PARTS.rows.filter(r=>["ready","approved"].concat(P_WAY).includes(r.status)).map(r=>r.id).slice(0,150);
         const [o,d]=await Promise.all([live.length?sb.from("parts_options").select("*").in("request_id",live).order("rank"):Promise.resolve({data:[]}), sb.from("parts_orders").select("*").order("created_at",{ascending:false}).limit(200)]);
         PARTS.opts=o.data||[]; PARTS.orders=d.data||[]; }
+      try{ const {data:ss}=await sb.from("shop_settings").select("parts_search_on,parts_search_by,parts_search_at").eq("id",1).maybeSingle(); if(ss) PARTS.search={on:ss.parts_search_on!==false,by:ss.parts_search_by,at:ss.parts_search_at}; }catch(e){}
       PARTS.at=Date.now(); PARTS.err=false; }catch(e){ PARTS.err=true; }
     partsBadge();
   }
@@ -8322,7 +8324,7 @@
         const acts=[];
         if(mgr&&r.status==="ready"&&o){ acts.push(`<button class="btn sm" data-pok="${r.id}" type="button">Approve</button>`); if(alt) acts.push(`<button class="btn ghost sm" data-palt="${r.id}" type="button">Pick the other option</button>`); }
         if(mgr&&r.status==="approved") acts.push(`<button class="btn ghost sm" data-pundo="${r.id}" type="button">Undo approval</button>`);
-        if(mgr&&["new","not_found","ready"].includes(r.status)&&r.reason!=="labor_only") acts.push(`<button class="btn ghost sm" data-psearch="${r.id}" type="button">${r.status==="ready"?"Search again":"Search now"}</button>`);
+        if(mgr&&PARTS.search.on&&["new","not_found","ready"].includes(r.status)&&r.reason!=="labor_only") acts.push(`<button class="btn ghost sm" data-psearch="${r.id}" type="button">${r.status==="ready"?"Search again":"Search now"}</button>`);
         if(mgr&&r.status==="searching") acts.push(`<span class="muted">Searching\u2026</span>`);
         if(mgr&&P_OPEN.includes(r.status)) acts.push(`<button class="btn ghost sm" data-pskip="${r.id}" type="button">${r.reason==="not_ordered"?"Already have it":"Skip"}</button>`);
         if(P_WAY.includes(r.status)) acts.push(`<button class="btn sm" data-parr="${r.id}" type="button">Arrived</button>`);
@@ -8338,12 +8340,17 @@
       const list=sets[T]||[];
       const empty={ready:"Nothing is waiting for a yes.",look:"The parts manager has nothing left to look for.",way:"No parts are on the way.",done:"Nothing here yet.",mine:"You haven\u2019t asked for anything yet. Use \u201cAdd a part\u201d."}[T];
       $("#view").innerHTML=`<div class="board-tools">${tabs.map(([k,l])=>`<button class="chip ${T===k?"on":""}" data-ptab="${k}" type="button">${l}<span class="c">${(sets[k]||[]).length}</span></button>`).join("")}<span class="spacer"></span><button class="btn sm" id="pmAdd" type="button">+ Add a part</button></div>
+        ${mgr?`<div class="ps-tog ${PARTS.search.on?"on":"off"}"><label class="aa-tog"><input type="checkbox" id="psOn" ${PARTS.search.on?"checked":""}> <b>Automatic parts searching</b></label>
+          <span class="muted">${PARTS.search.on?"On. The parts manager looks up parts on approved work orders every few minutes.":"Off. Nothing is searched, not even with \u201cSearch now\u201d. Parts still get added to the list so nothing is missed."}${PARTS.search.by?` Turned ${PARTS.search.on?"on":"off"} by ${esc(PARTS.search.by)}${PARTS.search.at?" "+esc(partsWhen(PARTS.search.at)):""}.`:""}</span></div>`:""}
         <div class="hint" style="margin:0 0 10px">${mgr?"The parts manager checks work orders on its own, finds each part at the best supplier and lists it here. Approve the one you want, then tell Claude to place the order. Nothing is bought without a manager\u2019s yes.":"Ask for a part, a tool or shop supplies here. A manager approves it and you\u2019ll see it under On the way. Tap Arrived when it\u2019s on the shelf."}</div>
         ${PARTS.err?'<div class="empty">Couldn\u2019t load parts. Check the connection and open this page again.</div>':!PARTS.at?'<div class="empty">Loading\u2026</div>':list.length?`<div class="pm-list">${list.map(item).join("")}</div>`:`<div class="empty">${empty}</div>`}`;
       const V=$("#view"), find=id=>PARTS.rows.find(r=>r.id===id);
       const upd=async(id,patch,msg)=>{ const {error}=await sb.from("parts_requests").update(patch).eq("id",id); if(error){ toast("Not saved: "+(error.message||"try again")); return false; } Object.assign(find(id)||{},patch); if(msg) toast(msg); await partsLoad(); draw(); return true; };
       V.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{ viewParts.tab=b.dataset.ptab; draw(); });
       $("#pmAdd").onclick=()=>partsAddModal(draw);
+      const pso=$("#psOn"); if(pso) pso.onchange=async()=>{ const on=pso.checked; pso.disabled=true;
+        const {error}=await sb.rpc("parts_search_set",{p_on:on}); if(error){ pso.checked=!on; pso.disabled=false; toast("Not changed: "+(error.message||"try again")); return; }
+        PARTS.search={on,by:me.name,at:new Date().toISOString()}; toast(on?"Automatic parts searching is on":"Automatic parts searching is off"); draw(); };
       V.querySelectorAll("[data-pok]").forEach(b=>b.onclick=()=>partsApprove(find(b.dataset.pok),draw));
       V.querySelectorAll("[data-palt]").forEach(b=>b.onclick=()=>{ const r=find(b.dataset.palt), cur=partsPick(r), alt=PARTS.opts.find(x=>x.request_id===r.id&&x.id!==cur.id); if(alt) upd(r.id,{chosen_option:alt.id},"Switched to the other option"); });
       V.querySelectorAll("[data-pundo]").forEach(b=>b.onclick=()=>upd(b.dataset.pundo,{status:"ready"},"Approval undone"));
@@ -8352,7 +8359,7 @@
       V.querySelectorAll("[data-psearch]").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.textContent="Searching\u2026 (about a minute)";
         let d=null; try{ const x=await sb.functions.invoke("parts-search",{body:{request_id:b.dataset.psearch}}); if(x.error) throw x.error; d=x.data; }catch(e){ d={error:"network"}; }
         if(d&&d.ok){ const f=(d.done||[])[0]; toast(f&&f.found?"Found "+f.found+" option"+(f.found>1?"s":""):"Couldn\u2019t find it. See the note on the part."); }
-        else toast(d&&d.error==="low_credit"?"AI credit is almost used up. Add credit to keep searching.":d&&d.error==="not_configured"?"The parts search isn\u2019t switched on.":"Search didn\u2019t finish. Try again.");
+        else toast(d&&d.error==="search_off"?"Parts searching is turned off on the Parts page.":d&&d.error==="low_credit"?"AI credit is almost used up. Add credit to keep searching.":d&&d.error==="not_configured"?"The parts search isn\u2019t switched on.":"Search didn\u2019t finish. Try again.");
         await partsLoad(); draw(); });
       V.querySelectorAll("[data-parr]").forEach(b=>b.onclick=async()=>{ b.disabled=true; const {data,error}=await sb.rpc("parts_arrived",{p_id:b.dataset.parr}); if(error||(data&&data.error)){ toast("Not saved: try again"); b.disabled=false; return; } toast("Marked arrived"); await partsLoad(); draw(); });
     };
@@ -8414,7 +8421,7 @@
     const r=PARTS.rows.find(x=>x.wo_id===j.id&&x.part_lid===p.lid&&!["cancelled","skipped","not_needed","returned"].includes(x.status));
     const o=r&&["ready","approved"].includes(r.status)?partsPick(r):null;
     const st=r?`<span class="pill ${r.status==="ready"?"red":["arrived","installed"].includes(r.status)?"green":""}">${esc(P_ST[r.status]||r.status)}</span>${o?` ${esc(o.supplier)} <span class="mono">${money(partsOptCost(o))}</span>`:""} `:"";
-    const can=!r||["new","not_found","ready"].includes(r.status);
+    const can=PARTS.search.on&&(!r||["new","not_found","ready"].includes(r.status));
     return `<div class="hint pm-src">${st}${can?`<button class="linkbtn" type="button" data-src="${esc(p.lid)}" data-srcwo="${esc(j.id)}">${r?"Search again":"Source part automatically"}</button>`:""}</div>`;
   }
   document.addEventListener("click",async e=>{ const b=e.target.closest("[data-src]"); if(!b||b.disabled) return;
@@ -8426,7 +8433,7 @@
     let f=null; if(!d.busy){ try{ const x=await sb.functions.invoke("parts-search",{body:{request_id:d.id}}); if(x.error) throw x.error; f=x.data; }catch(err){ f={error:"network"}; } }
     await partsLoad(); try{ renderAlerts(); }catch(err){}
     const one=f&&f.done&&f.done[0];
-    toast(d.busy?"Already searching. It\u2019ll show on the Parts page.":one&&one.found?"Found "+one.found+" option"+(one.found>1?"s":"")+". Approve it on the Parts page.":f&&f.error==="low_credit"?"AI credit is almost used up.":one?"Couldn\u2019t find it. See the note on the Parts page.":"Search didn\u2019t finish. Try again from the Parts page.");
+    toast(f&&f.error==="search_off"?"Parts searching is turned off. The part was added to the Parts page.":d.busy?"Already searching. It\u2019ll show on the Parts page.":one&&one.found?"Found "+one.found+" option"+(one.found>1?"s":"")+". Approve it on the Parts page.":f&&f.error==="low_credit"?"AI credit is almost used up.":one?"Couldn\u2019t find it. See the note on the Parts page.":"Search didn\u2019t finish. Try again from the Parts page.");
     b.disabled=false; b.textContent=old;
     const cur=db.jobs.find(x=>x.id===j.id); if(cur&&typeof openWO==="function"&&$("#view")&&$("#view").querySelector(`[data-src="${CSS.escape(p.lid)}"]`)){ const h=$("#view").querySelector(`[data-src="${CSS.escape(p.lid)}"]`).closest(".pm-src"); if(h) h.outerHTML=partsSrcHint(cur,p); }
   });
