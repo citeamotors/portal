@@ -1098,12 +1098,31 @@
   .pm-list{display:flex;flex-direction:column;gap:10px;max-width:900px}
   .pm-item{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;background:var(--surface);border:1px solid var(--hairline);padding:12px 14px}
   .pm-main{min-width:0;flex:1;font-size:13.5px;line-height:1.5}.pm-what{font-size:14.5px;margin-bottom:2px}
-  .ai-q{border-top:1px solid var(--hairline,#ddd);padding:10px 0}.ai-q:first-of-type{border-top:0}
-  #view .card table th{padding:6px 8px;font-size:12px;text-align:right;border-bottom:2px solid #111}#view .card table td{padding:6px 8px;border-bottom:1px solid var(--hairline,#ddd)}#view .card table td.r{text-align:right}
-  .ai-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:4px}
-  .ai-p{font-size:15px;line-height:1.4;border-left:3px solid #C8201F;padding:2px 10px;margin:4px 0 6px;overflow-wrap:anywhere}
-  .ai-a{background:var(--sub);padding:8px 10px;margin-top:6px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
-  .ai-c{margin-top:6px;font-size:12px;opacity:.8;overflow-wrap:anywhere}
+  .ai-wrap{max-width:1200px}
+  .ai-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--hairline,#ddd);border:1px solid var(--hairline,#ddd);margin-bottom:14px}
+  .ai-stats>div{background:var(--surface);padding:12px 14px}.ai-stats b{display:block;font-size:24px;line-height:1.1}.ai-stats span{font-size:12px;color:var(--steel)}
+  .ai-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.ai-bar select{width:auto}.ai-bar input{flex:1;min-width:180px}
+  .ai-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.ai-tabs .c{opacity:.6;margin-left:4px}
+  .ai-cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+  @media (max-width:900px){.ai-cols{grid-template-columns:1fr}.ai-people{order:-1}}
+  .ai-feed{background:var(--surface);border:1px solid var(--hairline,#ddd);padding:4px 14px 10px}
+  .ai-day{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--steel);padding:14px 0 4px;border-bottom:2px solid var(--ink,#111)}
+  .ai-q{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--hairline,#ddd)}.ai-day+.ai-q{border-top:0}
+  .ai-av{flex:none;width:32px;height:32px;background:var(--ink,#111);color:var(--on-ink,#fff);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+  .ai-q.bot .ai-av,.ai-av.sm.bot{background:#C8201F}.ai-av.sm{width:26px;height:26px;font-size:12px}
+  .ai-body{min-width:0;flex:1}
+  .ai-h{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:14px}
+  .ai-p{font-size:15px;line-height:1.4;margin:4px 0 6px;font-weight:600;overflow-wrap:anywhere}
+  .ai-q.bot .ai-p{font-weight:500}
+  .ai-a{background:var(--sub);padding:8px 10px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;border-left:3px solid var(--hairline,#ccc)}
+  .ai-a.clip{max-height:4.5em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent)}
+  .ai-more{margin-top:4px;font-size:13px}
+  .ai-c{margin-top:6px;font-size:12px;color:var(--steel);overflow-wrap:anywhere}
+  .ai-people{background:var(--surface);border:1px solid var(--hairline,#ddd);padding:10px 12px;position:sticky;top:10px}
+  .ai-ph{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--steel);margin-bottom:6px}
+  .ai-person{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--hairline,#ddd);padding:8px 4px;color:inherit;cursor:pointer}
+  .ai-person:first-of-type{border-top:0}.ai-person:hover{background:var(--sub)}.ai-person.on{background:var(--sub);box-shadow:inset 3px 0 0 #C8201F}
+  .ai-pn{flex:1;min-width:0}.ai-pn small{display:block;color:var(--steel);font-size:12px}.ai-pc{font-size:12px}
   .pm-found{margin:8px 0 2px;padding:8px 10px;border-left:3px solid #C8201F;background:var(--sub)}
   .pm-acts{display:flex;flex-direction:column;gap:6px;flex:none}.pm-acts .btn{white-space:nowrap}
   .pm-next{margin:6px 0 0}
@@ -3350,44 +3369,67 @@
   }
   const LOGIN_WHY={wrong_password:"Wrong password",wrong_password_locked:"Wrong password \u00b7 locked out",locked:"Tried while locked",unknown_login:"Unknown username",server:"Server error"};
   /* ---------- AI activity: managers see what team members ask the assistants ---------- */
-  const AI_FEAT={assistant:"Portal assistant",tech_helper:"Repair help",tech_helper_deep:"Repair help (think harder)",parts_manager:"Parts manager"};
+  const AI_FEAT={assistant:"Portal assistant",tech_helper:"Repair help",tech_helper_deep:"Repair help",parts_manager:"Parts manager"};
+  const AI_GROUP=f=>f==="tech_helper_deep"?"tech_helper":f;
+  const aiDay=v=>{ const d=new Date(v); if(isNaN(d)) return ""; const t=new Date(); t.setHours(0,0,0,0); const x=new Date(d); x.setHours(0,0,0,0); const n=Math.round((t-x)/864e5);
+    return n===0?"Today":n===1?"Yesterday":d.toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"}); };
+  const aiTime=v=>{ const d=new Date(v); return isNaN(d)?"":d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}); };
+  const aiAgo=v=>{ const m=Math.round((Date.now()-new Date(v))/60000); if(!(m>=0)) return ""; if(m<1) return "just now"; if(m<60) return m+" min ago"; const h=Math.round(m/60); if(h<24) return h+" hr ago"; const d=Math.round(h/24); return d+" day"+(d>1?"s":"")+" ago"; };
   async function viewAiUse(){
     if(!me||me.role!=="manager"||!canPage("team")){ show("wip"); return; }
-    const days=viewAiUse.days||7, who=viewAiUse.who||"", feat=viewAiUse.feat||"", flag=viewAiUse.flag||"";
-    $("#view").innerHTML='<div class="card"><div class="empty">Loading\u2026</div></div>';
-    const since=new Date(Date.now()-days*864e5).toISOString();
-    const {data,error}=await sb.from("ai_chat_log").select("*").gte("created_at",since).order("created_at",{ascending:false}).limit(1000);
+    const S=viewAiUse.s||(viewAiUse.s={days:7,who:"",feat:"",q:""});
+    const V=$("#view"); if(!viewAiUse.data||viewAiUse.data.days!==S.days) V.innerHTML='<div class="card"><div class="empty">Loading\u2026</div></div>';
+    if(!viewAiUse.data||viewAiUse.data.days!==S.days||Date.now()-viewAiUse.data.at>60000){
+      const since=new Date(Date.now()-S.days*864e5).toISOString(); let all=[], err="";
+      try{ const {data,error}=await sb.from("ai_chat_log").select("id,created_at,user_name,feature,prompt,reply,context,commands,cost").gte("created_at",since).order("created_at",{ascending:false}).limit(1000);
+        if(error) throw error; all=data||[]; }catch(e){ err=e.message||String(e); }
+      if(canCost()){ try{
+        const {data:ev}=await sb.from("parts_events").select("id,request_id,at,actor_name,action,detail").gte("at",since).in("action",["found","not_found"]).order("at",{ascending:false}).limit(500);
+        const ids=[...new Set((ev||[]).map(e=>e.request_id).filter(Boolean))], reqs={};
+        for(let i=0;i<ids.length;i+=100){ const {data:rq}=await sb.from("parts_requests").select("id,descr,vehicle").in("id",ids.slice(i,i+100)); (rq||[]).forEach(x=>reqs[x.id]=x); }
+        all=all.concat((ev||[]).map(e=>{ const q=reqs[e.request_id]||{}, m=/\$(\d+(?:\.\d+)?)/.exec(e.detail||""), opt=/(\d+) option/.exec(e.detail||"");
+          return {id:"pe"+e.id,created_at:e.at,user_name:"Parts manager",feature:"parts_manager",
+            prompt:(e.action==="found"?"Found ":"Couldn\u2019t find ")+(q.descr||"a part")+(q.vehicle?" for "+q.vehicle:""),
+            reply:e.action==="found"?(opt?opt[1]+" option"+(opt[1]==="1"?"":"s")+" ready to approve on the Parts page":"Options ready on the Parts page"):(e.detail||""),
+            context:e.actor_name&&e.actor_name!=="Parts manager"?"Started by "+e.actor_name:"",commands:null,cost:m?Number(m[1]):0}; }));
+        all.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+      }catch(e){} }
+      viewAiUse.data={days:S.days,at:Date.now(),all,err};
+    }
     if(tab!=="aiuse") return;
-    if(error){ $("#view").innerHTML=`<div class="card"><div class="empty">Couldn\u2019t load AI activity: ${esc(error.message)}</div></div>`; return; }
-    let all=data||[];
-    // the parts manager runs on its own schedule; its work is recorded in the parts history, so show it here too
-    if(canCost()){ try{
-      const {data:ev}=await sb.from("parts_events").select("id,request_id,at,actor_name,action,detail").gte("at",since).in("action",["found","requested","not_found","cancelled"]).order("at",{ascending:false}).limit(1000);
-      const mine=(ev||[]).filter(e=>e.actor_name==="Parts manager"||e.action==="found");
-      const ids=[...new Set(mine.map(e=>e.request_id).filter(Boolean))], reqs={};
-      for(let i=0;i<ids.length;i+=100){ const {data:rq}=await sb.from("parts_requests").select("id,descr,vehicle,wo_id").in("id",ids.slice(i,i+100)); (rq||[]).forEach(x=>reqs[x.id]=x); }
-      const LBL={found:"Looked up",requested:"Added a part request for",not_found:"Couldn\u2019t find",cancelled:"Cancelled the request for"};
-      all=all.concat(mine.map(e=>{ const q=reqs[e.request_id]||{}, m=/\$(\d+(?:\.\d+)?)/.exec(e.detail||"");
-        return {id:"pe"+e.id,created_at:e.at,user_name:"Parts manager",feature:"parts_manager",prompt:(LBL[e.action]||e.action)+": "+(q.descr||"a part"),reply:e.detail||"",context:[q.vehicle,e.actor_name!=="Parts manager"?"run by "+e.actor_name:""].filter(Boolean).join(" \xb7 "),commands:null,cost:e.action==="found"&&m?Number(m[1]):0}; }));
-      all.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
-    }catch(e){} }
-    const names=[...new Set(all.map(r=>r.user_name||"Unknown"))].sort();
-    let rows=all.filter(r=>(!who||(r.user_name||"Unknown")===who)&&(!feat||r.feature===feat));
-    if(flag==="blocked") rows=rows.filter(r=>/^\[blocked/.test(r.reply||""));
-    if(flag==="long") rows=rows.filter(r=>(r.prompt||"").length>300);
-    const by={}; for(const r of all){ const k=r.user_name||"Unknown"; const o=by[k]||(by[k]={n:0,cost:0,deep:0,blocked:0,last:r.created_at}); o.n++; o.cost+=Number(r.cost||0); if(r.feature==="tech_helper_deep") o.deep++; if(/^\[blocked/.test(r.reply||"")) o.blocked++; }
-    const people=Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
-    const tot=all.reduce((a,r)=>a+Number(r.cost||0),0);
-    const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${String(cur)===String(v)?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
-    $("#view").innerHTML=`<div class="card"><div class="hint" style="margin:0 0 10px">Everything team members type to the portal assistant and the repair helper, with the answer, plus what the parts manager looked up and found on its own. Use it to see what is helping and where people need training. Team members are told their questions are saved.</div>
-      <div class="board-tools">${sel("aiDays",[[1,"Today"],[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"]],days)}${sel("aiWho",[["","Everyone"]].concat(names.map(n=>[n,n])),who)}${sel("aiFeat",[["","All assistants"]].concat(Object.entries(AI_FEAT)),feat)}${sel("aiFlag",[["","All questions"],["blocked","Hit the daily limit"],["long","Long questions"]],flag)}
-        <span class="spacer"></span><span class="muted">${all.length} question${all.length===1?"":"s"} \xb7 <span class="mono">${money(tot)}</span> in AI cost</span></div>
-      ${people.length?`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:14px"><thead><tr><th style="text-align:left">Team member</th><th>Questions</th><th>Think harder</th><th>Hit limit</th><th>AI cost</th><th>Last asked</th></tr></thead><tbody>${people.map(([n,o])=>`<tr><td><b>${esc(n)}</b></td><td class="r">${o.n}</td><td class="r">${o.deep}</td><td class="r">${o.blocked||""}</td><td class="r mono">${money(o.cost)}</td><td class="r">${esc(fmtWhen(o.last))}</td></tr>`).join("")}</tbody></table></div>`:""}
-      ${rows.length?rows.map(r=>`<div class="ai-q"><div class="ai-h"><b>${esc(r.user_name||"Unknown")}</b> <span class="pill">${esc(AI_FEAT[r.feature]||r.feature)}</span> <span class="muted">${esc(fmtWhen(r.created_at))}${r.context?" \xb7 "+esc(r.context):""}</span></div>
-        <div class="ai-p">${esc(r.prompt).replace(/\n/g,"<br>")}</div>
-        <details><summary class="muted">Answer${Array.isArray(r.commands)&&r.commands.length?` and ${r.commands.length} command${r.commands.length>1?"s":""}`:""}</summary><div class="ai-a">${esc(r.reply||"").replace(/\n/g,"<br>")}</div>${Array.isArray(r.commands)&&r.commands.length?`<div class="mono ai-c">${r.commands.map(esc).join("<br>")}</div>`:""}</details></div>`).join(""):'<div class="empty">No questions match.</div>'}</div>`;
-    const go=(id,key)=>{ $("#"+id).onchange=e=>{ viewAiUse[key]=key==="days"?Number(e.target.value):e.target.value; viewAiUse(); }; };
-    go("aiDays","days"); go("aiWho","who"); go("aiFeat","feat"); go("aiFlag","flag");
+    const {all,err}=viewAiUse.data, q=S.q.trim().toLowerCase();
+    const inFeat=r=>!S.feat||AI_GROUP(r.feature)===S.feat;
+    const rows=all.filter(r=>inFeat(r)&&(!S.who||r.user_name===S.who)&&(!q||((r.prompt||"")+" "+(r.reply||"")+" "+(r.context||"")).toLowerCase().includes(q)));
+    const people={}; for(const r of all.filter(inFeat)){ const k=r.user_name||"Unknown"; const o=people[k]||(people[k]={n:0,cost:0,blocked:0,last:r.created_at,bot:r.feature==="parts_manager"}); o.n++; o.cost+=Number(r.cost||0); if(/^\[blocked/.test(r.reply||"")) o.blocked++; }
+    const plist=Object.entries(people).sort((a,b)=>(a[1].bot-b[1].bot)||(b[1].n-a[1].n));
+    const cnt=f=>all.filter(r=>!f||AI_GROUP(r.feature)===f).length, cost=all.reduce((a,r)=>a+Number(r.cost||0),0);
+    const humans=new Set(all.filter(r=>r.feature!=="parts_manager").map(r=>r.user_name)).size;
+    const feats=[["","Everything"],["assistant","Portal assistant"],["tech_helper","Repair help"]].concat(canCost()?[["parts_manager","Parts manager"]]:[]);
+    let lastDay="";
+    const item=r=>{ const day=aiDay(r.created_at), head=day!==lastDay?`<div class="ai-day">${esc(day)}</div>`:""; lastDay=day;
+      const blocked=/^\[blocked/.test(r.reply||""), bot=r.feature==="parts_manager", deep=r.feature==="tech_helper_deep", cmds=Array.isArray(r.commands)?r.commands:[];
+      const ans=String(r.reply||""), long=ans.length>220||ans.split("\n").length>3;
+      return head+`<div class="ai-q${bot?" bot":""}"><div class="ai-av">${bot?"P":esc((r.user_name||"?").slice(0,1).toUpperCase())}</div><div class="ai-body">
+        <div class="ai-h"><b>${esc(r.user_name||"Unknown")}</b>${bot?"":`<span class="pill">${esc(AI_FEAT[r.feature]||r.feature)}${deep?" \xb7 think harder":""}</span>`}${blocked?'<span class="pill red">Hit daily limit</span>':""}<span class="muted">${esc(aiTime(r.created_at))}${r.context?" \xb7 "+esc(r.context):""}</span></div>
+        <div class="ai-p">${esc(r.prompt||"")}</div>
+        ${blocked?"":`<div class="ai-a${long?" clip":""}">${esc(ans).replace(/\n/g,"<br>")}</div>${long?'<button class="linkbtn ai-more" type="button">Show full answer</button>':""}`}
+        ${cmds.length?`<div class="ai-c">Ran: ${cmds.map(c=>`<span class="mono">${esc(c)}</span>`).join(", ")}</div>`:""}</div></div>`; };
+    V.innerHTML=`<div class="ai-wrap">
+      <div class="ai-stats"><div><b>${all.filter(r=>r.feature!=="parts_manager").length}</b><span>questions from the team</span></div><div><b>${humans}</b><span>team member${humans===1?"":"s"} using it</span></div>${canCost()?`<div><b>${cnt("parts_manager")}</b><span>parts manager lookups</span></div>`:""}<div><b class="mono">${money(cost)}</b><span>AI cost</span></div></div>
+      <div class="ai-bar"><select id="aiDays" aria-label="Period">${[[1,"Today"],[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"]].map(([v,l])=>`<option value="${v}" ${S.days===v?"selected":""}>${l}</option>`).join("")}</select>
+        <input id="aiQ" type="search" placeholder="Search questions and answers" value="${esc(S.q)}" autocomplete="off">
+        ${S.who?`<button class="chip on" id="aiWhoX" type="button">${esc(S.who)} \u00d7</button>`:""}</div>
+      <div class="ai-tabs">${feats.map(([k,l])=>`<button class="chip ${S.feat===k?"on":""}" data-aifeat="${k}" type="button">${l} <span class="c">${cnt(k)}</span></button>`).join("")}</div>
+      ${err?`<div class="empty">Couldn\u2019t load the assistants\u2019 questions: ${esc(err)}</div>`:""}
+      <div class="ai-cols"><div class="ai-feed">${rows.length?rows.map(item).join(""):`<div class="empty">${all.length?"Nothing matches. Clear the search or pick another filter.":"No questions yet in this period. They\u2019ll show up here as soon as someone uses an assistant."}</div>`}</div>
+        <div class="ai-people"><div class="ai-ph">Who\u2019s using it</div>${plist.length?plist.map(([n,o])=>`<button class="ai-person ${S.who===n?"on":""}" data-aiwho="${esc(n)}" type="button"><span class="ai-av sm${o.bot?" bot":""}">${o.bot?"P":esc(n.slice(0,1).toUpperCase())}</span><span class="ai-pn"><b>${esc(n)}</b><small>${o.n} ${o.bot?"lookup":"question"}${o.n===1?"":"s"} \xb7 last ${esc(aiAgo(o.last))}${o.blocked?` \xb7 hit limit ${o.blocked}\xd7`:""}</small></span><span class="mono ai-pc">${money(o.cost)}</span></button>`).join(""):'<div class="muted" style="padding:8px 0">No one yet.</div>'}
+          <div class="hint" style="margin-top:10px">Tap a name to see only their questions. Team members are told their questions are saved.</div></div></div></div>`;
+    $("#aiDays").onchange=e=>{ S.days=Number(e.target.value); viewAiUse(); };
+    let t; const qi=$("#aiQ"); qi.oninput=()=>{ clearTimeout(t); t=setTimeout(()=>{ S.q=qi.value; viewAiUse(); const n=$("#aiQ"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },250); };
+    const wx=$("#aiWhoX"); if(wx) wx.onclick=()=>{ S.who=""; viewAiUse(); };
+    V.querySelectorAll("[data-aifeat]").forEach(b=>b.onclick=()=>{ S.feat=b.dataset.aifeat; viewAiUse(); });
+    V.querySelectorAll("[data-aiwho]").forEach(b=>b.onclick=()=>{ S.who=S.who===b.dataset.aiwho?"":b.dataset.aiwho; viewAiUse(); window.scrollTo(0,0); });
+    V.querySelectorAll(".ai-more").forEach(b=>b.onclick=()=>{ const a=b.previousElementSibling; const open=a.classList.toggle("clip"); b.textContent=open?"Show full answer":"Show less"; });
   }
   async function viewLogins(){
     if(!me||!me.finance){ show("wip"); return; }
