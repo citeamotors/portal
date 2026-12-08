@@ -1104,7 +1104,7 @@
   .pa-m{padding:7px 10px;font-size:14px;line-height:1.4;max-width:92%}
   .pa-m.user{align-self:flex-end;background:#111;color:#fff}
   .pa-m.assistant{align-self:flex-start;background:var(--sub);border-left:3px solid #C8201F}
-  .pa-row{display:flex;gap:8px}.pa-row select{width:auto}.pa-row input{flex:1;min-width:0}
+  .pa-row{display:flex;gap:8px}.pa-row input{flex:1;min-width:0}
   .pm-found{margin:8px 0 2px;padding:8px 10px;border-left:3px solid #C8201F;background:var(--sub)}
   .pm-acts{display:flex;flex-direction:column;gap:6px;flex:none}.pm-acts .btn{white-space:nowrap}
   .pm-next{margin:6px 0 0}
@@ -8252,17 +8252,17 @@
       $("#view").innerHTML=`<div class="board-tools">${tabs.map(([k,l])=>`<button class="chip ${T===k?"on":""}" data-ptab="${k}" type="button">${l}<span class="c">${(sets[k]||[]).length}</span></button>`).join("")}<span class="spacer"></span><button class="btn sm" id="pmAdd" type="button">+ Add a part</button></div>
         <div class="hint" style="margin:0 0 10px">${mgr?"The parts manager checks work orders on its own, finds each part at the best supplier and lists it here. Approve the one you want, then tell Claude to place the order. Nothing is bought without a manager\u2019s yes.":"Ask for a part, a tool or shop supplies here. A manager approves it and you\u2019ll see it under On the way. Tap Arrived when it\u2019s on the shelf."}</div>
         ${mgr?`<div class="pa-box"><div class="pa-log" id="paLog">${(viewParts.chat||[]).map(m=>`<div class="pa-m ${m.role}">${esc(m.content).replace(/\n/g,"<br>")}</div>`).join("")}</div>
-          <div class="pa-row"><input id="paIn" type="text" maxlength="2000" placeholder="Ask the parts assistant: find a part, compare prices, check fitment\u2026" autocomplete="off"><select id="paModel" title="Sonnet is fast and cheap. Opus thinks harder on tough fitment questions and costs more."><option value="sonnet">Sonnet (fast)</option><option value="opus">Opus (deeper)</option></select><button class="btn sm" id="paGo" type="button">Ask</button></div>
+          <div class="pa-row"><input id="paIn" type="text" maxlength="2000" placeholder="Ask the parts assistant: find a part, compare prices, check fitment\u2026" autocomplete="off"><button class="btn sm" id="paGo" type="button">Ask</button></div>
           <div class="hint">It can search the web and save options for you to approve. It can\u2019t order or pay for anything.</div></div>`:""}
         ${PARTS.err?'<div class="empty">Couldn\u2019t load parts. Check the connection and open this page again.</div>':!PARTS.at?'<div class="empty">Loading\u2026</div>':list.length?`<div class="pm-list">${list.map(item).join("")}</div>`:`<div class="empty">${empty}</div>`}`;
       const V=$("#view"), find=id=>PARTS.rows.find(r=>r.id===id);
       const upd=async(id,patch,msg)=>{ const {error}=await sb.from("parts_requests").update(patch).eq("id",id); if(error){ toast("Not saved: "+(error.message||"try again")); return false; } Object.assign(find(id)||{},patch); if(msg) toast(msg); await partsLoad(); draw(); return true; };
       V.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{ viewParts.tab=b.dataset.ptab; draw(); });
       $("#pmAdd").onclick=()=>partsAddModal(draw);
-      const paGo=$("#paGo"); if(paGo){ const pm=$("#paModel"); pm.value=viewParts.model||"sonnet"; pm.onchange=()=>{ viewParts.model=pm.value; }; const inp=$("#paIn"), log=$("#paLog"); viewParts.chat=viewParts.chat||[]; log.scrollTop=log.scrollHeight;
+      const paGo=$("#paGo"); if(paGo){ const inp=$("#paIn"), log=$("#paLog"); viewParts.chat=viewParts.chat||[]; log.scrollTop=log.scrollHeight;
         const ask=async()=>{ const t=inp.value.trim(); if(!t||paGo.disabled) return; inp.value=""; paGo.disabled=true;
           const hist=viewParts.chat.slice(-8); viewParts.chat.push({role:"user",content:t}); log.insertAdjacentHTML("beforeend",`<div class="pa-m user">${esc(t)}</div><div class="pa-m assistant" id="paWait">Working on it\u2026 (searching can take up to a minute)</div>`); log.scrollTop=log.scrollHeight;
-          let r=null; try{ const {data,error}=await sb.functions.invoke("parts-assist",{body:{text:t,history:hist,today:todayStr(),model:($("#paModel")||{}).value||"sonnet"}}); if(error) throw error; r=data; }catch(e){ r={error:"network"}; }
+          let r=null; try{ const {data,error}=await sb.functions.invoke("parts-assist",{body:{text:t,history:hist,today:todayStr()}}); if(error) throw error; r=data; }catch(e){ r={error:"network"}; }
           const say=r&&r.say?r.say:(r&&r.error==="not_allowed"?"Only managers with parts access can use this.":r&&r.error==="not_configured"?"The AI key isn\u2019t set up yet.":"I couldn\u2019t answer that. Try again in a moment.");
           viewParts.chat.push({role:"assistant",content:say}); if(r&&r.saved&&r.saved.length){ await partsLoad(); }
           draw(); const l2=$("#paLog"); if(l2) l2.scrollTop=l2.scrollHeight; const i2=$("#paIn"); if(i2) i2.focus(); };
