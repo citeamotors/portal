@@ -2235,7 +2235,7 @@
     $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
     loadOnClock().then(()=>{ if(db.onClock) scheduleRender(); });
     warmVinScanner();
-    voiceSetup(); techAiSetup(); partsLoad();
+    voiceSetup(); techAiSetup(); partsLoad().then(()=>{ try{ renderAlerts(); }catch(e){} });
     $("#whoName").textContent=me.name; $("#whoRole").textContent= roleLabel(me);
     $("#whoInit").textContent=(me.name||"?").slice(0,1).toUpperCase();
     const mgr = me.role==="manager";
@@ -2262,6 +2262,7 @@
     $("#searchBtn").onclick = ()=>{ const tb=document.querySelector(".topbar"); tb.classList.toggle("search-open"); if(tb.classList.contains("search-open")) $("#gq").focus(); };
     bindSearch();
     actStart();
+    clearInterval(window.__partsT); window.__partsT=setInterval(()=>{ if(document.visibilityState==="visible"&&tab!=="parts"&&canCost()) partsLoad().then(()=>renderAlerts()); },120000);
     deepReqs=[]; if(me.role==="manager"){ loadDeepReqs(); clearInterval(window.__deepT); window.__deepT=setInterval(()=>{ if(document.visibilityState==="visible") loadDeepReqs(); },60000); }
     web={cars:null,leads:null}; if(me.role==="manager"){ loadWeb().catch(()=>{}); clearInterval(window.__leadT); window.__leadT=setInterval(()=>{ if(document.visibilityState==="visible"&&tab!=="leads") fetchAll("leads","id,status,created_at").then(ls=>{ if(web.leads){ const known=new Set(web.leads.map(x=>x.id)); if(ls.some(x=>!known.has(x.id))){ web.leads=null; loadWeb(); } } }).catch(()=>{}); },120000); }
     clearInterval(chromeTick); chromeTick=setInterval(updateChrome,30000);
@@ -5692,6 +5693,9 @@
         .forEach(j=>{ const c=custOf(j); items.push({k:"review-"+j.id,kind:"review",cls:"good",at:Number(j.pickup.at)+3*864e5,
           title:`Ask ${esc(c.name)} for a Google review`,text:`Picked up ${esc(vehOf(j))} a few days ago`,act:["Ask for review","review:"+j.id]}); });
     }
+    if(canCost()&&canPage("parts")){ const rd=PARTS.rows.filter(r=>r.status==="ready");
+      if(rd.length) items.push({k:"partsready-"+ntfHash(rd.map(r=>r.id).sort().join(".")),kind:"parts",cls:rd.some(r=>r.urgency==="today")?"bad":"warn",loud:true,at:Math.max(...rd.map(r=>Date.parse(r.updated_at)||0))||nowT,
+        title:`${rd.length} part${rd.length>1?"s":""} ready to approve`,text:rd.slice(0,3).map(r=>esc(r.descr)).join(", ")+(rd.length>3?` +${rd.length-3} more`:""),act:["Review parts","parts"]}); }
     if(me.role==="manager") deepReqs.forEach(r=>items.push({k:"deep-"+r.id,kind:"deep",cls:"warn",loud:true,at:Date.parse(r.created_at)||nowT,
       title:`${esc(r.user_name||"A team member")} wants more \u201cthink harder\u201d questions`,text:"They used today\u2019s 5. Approve 5 more for today?",act:["Approve or deny","deepreq:"+r.id]}));
     clockAlerts().forEach(a=>items.push({...a,kind:"clock",at:a.at||nowT,title:a.text,text:""}));
@@ -5724,7 +5728,7 @@
       else toast(ok?"Approved: "+(r.user_name||"they")+" has 5 more today":"Denied"); closeModal(); dismissKeys(["deep-"+id]); deepReqs=deepReqs.filter(x=>x.id!==id); renderAlerts(); };
     $("#ddYes").onclick=()=>go(true); $("#ddNo").onclick=()=>go(false);
   }
-  const ntfIc=a=>({approval:a.cls==="bad"?"\u2715":"\u2713",stock:"\u25a4",deep:"?",estimate:"\u23f2",review:"\u2605",clock:"\u25f7"})[a.kind]||"!";
+  const ntfIc=a=>({approval:a.cls==="bad"?"\u2715":"\u2713",stock:"\u25a4",deep:"?",parts:"\u2699",estimate:"\u23f2",review:"\u2605",clock:"\u25f7"})[a.kind]||"!";
   const ntfAgo=t=>{ const m=Math.round((Date.now()-t)/60000); return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" hr ago":new Date(t).toLocaleDateString([],{month:"short",day:"numeric"}); };
   const ntfRow=(a,i,src)=>`<div class="ntf ${a.cls}"><span class="ntf-ic">${ntfIc(a)}</span><div class="ntf-b"><b>${a.title}</b>${a.text?`<span>${a.text}</span>`:""}${a.kind!=="clock"&&a.kind!=="stock"?`<small>${ntfAgo(a.at)}</small>`:""}
     ${a.act?`<button class="btn sm" type="button" data-${src}="${i}">${a.act[0]}</button>`:""}</div><button class="ntf-x" type="button" data-${src}x="${i}" aria-label="Dismiss" title="Dismiss">\u00d7</button></div>`;
@@ -8191,7 +8195,7 @@
   const P_ST={new:"Looking",searching:"Looking",ready:"Ready to order",approved:"Approved, waiting to be ordered",ordered:"Ordered",shipped:"Shipped",backordered:"Back-ordered",arrived:"Arrived",installed:"Installed",returned:"Returned",skipped:"Skipped",cancelled:"Cancelled",not_needed:"No parts needed",not_found:"Couldn\u2019t find it"};
   const P_OPEN=["new","searching","ready","approved"], P_WAY=["ordered","shipped","backordered"];
   // suggested customer price from our cost: cheaper parts are marked up more (a suggestion only; the price is still set by hand)
-  const partsSuggest=c=>{ c=Number(c)||0; if(c<=0) return 0; const m=c<10?3:c<25?2.5:c<75?2:c<200?1.7:c<500?1.5:c<1000?1.4:1.3; return Math.max(1,Math.ceil(c*m))-0.01; };
+  const partsSuggest=(c,pct)=>{ c=Number(c)||0; if(c<=0) return 0; return r2(c*(1+(pct==null?25:pct)/100)); };
   const partsOptOf=(r,rank)=>PARTS.opts.filter(o=>o.request_id===r.id).sort((a,b)=>a.rank-b.rank)[rank||0]||null;
   const partsPick=r=>PARTS.opts.find(o=>o.id===r.chosen_option)||partsOptOf(r,0);
   const partsOptCost=o=>r2(Number(o.cost||0)+Number(o.core||0));
@@ -8224,11 +8228,13 @@
       const item=r=>{ const o=mgr?partsPick(r):null, alt=mgr?PARTS.opts.filter(x=>x.request_id===r.id&&(!o||x.id!==o.id))[0]:null, ord=mgr&&r.order_id?PARTS.orders.find(x=>x.id===r.order_id):null;
         const found=o?`<div class="pm-found"><b>${r.status==="ready"?"Ready to order":"Chosen"}:</b> ${esc(o.descr||r.descr)} at <b>${esc(o.supplier)}</b>, <span class="mono">${money(partsOptCost(o))}</span>${Number(o.core)?` <span class="muted">(includes ${money(o.core)} core)</span>`:""}${o.arrival?`, arrives ${esc(o.arrival)}`:""}
             <div class="muted">${[o.brand,o.part_no?"#"+o.part_no:"",o.note].filter(Boolean).map(esc).join(" \xb7 ")} ${partsLink(o.link)}</div>
-            ${r.kind==="car"?`<div class="muted">Suggested customer price <span class="mono">${money(partsSuggest(o.cost))}</span> each</div>`:""}
+            ${r.kind==="car"?`<div class="muted">Customer price at +25%: <span class="mono">${money(partsSuggest(o.cost))}</span> each (you choose when you approve)</div>`:""}
             ${alt?`<div class="muted">Other option: ${esc(alt.supplier)}, <span class="mono">${money(partsOptCost(alt))}</span>${alt.arrival?`, arrives ${esc(alt.arrival)}`:""} ${[alt.brand,alt.part_no?"#"+alt.part_no:""].filter(Boolean).map(esc).join(" \xb7 ")} ${partsLink(alt.link)}</div>`:""}</div>`:"";
         const acts=[];
         if(mgr&&r.status==="ready"&&o){ acts.push(`<button class="btn sm" data-pok="${r.id}" type="button">Approve</button>`); if(alt) acts.push(`<button class="btn ghost sm" data-palt="${r.id}" type="button">Pick the other option</button>`); }
         if(mgr&&r.status==="approved") acts.push(`<button class="btn ghost sm" data-pundo="${r.id}" type="button">Undo approval</button>`);
+        if(mgr&&["new","not_found","ready"].includes(r.status)&&r.reason!=="labor_only") acts.push(`<button class="btn ghost sm" data-psearch="${r.id}" type="button">${r.status==="ready"?"Search again":"Search now"}</button>`);
+        if(mgr&&r.status==="searching") acts.push(`<span class="muted">Searching\u2026</span>`);
         if(mgr&&P_OPEN.includes(r.status)) acts.push(`<button class="btn ghost sm" data-pskip="${r.id}" type="button">${r.reason==="not_ordered"?"Already have it":"Skip"}</button>`);
         if(P_WAY.includes(r.status)) acts.push(`<button class="btn sm" data-parr="${r.id}" type="button">Arrived</button>`);
         if(mgr&&r.status==="arrived") acts.push(`<button class="btn ghost sm" data-pset="${r.id}:installed" type="button">Installed</button><button class="btn ghost sm" data-pset="${r.id}:returned" type="button">Returned</button>`);
@@ -8254,6 +8260,11 @@
       V.querySelectorAll("[data-pundo]").forEach(b=>b.onclick=()=>upd(b.dataset.pundo,{status:"ready"},"Approval undone"));
       V.querySelectorAll("[data-pskip]").forEach(b=>b.onclick=()=>{ const r=find(b.dataset.pskip); upd(r.id,{status:"skipped",status_note:r.reason==="not_ordered"?"Already have it":"Skipped by "+me.name},"Skipped"); });
       V.querySelectorAll("[data-pset]").forEach(b=>b.onclick=()=>{ const [id,st]=b.dataset.pset.split(":"); upd(id,{status:st},P_ST[st]); });
+      V.querySelectorAll("[data-psearch]").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.textContent="Searching\u2026 (about a minute)";
+        let d=null; try{ const x=await sb.functions.invoke("parts-search",{body:{request_id:b.dataset.psearch}}); if(x.error) throw x.error; d=x.data; }catch(e){ d={error:"network"}; }
+        if(d&&d.ok){ const f=(d.done||[])[0]; toast(f&&f.found?"Found "+f.found+" option"+(f.found>1?"s":""):"Couldn\u2019t find it. See the note on the part."); }
+        else toast(d&&d.error==="low_credit"?"AI credit is almost used up. Add credit to keep searching.":d&&d.error==="not_configured"?"The parts search isn\u2019t switched on.":"Search didn\u2019t finish. Try again.");
+        await partsLoad(); draw(); });
       V.querySelectorAll("[data-parr]").forEach(b=>b.onclick=async()=>{ b.disabled=true; const {data,error}=await sb.rpc("parts_arrived",{p_id:b.dataset.parr}); if(error||(data&&data.error)){ toast("Not saved: try again"); b.disabled=false; return; } toast("Marked arrived"); await partsLoad(); draw(); });
     };
     draw(); partsLoad().then(draw);
@@ -8265,9 +8276,10 @@
     const j=r.kind==="car"&&r.wo_id&&db.jobs.find(x=>x.id===r.wo_id), line=j&&r.part_lid&&(j.parts||[]).find(p=>p.lid===r.part_lid);
     const needPrice=j&&(!line||!(Number(line.price)>0)), sug=partsSuggest(o.cost);
     modal(`<h2>Approve this part</h2><p style="margin-top:0"><b>${esc(o.descr||r.descr)}</b> at ${esc(o.supplier)} \xb7 our cost <span class="mono">${money(partsOptCost(o))}</span>${o.arrival?` \xb7 arrives ${esc(o.arrival)}`:""}</p>
-      ${needPrice?`<label>Customer price, each</label><input id="paPrice" type="number" step="0.01" min="0" value="${sug.toFixed(2)}" style="max-width:180px"><div class="hint">Suggested from our cost. Change it to whatever you want to charge. It goes on work order #${esc(String(j.number||""))}${j.status!=="estimate"&&!isOwnCar(j)?"; a higher total means the customer approves again":""}.</div>`:""}
+      ${needPrice?`<label>Customer price, each</label><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">${[25,40,50,75,100].map(p=>`<button class="chip ${p===25?"on":""}" type="button" data-mk="${p}">+${p}%</button>`).join("")}</div><input id="paPrice" type="number" step="0.01" min="0" value="${sug.toFixed(2)}" style="max-width:180px"><div class="hint">Our cost <span class="mono">${money(o.cost)}</span>. Pick a markup or type any price. It goes on work order #${esc(String(j.number||""))}${j.status!=="estimate"&&!isOwnCar(j)?"; a higher total means the customer approves again":""}.</div>`:""}
       <div class="hint">This picks the part. The order is placed after a manager tells Claude to order it.</div>
       <div class="row end" style="margin-top:12px"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="paOk" type="button">Approve</button></div>`, root=>{
+      root.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{ root.querySelectorAll("[data-mk]").forEach(x=>x.classList.toggle("on",x===b)); root.querySelector("#paPrice").value=partsSuggest(o.cost,+b.dataset.mk).toFixed(2); });
       root.querySelector("#paOk").onclick=async()=>{ const btn=root.querySelector("#paOk"); btn.disabled=true;
         const patch={status:"approved",chosen_option:o.id};
         if(needPrice){ const pr=r2(root.querySelector("#paPrice").value); if(!(pr>=0)){ toast("Enter a price"); btn.disabled=false; return; }
