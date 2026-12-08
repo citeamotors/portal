@@ -1098,6 +1098,12 @@
   .pm-list{display:flex;flex-direction:column;gap:10px;max-width:900px}
   .pm-item{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;background:var(--surface);border:1px solid var(--hairline);padding:12px 14px}
   .pm-main{min-width:0;flex:1;font-size:13.5px;line-height:1.5}.pm-what{font-size:14.5px;margin-bottom:2px}
+  .ai-q{border-top:1px solid var(--hairline,#ddd);padding:10px 0}.ai-q:first-of-type{border-top:0}
+  #view .card table th{padding:6px 8px;font-size:12px;text-align:right;border-bottom:2px solid #111}#view .card table td{padding:6px 8px;border-bottom:1px solid var(--hairline,#ddd)}#view .card table td.r{text-align:right}
+  .ai-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:4px}
+  .ai-p{font-size:15px;line-height:1.4;border-left:3px solid #C8201F;padding:2px 10px;margin:4px 0 6px;overflow-wrap:anywhere}
+  .ai-a{background:var(--sub);padding:8px 10px;margin-top:6px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+  .ai-c{margin-top:6px;font-size:12px;opacity:.8;overflow-wrap:anywhere}
   .pm-found{margin:8px 0 2px;padding:8px 10px;border-left:3px solid #C8201F;background:var(--sub)}
   .pm-acts{display:flex;flex-direction:column;gap:6px;flex:none}.pm-acts .btn{white-space:nowrap}
   .pm-next{margin:6px 0 0}
@@ -2219,6 +2225,7 @@
     leads:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
     collision:'<rect x="3" y="4" width="5" height="16"/><rect x="10" y="4" width="5" height="11"/><rect x="17" y="4" width="4" height="7"/>',
     bodyjobs:'<path d="M4 15l2-5h12l2 5"/><rect x="3" y="15" width="18" height="4"/><path d="M9 6l3-3 3 3"/>',
+    aiuse:'<path d="M5 5h14v10H9l-4 4z"/><path d="M9 9h6M9 12h4"/>',
     logins:'<rect x="4" y="10" width="16" height="11"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/>',
     training:'<rect x="3" y="5" width="18" height="13"/><path d="M10 9v5l4-2.5z"/><path d="M8 21h8"/>',
     team:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/>',
@@ -2226,7 +2233,7 @@
     earnings:'<rect x="2" y="6" width="20" height="13"/><circle cx="12" cy="12.5" r="3"/><path d="M6 9.5v6M18 9.5v6"/>'
   };
   const SHORT_TITLES = {wip:"In Progress",forsale:"For Sale",leads:"Leads",collision:"Collision",bodyjobs:"Body Jobs"};
-  const TITLES = {inbox:"Messages",settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Cars for Sale",leads:"Website Leads",team:"Team",earnings:"Earnings"};
+  const TITLES = {inbox:"Messages",settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",aiuse:"AI Activity",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Cars for Sale",leads:"Website Leads",team:"Team",earnings:"Earnings"};
   let chromeTick=null;
 
   const roleLabel=u=>{ const r=roleOfU(u); return r?r.name:u.dbRole==="owner"?"Owner":u.dbRole==="gm"?"Manager":"Technician"; };
@@ -2241,8 +2248,8 @@
     const mgr = me.role==="manager";
     TITLES.reports=me.finance?"Accounting":"Reports";
     const groups = (mgr
-      ? [["Shop",["wip","calendar","board","customers","inventory","parts",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),...(worksOnCars(me)&&me.dbRole!=="owner"?[["My work",["jobs"]]]:[]),["Website",["forsale","leads"]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[])]]]
-      : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","inbox","parts","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr&&(canPage("team")||canPage("timesheets"))||k==="logins"||(k!=="team"&&canPage(k)))]).filter(([g,keys])=>keys.length);
+      ? [["Shop",["wip","calendar","board","customers","inventory","parts",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),...(worksOnCars(me)&&me.dbRole!=="owner"?[["My work",["jobs"]]]:[]),["Website",["forsale","leads"]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[]),"aiuse"]]]
+      : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","inbox","parts","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr&&(canPage("team")||canPage("timesheets"))||k==="logins"||k==="aiuse"&&mgr&&canPage("team")||(k!=="team"&&k!=="aiuse"&&canPage(k)))]).filter(([g,keys])=>keys.length);
     $("#tabs").innerHTML = groups.map(([g,keys])=>`<div class="sect">${g}</div>`+keys.map(k=>
       `<button data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${TITLES[k]}</span>${k==="leads"?'<span class="count red hidden" id="leadCount"></span>':""}${k==="wip"?'<span class="count" id="wipCount"></span>':""}${k==="parts"?'<span class="count red hidden" id="partsCount"></span>':""}${k==="inbox"?'<span class="count red hidden" id="msgCount"></span>':""}</button>`).join("")).join("");
     $("#tabs").onclick = e=>{ const b=e.target.closest("button"); if(b){ if(b.dataset.tab==="team") viewTeam.open=null; show(b.dataset.tab); $("#app").classList.remove("nav-open"); } };
@@ -2286,7 +2293,7 @@
     renderAlerts();
   }
   // ---- page links: every section and work order has its own address (#accounting, #wo/362) so refresh, back and bookmarks work
-  const SLUGS={wip:"work-in-progress",board:"tech-board",forsale:"cars-for-sale",clock:"time-clock",bodyjobs:"body-jobs",logins:"logins"};
+  const SLUGS={wip:"work-in-progress",board:"tech-board",forsale:"cars-for-sale",clock:"time-clock",bodyjobs:"body-jobs",logins:"logins",aiuse:"ai-activity"};
   const slugOf=t=>t==="reports"?(me&&me.finance?"accounting":"reports"):(SLUGS[t]||t);
   const tabOfSlug=x=>{ if(x==="accounting"||x==="reports") return "reports"; const k=Object.keys(SLUGS).find(k=>SLUGS[k]===x); return k||x; };
   let routeQuiet=false;
@@ -2298,7 +2305,7 @@
     const [ ,a,b]=m;
     if(a==="wo"&&b){ const x=decodeURIComponent(b); const j=db.jobs.find(j=>String(j.number)===x||j.id===x); if(j&&me.role==="manager"){ openWO(j.id); return true; } return false; }
     const t=tabOfSlug(a);
-    const known=["inbox","wip","calendar","board","customers","inventory","reports","collision","forsale","leads","team","clock","training","logins","settings","timesheets","earnings","jobs","bodyjobs"];
+    const known=["inbox","wip","calendar","board","customers","inventory","reports","collision","forsale","leads","team","clock","training","logins","aiuse","settings","timesheets","earnings","jobs","bodyjobs"];
     if(!known.includes(t)) return false;
     if(me.role!=="manager"&&t!=="settings"&&!document.querySelector(`#tabs button[data-tab="${t}"]`)) return false;
     if(t==="reports"&&b&&REP_CATS.some(c=>c[0]===b)) viewReports.cat=b;
@@ -2324,7 +2331,7 @@
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t||(b.dataset.tab==="team"&&(t==="timesheets"||t==="earnings"))));
     $("#pageTitle").textContent = (innerWidth<=480&&SHORT_TITLES[t])||TITLES[t]||"";
     document.querySelector(".topbar").classList.remove("search-open");
-    ({inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
+    ({inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,aiuse:viewAiUse,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
     updateChrome(); window.scrollTo(0,0); logAct("page",TITLES[t]||t);
     setRoute("#"+slugOf(t)+(t==="reports"&&viewReports.cat?"/"+viewReports.cat:""));
   }
@@ -3342,6 +3349,34 @@
     return os==="Other"&&br==="Script"?"Not a browser ("+ua.slice(0,30)+")":`${os} \u00b7 ${br}`;
   }
   const LOGIN_WHY={wrong_password:"Wrong password",wrong_password_locked:"Wrong password \u00b7 locked out",locked:"Tried while locked",unknown_login:"Unknown username",server:"Server error"};
+  /* ---------- AI activity: managers see what team members ask the assistants ---------- */
+  const AI_FEAT={assistant:"Portal assistant",tech_helper:"Repair help",tech_helper_deep:"Repair help (think harder)"};
+  async function viewAiUse(){
+    if(!me||me.role!=="manager"||!canPage("team")){ show("wip"); return; }
+    const days=viewAiUse.days||7, who=viewAiUse.who||"", feat=viewAiUse.feat||"", flag=viewAiUse.flag||"";
+    $("#view").innerHTML='<div class="card"><div class="empty">Loading\u2026</div></div>';
+    const since=new Date(Date.now()-days*864e5).toISOString();
+    const {data,error}=await sb.from("ai_chat_log").select("*").gte("created_at",since).order("created_at",{ascending:false}).limit(1000);
+    if(tab!=="aiuse") return;
+    if(error){ $("#view").innerHTML=`<div class="card"><div class="empty">Couldn\u2019t load AI activity: ${esc(error.message)}</div></div>`; return; }
+    const all=data||[], names=[...new Set(all.map(r=>r.user_name||"Unknown"))].sort();
+    let rows=all.filter(r=>(!who||(r.user_name||"Unknown")===who)&&(!feat||r.feature===feat));
+    if(flag==="blocked") rows=rows.filter(r=>/^\[blocked/.test(r.reply||""));
+    if(flag==="long") rows=rows.filter(r=>(r.prompt||"").length>300);
+    const by={}; for(const r of all){ const k=r.user_name||"Unknown"; const o=by[k]||(by[k]={n:0,cost:0,deep:0,blocked:0,last:r.created_at}); o.n++; o.cost+=Number(r.cost||0); if(r.feature==="tech_helper_deep") o.deep++; if(/^\[blocked/.test(r.reply||"")) o.blocked++; }
+    const people=Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
+    const tot=all.reduce((a,r)=>a+Number(r.cost||0),0);
+    const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${String(cur)===String(v)?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
+    $("#view").innerHTML=`<div class="card"><div class="hint" style="margin:0 0 10px">Everything team members type to the portal assistant and the repair helper, with the answer. Use it to see what is helping and where people need training. Team members are told their questions are saved.</div>
+      <div class="board-tools">${sel("aiDays",[[1,"Today"],[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"]],days)}${sel("aiWho",[["","Everyone"]].concat(names.map(n=>[n,n])),who)}${sel("aiFeat",[["","All assistants"]].concat(Object.entries(AI_FEAT)),feat)}${sel("aiFlag",[["","All questions"],["blocked","Hit the daily limit"],["long","Long questions"]],flag)}
+        <span class="spacer"></span><span class="muted">${all.length} question${all.length===1?"":"s"} \xb7 <span class="mono">${money(tot)}</span> in AI cost</span></div>
+      ${people.length?`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:14px"><thead><tr><th style="text-align:left">Team member</th><th>Questions</th><th>Think harder</th><th>Hit limit</th><th>AI cost</th><th>Last asked</th></tr></thead><tbody>${people.map(([n,o])=>`<tr><td><b>${esc(n)}</b></td><td class="r">${o.n}</td><td class="r">${o.deep}</td><td class="r">${o.blocked||""}</td><td class="r mono">${money(o.cost)}</td><td class="r">${esc(fmtWhen(o.last))}</td></tr>`).join("")}</tbody></table></div>`:""}
+      ${rows.length?rows.map(r=>`<div class="ai-q"><div class="ai-h"><b>${esc(r.user_name||"Unknown")}</b> <span class="pill">${esc(AI_FEAT[r.feature]||r.feature)}</span> <span class="muted">${esc(fmtWhen(r.created_at))}${r.context?" \xb7 "+esc(r.context):""}</span></div>
+        <div class="ai-p">${esc(r.prompt).replace(/\n/g,"<br>")}</div>
+        <details><summary class="muted">Answer${Array.isArray(r.commands)&&r.commands.length?` and ${r.commands.length} command${r.commands.length>1?"s":""}`:""}</summary><div class="ai-a">${esc(r.reply||"").replace(/\n/g,"<br>")}</div>${Array.isArray(r.commands)&&r.commands.length?`<div class="mono ai-c">${r.commands.map(esc).join("<br>")}</div>`:""}</details></div>`).join(""):'<div class="empty">No questions match.</div>'}</div>`;
+    const go=(id,key)=>{ $("#"+id).onchange=e=>{ viewAiUse[key]=key==="days"?Number(e.target.value):e.target.value; viewAiUse(); }; };
+    go("aiDays","days"); go("aiWho","who"); go("aiFeat","feat"); go("aiFlag","flag");
+  }
   async function viewLogins(){
     if(!me||!me.finance){ show("wip"); return; }
     const days=viewLogins.days||7, who=viewLogins.who||"", failed=!!viewLogins.failed;
@@ -8738,7 +8773,8 @@
         <div class="v-heard" id="vHeard">Tap the mic and tell me what you need.</div>
         <div class="v-row"><button class="v-mic" id="vMic" type="button" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
           <form id="vForm" class="v-form"><input id="vText" placeholder="Or type what you need\u2026" autocomplete="off" enterkeyhint="go"><button class="btn sm" type="submit">Go</button></form></div>
-        <div class="v-log" id="vLog"></div><div class="v-help hidden"></div><div class="v-usage hidden" id="vUsage"></div>`;
+        <div class="v-log" id="vLog"></div><div class="v-help hidden"></div><div class="v-usage hidden" id="vUsage"></div>
+        <div class="hint" style="padding:4px 12px 8px;font-size:12px">Requests are saved so managers can see how the assistant is used.</div>`;
       document.body.appendChild(p);
       p.querySelector("#vClose").onclick=()=>{ p.classList.add("hidden"); try{ vRec&&vRec.stop(); }catch(e){} };
       p.querySelector("#vMic").onclick=vListen;
@@ -8821,7 +8857,8 @@
       p.innerHTML=`<div class="v-head"><b>Repair help</b><span class="spacer"></span><button class="x" id="tClose" aria-label="Close" type="button">\u00d7</button></div>
         <div class="t-ctx" id="tCtx"></div><div class="t-log" id="tLog"></div>
         <div class="t-row"><button class="v-mic" id="tMic" type="button" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-          <textarea id="tText" rows="1" placeholder="Ask about this car or a repair\u2026" enterkeyhint="send"></textarea><button class="btn sm" id="tSend" type="button">Ask</button></div>`;
+          <textarea id="tText" rows="1" placeholder="Ask about this car or a repair\u2026" enterkeyhint="send"></textarea><button class="btn sm" id="tSend" type="button">Ask</button></div>
+        <div class="hint" style="padding:4px 12px 8px;font-size:12px">Questions are saved so managers can see how the helper is used.</div>`;
       document.body.appendChild(p);
       p.querySelector("#tClose").onclick=()=>{ p.classList.add("hidden"); try{ techAi.rec&&techAi.rec.stop(); }catch(e){} };
       p.querySelector("#tMic").onclick=techAiListen;
