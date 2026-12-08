@@ -6,6 +6,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const KEY = Deno.env.get("ANTHROPIC_API_KEY") || "";
 const MODEL = Deno.env.get("TECH_AI_MODEL") || "claude-sonnet-5-5";
 const DAILY = Number(Deno.env.get("TECH_AI_DAILY") || "40");
+// "Think harder": the same question on the stronger model, with its own smaller daily limit
+const DEEP_MODEL = Deno.env.get("TECH_AI_DEEP_MODEL") || "claude-opus-5-5";
+const DEEP_DAILY = Number(Deno.env.get("TECH_AI_DEEP_DAILY") || "10");
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -14,7 +17,7 @@ const CORS = {
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
 // $ per million tokens (input, output). Haiku 5.5 rate is for prompts up to 100k tokens.
-const PRICES: Record<string, [number, number]> = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [5, 25] };
+const PRICES: Record<string, [number, number]> = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20] };
 const costOf = (m: string, i: number, o: number) => { const p = PRICES[m] || [2, 10]; return (i * p[0] + o * p[1]) / 1e6; };
 async function logTokens(uid: string, feature: string, model: string, i: number, o: number) {
   if (!i && !o) return;
@@ -53,10 +56,12 @@ Deno.serve(async (req) => {
   if (!text) return out({ error: "empty" }, 400);
   const job = body.job ? String(typeof body.job === "string" ? body.job : JSON.stringify(body.job)).slice(0, 4000) : "";
 
+  const deep = body.deep === true;
+  const model = deep ? DEEP_MODEL : MODEL, limit = deep ? DEEP_DAILY : DAILY;
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: n, error: be } = await admin.rpc("ai_bump", { p_user: u.user.id, p_limit: DAILY });
+  const { data: n, error: be } = await admin.rpc(deep ? "ai_deep_bump" : "ai_bump", { p_user: u.user.id, p_limit: limit });
   if (be) return out({ error: "limit_check_failed" }, 500);
-  if (n === -1) return out({ error: "daily_limit", limit: DAILY });
+  if (n === -1) return out({ error: deep ? "deep_limit" : "daily_limit", limit });
 
   const history = Array.isArray(body.history) ? body.history.slice(-8).filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role, content: m.content.slice(0, 1500) })) : [];
   const first = (job ? "Job on screen (vehicle and work to be done; no customer or price details):\n" + job + "\n\n" : "No job is open on the screen.\n\n") + "Question: " + text;
@@ -65,11 +70,11 @@ Deno.serve(async (req) => {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 1100, system: SYSTEM(prof.name || "a technician"), messages }),
+    body: JSON.stringify({ model, max_tokens: deep ? 2000 : 1100, system: SYSTEM(prof.name || "a technician") + (deep ? "\n\nThis is a hard case the technician asked you to think through more carefully. Reason through it step by step: list what the symptoms and data rule in and out, the most likely causes in order, and the specific tests that would tell them apart. Still keep it practical and plain." : ""), messages }),
   });
   if (!r.ok) return out({ error: "ai_error", detail: (await r.text()).slice(0, 300) }, 502);
   const res = await r.json();
-  await logTokens(u.user.id, "tech_helper", MODEL, Number(res.usage?.input_tokens || 0) + Number(res.usage?.cache_read_input_tokens || 0), Number(res.usage?.output_tokens || 0));
+  await logTokens(u.user.id, deep ? "tech_helper_deep" : "tech_helper", model, Number(res.usage?.input_tokens || 0) + Number(res.usage?.cache_read_input_tokens || 0), Number(res.usage?.output_tokens || 0));
   const answer = (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim();
-  return out({ answer: answer || "I couldn't come up with an answer. Try asking it another way.", left: Math.max(0, DAILY - (n as number)) });
+  return out({ answer: answer || "I couldn't come up with an answer. Try asking it another way.", left: Math.max(0, limit - (n as number)), deep });
 });

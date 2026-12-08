@@ -51,7 +51,7 @@ const TOOLS = [
 ];
 
 // $ per million tokens (input, output). Haiku 5.5 rate is for prompts up to 100k tokens.
-const PRICES: Record<string, [number, number]> = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [5, 25] };
+const PRICES: Record<string, [number, number]> = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20] };
 const costOf = (m: string, i: number, o: number) => { const p = PRICES[m] || [2, 10]; return (i * p[0] + o * p[1]) / 1e6; };
 async function logTokens(uid: string, feature: string, model: string, i: number, o: number) {
   if (!i && !o) return;
