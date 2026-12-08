@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: deep ? 2000 : 1100, system: SYSTEM(prof.name || "a technician") + (deep ? "\n\nThis is a hard case the technician asked you to think through more carefully. Reason through it step by step: list what the symptoms and data rule in and out, the most likely causes in order, and the specific tests that would tell them apart. Still keep it practical and plain." : ""), messages }),
+    body: JSON.stringify({ model, max_tokens: deep ? 3000 : 1800, system: SYSTEM(prof.name || "a technician") + (deep ? "\n\nThis is a hard case the technician asked you to think through more carefully. Reason through it step by step: list what the symptoms and data rule in and out, the most likely causes in order, and the specific tests that would tell them apart. Still keep it practical and plain." : ""), messages }),
   });
   if (!r.ok) return out({ error: "ai_error", detail: (await r.text()).slice(0, 300) }, 502);
   const res = await r.json();
