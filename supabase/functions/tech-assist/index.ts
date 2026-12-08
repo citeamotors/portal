@@ -8,7 +8,7 @@ const MODEL = Deno.env.get("TECH_AI_MODEL") || "claude-sonnet-5-5";
 const DAILY = Number(Deno.env.get("TECH_AI_DAILY") || "40");
 // "Think harder": the same question on the stronger model, with its own smaller daily limit
 const DEEP_MODEL = Deno.env.get("TECH_AI_DEEP_MODEL") || "claude-opus-5-5";
-const DEEP_DAILY = Number(Deno.env.get("TECH_AI_DEEP_DAILY") || "10");
+const DEEP_DAILY = Number(Deno.env.get("TECH_AI_DEEP_DAILY") || "5");
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",

@@ -2262,6 +2262,7 @@
     $("#searchBtn").onclick = ()=>{ const tb=document.querySelector(".topbar"); tb.classList.toggle("search-open"); if(tb.classList.contains("search-open")) $("#gq").focus(); };
     bindSearch();
     actStart();
+    deepReqs=[]; if(me.role==="manager"){ loadDeepReqs(); clearInterval(window.__deepT); window.__deepT=setInterval(()=>{ if(document.visibilityState==="visible") loadDeepReqs(); },60000); }
     web={cars:null,leads:null}; if(me.role==="manager"){ loadWeb().catch(()=>{}); clearInterval(window.__leadT); window.__leadT=setInterval(()=>{ if(document.visibilityState==="visible"&&tab!=="leads") fetchAll("leads","id,status,created_at").then(ls=>{ if(web.leads){ const known=new Set(web.leads.map(x=>x.id)); if(ls.some(x=>!known.has(x.id))){ web.leads=null; loadWeb(); } } }).catch(()=>{}); },120000); }
     clearInterval(chromeTick); chromeTick=setInterval(updateChrome,30000);
     const wm=(location.hash||"").match(/^#ws=(.+)$/), qm=(location.hash||"").match(/^#qbo=(\w+)/);
@@ -5691,6 +5692,8 @@
         .forEach(j=>{ const c=custOf(j); items.push({k:"review-"+j.id,kind:"review",cls:"good",at:Number(j.pickup.at)+3*864e5,
           title:`Ask ${esc(c.name)} for a Google review`,text:`Picked up ${esc(vehOf(j))} a few days ago`,act:["Ask for review","review:"+j.id]}); });
     }
+    if(me.role==="manager") deepReqs.forEach(r=>items.push({k:"deep-"+r.id,kind:"deep",cls:"warn",loud:true,at:Date.parse(r.created_at)||nowT,
+      title:`${esc(r.user_name||"A team member")} wants more \u201cthink harder\u201d questions`,text:"They used today\u2019s 5. Approve 5 more for today?",act:["Approve or deny","deepreq:"+r.id]}));
     clockAlerts().forEach(a=>items.push({...a,kind:"clock",at:a.at||nowT,title:a.text,text:""}));
     // new team messages: they leave the bell once marked seen on the Messages page
     msgInbox().filter(m=>!msgMark(m).seen_at).forEach(m=>items.push({k:"msg-"+m.id,kind:"msg",cls:m.is_task?"warn":"good",loud:true,at:Date.parse(m.created_at)||nowT,
@@ -5703,12 +5706,25 @@
     if(go.startsWith("review:")){ const j=(db.jobs||[]).find(x=>x.id===go.slice(7)); if(j) askReview(j); }
     else if(go.startsWith("estrem:")){ const j=(db.jobs||[]).find(x=>x.id===go.slice(7)); if(j) sendEstimateReminder(j); }
     else if(go.startsWith("map:")) window.open("https://maps.google.com/?q="+go.slice(4),"_blank","noopener");
+    else if(go.startsWith("deepreq:")){ deepDecide(+go.slice(8)); return; }
     else if(go==="invlow"){ viewInventory.low=true; viewInventory.cat=""; viewInventory.q=""; show("inventory"); }
     else if(go.startsWith("wo:")){ if(db.jobs.some(x=>x.id===go.slice(3))) openWO(go.slice(3)); }
     else show(go);
     renderAlerts();
   }
-  const ntfIc=a=>({approval:a.cls==="bad"?"\u2715":"\u2713",stock:"\u25a4",estimate:"\u23f2",review:"\u2605",clock:"\u25f7"})[a.kind]||"!";
+  // "think harder" requests from team members (the database decides who can approve)
+  let deepReqs=[];
+  async function loadDeepReqs(){ try{ const {data,error}=await sb.from("ai_deep_requests").select("id,user_name,created_at,status").eq("status","pending").order("created_at"); if(error) return;
+      const before=deepReqs.map(r=>r.id).join(","); deepReqs=data||[]; if(deepReqs.map(r=>r.id).join(",")!==before) renderAlerts(); }catch(e){} }
+  function deepDecide(id){
+    const r=deepReqs.find(x=>x.id===id); if(!r){ toast("That request was already handled"); return; }
+    modal(`<h2>More \u201cthink harder\u201d?</h2><p style="margin-top:0"><b>${esc(r.user_name||"A team member")}</b> used today\u2019s 5 \u201cthink harder\u201d questions and is asking for more. Each one costs about 4\u00a2.</p>
+      <div class="row end" style="margin-top:14px;gap:8px"><button class="btn ghost" id="ddNo" type="button">Deny</button><button class="btn" id="ddYes" type="button">Approve 5 more today</button></div>`);
+    const go=async ok=>{ const {data,error}=await sb.rpc("ai_decide_deep",{p_id:id,p_ok:ok}); if(error||data&&data.error){ toast(error?error.message:data.error==="already_decided"?"Someone already answered this one":"Not saved"); }
+      else toast(ok?"Approved: "+(r.user_name||"they")+" has 5 more today":"Denied"); closeModal(); dismissKeys(["deep-"+id]); deepReqs=deepReqs.filter(x=>x.id!==id); renderAlerts(); };
+    $("#ddYes").onclick=()=>go(true); $("#ddNo").onclick=()=>go(false);
+  }
+  const ntfIc=a=>({approval:a.cls==="bad"?"\u2715":"\u2713",stock:"\u25a4",deep:"?",estimate:"\u23f2",review:"\u2605",clock:"\u25f7"})[a.kind]||"!";
   const ntfAgo=t=>{ const m=Math.round((Date.now()-t)/60000); return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" hr ago":new Date(t).toLocaleDateString([],{month:"short",day:"numeric"}); };
   const ntfRow=(a,i,src)=>`<div class="ntf ${a.cls}"><span class="ntf-ic">${ntfIc(a)}</span><div class="ntf-b"><b>${a.title}</b>${a.text?`<span>${a.text}</span>`:""}${a.kind!=="clock"&&a.kind!=="stock"?`<small>${ntfAgo(a.at)}</small>`:""}
     ${a.act?`<button class="btn sm" type="button" data-${src}="${i}">${a.act[0]}</button>`:""}</div><button class="ntf-x" type="button" data-${src}x="${i}" aria-label="Dismiss" title="Dismiss">\u00d7</button></div>`;
@@ -8737,7 +8753,15 @@
     techAi.busy=true; if(!deep) techAiMsg("me",text); const wait=techAiMsg("ai",deep?"Thinking harder about this one\u2026":"Thinking\u2026"), ctx=techJobCtx();
     let r=null; try{ const {data,error}=await sb.functions.invoke("tech-assist",{body:{text,job:ctx.text,history:before,deep:!!deep}}); if(error) throw error; r=data; }catch(e){ r={error:"network"}; }
     techAi.busy=false;
-    if(r&&r.error==="deep_limit"){ wait.textContent="You've used today's "+r.limit+" \u201cthink harder\u201d questions. It resets tomorrow. Regular questions still work."; return; }
+    if(r&&r.error==="deep_limit"){
+      wait.textContent="You've used today's \u201cthink harder\u201d questions. Regular questions still work. You can ask your manager for more.";
+      const rq=document.createElement("button"); rq.type="button"; rq.className="btn ghost sm t-deep"; rq.textContent="Request more think harder";
+      rq.onclick=async()=>{ rq.disabled=true; let d=null; try{ const x=await sb.rpc("ai_request_more_deep"); if(x.error) throw x.error; d=x.data; }catch(e){ d={error:"network"}; }
+        if(d&&d.ok){ rq.remove(); techAiMsg("ai",d.already?"Your request is already with your manager. Once they approve it, tap Try again.":"Sent to your manager. Once they approve it, tap Try again.");
+          const again=document.createElement("button"); again.type="button"; again.className="btn ghost sm t-deep"; again.textContent="Try again";
+          again.onclick=()=>{ if(techAi.busy) return; again.remove(); techAiAsk(text,true,before); }; const l=$("#tLog"); if(l){ l.appendChild(again); l.scrollTop=l.scrollHeight; } }
+        else { rq.disabled=false; toast(d&&d.error==="too_many"?"You've already asked a few times today. Talk to your manager.":"Couldn't send the request. Try again."); } };
+      wait.after(rq); return; }
     if(!r||r.error){ const m=r&&r.error==="daily_limit"?"You've used today's questions ("+r.limit+"). It resets tomorrow. Ask your manager if you need more.":r&&r.error==="not_configured"?"The repair helper isn't switched on yet. Ask your manager.":"Couldn't reach the repair helper. Check your signal and try again."; wait.textContent=m; return; }
     wait.textContent=r.answer||""; if(deep) wait.classList.add("deep");
     techAi.hist=[...before,{role:"user",content:text},{role:"assistant",content:r.answer||""}].slice(-8);
