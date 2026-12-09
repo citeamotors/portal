@@ -2068,7 +2068,9 @@
   // key: one repair job on the work order (its main labor line id), so each job is timed on its own
   // cars this person started that can still be worked on (not waiting on parts or the customer)
   const myUnfinished = j0 => db.jobs.filter(x=>x.id!==j0.id&&isWO(x)&&!x.done&&["approved","in_progress"].includes(x.status)
-    &&db.jobTime.some(s=>s.jobId===x.id&&s.userId===me.id&&!String(s.lineKey||"").startsWith("__"))&&!db.jobTime.some(s=>s.jobId===x.id&&!s.end&&s.userId!==me.id));
+    &&db.jobTime.some(s=>s.jobId===x.id&&s.userId===me.id&&!String(s.lineKey||"").startsWith("__"))
+    // a car with more than one person on it: a helper can leave for another job, and so can the main tech while someone else is still on it
+    &&!(x.assignee&&x.assignee!==me.id)&&!db.jobTime.some(s=>s.jobId===x.id&&!s.end&&s.userId!==me.id));
   function finishFirst(j,key){
     if(!isWO(j)||String(key||"").startsWith("__")) return Promise.resolve(true);
     if(db.jobTime.some(s=>s.jobId===j.id&&s.userId===me.id)) return Promise.resolve(true);   // already working on this car
@@ -2587,7 +2589,10 @@
     const find=id=>db.jobs.find(x=>x.id===id);
     $("#view").querySelectorAll("[data-start]").forEach(b=>b.onclick=async()=>{ b.disabled=true; await startJob(find(b.dataset.start)); rerender(); });
     $("#view").querySelectorAll("[data-pause]").forEach(b=>b.onclick=()=>{ const s=stopTask(me.id); save(); toast("Paused \u2014 "+fmtDur(s.end-s.start)+" logged"); rerender(); });
-    $("#view").querySelectorAll("[data-finish]").forEach(b=>b.onclick=()=>{ const j=find(b.dataset.finish); if(isWO(j)&&me.role!=="manager"&&techSheetMissing(j).length){ setStatus(j,"qc"); viewJobs.open=j.id; viewJobDetail.tab="rep"; viewJobs(); return; } stopTask(me.id); if(isWO(j)) setStatus(j,"qc"); else j.done=true; save(); toast("Done, sent to Final QC \u2014 "+fmtDur(jobMs(j.id))+" total on this job"); rerender(); });
+    $("#view").querySelectorAll("[data-finish]").forEach(b=>b.onclick=()=>{ const j=find(b.dataset.finish);
+      // someone else is still working this car: \u201cDone\u201d just takes you off it, the car stays in progress
+      const others=isWO(j)?[...new Set(db.jobTime.filter(s=>s.jobId===j.id&&!s.end&&s.userId!==me.id).map(s=>s.userId))]:[];
+      if(others.length){ const st=stopTask(me.id); save(); toast("You\u2019re off this car ("+fmtDur(st?st.end-st.start:0)+" logged). "+others.map(u=>(db.users.find(x=>x.id===u)||{}).name||"A teammate").join(", ")+" is still on it."); rerender(); return; } if(isWO(j)&&me.role!=="manager"&&techSheetMissing(j).length){ setStatus(j,"qc"); viewJobs.open=j.id; viewJobDetail.tab="rep"; viewJobs(); return; } stopTask(me.id); if(isWO(j)) setStatus(j,"qc"); else j.done=true; save(); toast("Done, sent to Final QC \u2014 "+fmtDur(jobMs(j.id))+" total on this job"); rerender(); });
     $("#view").querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{ const j=db.jobs.find(x=>x.id===b.dataset.toggle); if(isWO(j)){ if(setStatus(j, j.done?"in_progress":"qc")===false) return; } else { j.done=!j.done; if(j.done) db.jobTime.filter(s=>s.jobId===j.id&&!s.end).forEach(s=>s.end=Date.now()); } save(); rerender(); });
     $("#view").querySelectorAll("[data-ws]").forEach(b=>b.onclick=()=>openWorksheet(b.dataset.ws));
     $("#view").querySelectorAll("[data-keyview]").forEach(b=>b.onclick=()=>{ const jj=db.jobs.find(x=>x.id===b.dataset.keyview); if(jj) showKeyPhoto(jj); });
