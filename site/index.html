@@ -1099,6 +1099,7 @@
   .pm-item{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;background:var(--surface);border:1px solid var(--hairline);padding:12px 14px}
   .pm-main{min-width:0;flex:1;font-size:13.5px;line-height:1.5}.pm-what{font-size:14.5px;margin-bottom:2px}
   .ai-wrap{max-width:1200px}
+  .ai-pm{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 14px;margin-bottom:14px;background:var(--surface);border:1px solid var(--hairline,#ddd)}.ai-pm.on{border-left:4px solid #1f7a3a}.ai-pm.off{border-left:4px solid #C8201F}.ai-pm b{display:block;font-size:16px}.ai-pm span{font-size:13px;color:var(--steel)}
   .ai-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--hairline,#ddd);border:1px solid var(--hairline,#ddd);margin-bottom:14px}
   .ai-stats>div{background:var(--surface);padding:12px 14px}.ai-stats b{display:block;font-size:24px;line-height:1.1}.ai-stats span{font-size:12px;color:var(--steel)}
   .ai-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.ai-bar select{width:auto}.ai-bar input{flex:1;min-width:180px}
@@ -3397,6 +3398,7 @@
       }catch(e){} }
       viewAiUse.data={days:S.days,at:Date.now(),all,err};
     }
+    let ps=null; if(canCost()){ try{ const {data:ss}=await sb.from("shop_settings").select("parts_search_on,parts_search_by,parts_search_at").eq("id",1).maybeSingle(); if(ss) ps={on:ss.parts_search_on!==false,by:ss.parts_search_by,at:ss.parts_search_at}; }catch(e){} }
     if(tab!=="aiuse") return;
     const {all,err}=viewAiUse.data, q=S.q.trim().toLowerCase();
     const inFeat=r=>!S.feat||AI_GROUP(r.feature)===S.feat;
@@ -3416,6 +3418,8 @@
         ${blocked?"":`<div class="ai-a${long?" clip":""}">${esc(ans).replace(/\n/g,"<br>")}</div>${long?'<button class="linkbtn ai-more" type="button">Show full answer</button>':""}`}
         ${cmds.length?`<div class="ai-c">Ran: ${cmds.map(c=>`<span class="mono">${esc(c)}</span>`).join(", ")}</div>`:""}</div></div>`; };
     V.innerHTML=`<div class="ai-wrap">
+      ${ps?`<div class="ai-pm ${ps.on?"on":"off"}"><div><b>Parts manager is ${ps.on?"running":"paused"}</b><span>${ps.on?"It looks up parts on approved work orders every few minutes.":"It isn\u2019t searching or spending anything. Parts still get added to the list so nothing is missed."}${ps.by?` ${ps.on?"Turned on":"Paused"} by ${esc(ps.by)}${ps.at?" "+esc(aiAgo(ps.at)):""}.`:""}</span></div>
+        <button class="btn ${ps.on?"":"primary"}" id="aiPmBtn" type="button">${ps.on?"Pause parts manager":"Resume parts manager"}</button></div>`:""}
       <div class="ai-stats"><div><b>${all.filter(r=>r.feature!=="parts_manager").length}</b><span>questions from the team</span></div><div><b>${humans}</b><span>team member${humans===1?"":"s"} using it</span></div>${canCost()?`<div><b>${cnt("parts_manager")}</b><span>parts manager lookups</span></div>`:""}<div><b class="mono">${money(cost)}</b><span>AI cost</span></div></div>
       <div class="ai-bar"><select id="aiDays" aria-label="Period">${[[1,"Today"],[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"]].map(([v,l])=>`<option value="${v}" ${S.days===v?"selected":""}>${l}</option>`).join("")}</select>
         <input id="aiQ" type="search" placeholder="Search questions and answers" value="${esc(S.q)}" autocomplete="off">
@@ -3426,6 +3430,10 @@
         <div class="ai-people"><div class="ai-ph">Who\u2019s using it</div>${plist.length?plist.map(([n,o])=>`<button class="ai-person ${S.who===n?"on":""}" data-aiwho="${esc(n)}" type="button"><span class="ai-av sm${o.bot?" bot":""}">${o.bot?"P":esc(n.slice(0,1).toUpperCase())}</span><span class="ai-pn"><b>${esc(n)}</b><small>${o.n} ${o.bot?"lookup":"question"}${o.n===1?"":"s"} \xb7 last ${esc(aiAgo(o.last))}${o.blocked?` \xb7 hit limit ${o.blocked}\xd7`:""}</small></span><span class="mono ai-pc">${money(o.cost)}</span></button>`).join(""):'<div class="muted" style="padding:8px 0">No one yet.</div>'}
           <div class="hint" style="margin-top:10px">Tap a name to see only their questions. Team members are told their questions are saved.</div></div></div></div>`;
     $("#aiDays").onchange=e=>{ S.days=Number(e.target.value); viewAiUse(); };
+    const pmb=$("#aiPmBtn"); if(pmb) pmb.onclick=async()=>{ const on=!ps.on; pmb.disabled=true; pmb.textContent=on?"Resuming\u2026":"Pausing\u2026";
+      const {error}=await sb.rpc("parts_search_set",{p_on:on}); if(error){ toast("Not changed: "+(error.message||"try again")); viewAiUse(); return; }
+      try{ PARTS.search={on,by:me.name,at:new Date().toISOString()}; }catch(e){}
+      toast(on?"Parts manager resumed":"Parts manager paused"); viewAiUse(); };
     let t; const qi=$("#aiQ"); qi.oninput=()=>{ clearTimeout(t); t=setTimeout(()=>{ S.q=qi.value; viewAiUse(); const n=$("#aiQ"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },250); };
     const wx=$("#aiWhoX"); if(wx) wx.onclick=()=>{ S.who=""; viewAiUse(); };
     V.querySelectorAll("[data-aifeat]").forEach(b=>b.onclick=()=>{ S.feat=b.dataset.aifeat; viewAiUse(); });
