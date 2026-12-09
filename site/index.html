@@ -1855,13 +1855,26 @@
   addEventListener("online",()=>{ if(me){ queuePush(); resync(); } });
   addEventListener("pageshow",e=>{ if(e.persisted&&me) resync(); });
   const LIVE_TABS=new Set(["wip","calendar","board","customers","inventory","reports","timesheets","clock","jobs","training","team","earnings"]);
+  // background updates must not jump the screen: remember when someone last touched it, and keep scroll spots and open sections when it redraws
+  let lastTouch=0; ["pointerdown","keydown","input","wheel","touchmove"].forEach(ev=>addEventListener(ev,e=>{ if(e.target&&e.target.closest&&e.target.closest("#view")) lastTouch=Date.now(); },{passive:true,capture:true}));
+  const touchedRecently=(ms=8000)=>Date.now()-lastTouch<ms;
+  function keepView(draw){
+    const v=$("#view"), y=window.scrollY, panes=[], opened=[];
+    if(v){ v.querySelectorAll("*").forEach((el,i)=>{ if(el.scrollTop>0) panes.push([i,el.tagName,el.className,el.scrollTop]); });
+      v.querySelectorAll("details[open]").forEach(d=>{ const s=d.querySelector("summary"); opened.push(s?s.textContent.trim():""); }); }
+    draw();
+    const v2=$("#view"); if(v2){ const all=v2.querySelectorAll("*");
+      panes.forEach(([i,t,c,top])=>{ const el=all[i]&&all[i].tagName===t&&all[i].className===c?all[i]:[...all].find(x=>x.tagName===t&&x.className===c&&x.scrollHeight>x.clientHeight); if(el) el.scrollTop=top; });
+      if(opened.length) v2.querySelectorAll("details").forEach(d=>{ const s=d.querySelector("summary"); if(s&&opened.includes(s.textContent.trim())) d.open=true; }); }
+    window.scrollTo(0,y);
+  }
   function scheduleRender(){
     clearTimeout(renderTimer);
     renderTimer=setTimeout(()=>{
       if(!me) return; updateChrome();
       const busy=$("#modalRoot").children.length || (document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#view")&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
-      if(busy||!LIVE_TABS.has(tab)) { renderTimer=setTimeout(scheduleRender,2000); return; }
-      const y=window.scrollY; if(tab==="jobs"&&viewJobs.open) viewJobs(); else show(tab); window.scrollTo(0,y);
+      if(busy||!LIVE_TABS.has(tab)||touchedRecently()) { renderTimer=setTimeout(scheduleRender,2000); return; }
+      keepView(()=>{ if(tab==="jobs"&&viewJobs.open) viewJobs(); else show(tab); });
     },350);
   }
   // pull down at the very top of the page to refresh (saves your changes first)
@@ -7706,10 +7719,14 @@
     const remote=()=>{ clearTimeout(remoteT);
       if(!woCtl||woCtl.j!==j||woOpenId!==j.id) return;
       const typing=document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#view")&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
-      if(typing||$("#modalRoot").children.length){ remoteT=setTimeout(remote,1500); return; }   // finish what you're doing first
+      if(typing||$("#modalRoot").children.length||touchedRecently()){ remoteT=setTimeout(remote,1500); return; }   // finish what you're doing first
       const live=db.jobs.find(x=>x.id===j.id); if(!live) return;
+      // background bookkeeping (auto-assign stamps, text/worksheet timestamps) changes nothing on this screen: take it quietly
+      const NOISE=new Set(["autoAssigned","movedFrom","wsViewedAt","wsViewedBy","custTextAt","estReminderAt","updatedAt","updated_at"]);
+      const vis=o=>JSON.stringify(Object.keys(o||{}).filter(k=>!NOISE.has(k)&&!k.startsWith("_")).sort().map(k=>[k,o[k]]));
+      if(vis(live)===vis(woBase||{})){ Object.keys(live).forEach(k=>{ if(NOISE.has(k)) j[k]=live[k]; }); woBase=JSON.parse(JSON.stringify(live)); return; }
       pull(); const y=window.scrollY;
-      if(!autoT&&sigOf()===lastSig){ openWO(j.id); window.scrollTo(0,y); return; }   // nothing unsaved here: just show the new version
+      if(!autoT&&sigOf()===lastSig){ keepView(()=>openWO(j.id)); return; }   // nothing unsaved here: just show the new version
       // unsaved edits here: keep them, and take the other device's changes for everything this screen didn't touch
       const clean={labor:a=>(a||[]).filter(l=>String(l[0]||"").trim()||l[6]==null&&(j.parts||[]).some(p=>p.jobKey===l[4]&&String(p.desc||"").trim())),
         parts:a=>(a||[]).filter(p=>String(p.desc||"").trim()), discounts:a=>(a||[]).filter(d=>Number(d.value)>0&&discOn(d)).map(({_auto,_k,...d})=>d)};
@@ -7717,7 +7734,7 @@
       const base=woBase||{};
       Object.keys(live).forEach(k=>{ if(same(k,j[k],base[k])) j[k]=JSON.parse(JSON.stringify(live[k]===undefined?null:live[k])); });
       woBase=JSON.parse(JSON.stringify(live));
-      render(); window.scrollTo(0,y); autoSave();
+      keepView(render); autoSave();
     };
     woCtl={ j, existing, pull, render, remote, save:saveWO, send:doSend, flush:autoNow, flushNew:()=>{ if(!existing) newAuto(true); }, isNewCust:()=>newCust, setNewCust:v=>{ newCust=v; }, setNewVeh:v=>{ newVeh=v; }, fillVeh };
     render();
