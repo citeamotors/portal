@@ -2089,6 +2089,9 @@
     });
   }
   async function startJob(j,key,label){
+    // back in Estimates after a change: only the jobs the customer already approved can be worked on
+    if(isWO(j)&&j.status==="estimate"&&!validApproval(j)&&!(key&&String(key).startsWith("__"))){ const ok=approvedJobKeys(j);
+      if(key?!ok.has(key):!ok.size){ toast(ok.size?"That job isn\u2019t approved yet. Work on the approved jobs only.":"Waiting on the customer to approve the estimate."); return false; } }
     if(!await finishFirst(j,key)) return false;
     if(!openPunch(me.id)){ if(!await clockIn()) return false; toast("Clocked you in and started "+(label||"the job")); }
     else toast("Started: "+(label||j.title));
@@ -2649,7 +2652,7 @@
     const t=todayStr();
     // order: being worked on, then approved work by priority, then estimates still waiting on the customer, then finished
     const mineRun=runningTask(me.id), working=j=>(mineRun&&mineRun.jobId===j.id)?0:db.jobTime.some(s=>s.jobId===j.id&&!s.end)?1:2;
-    const band=j=>j.done?3:(isWO(j)&&j.status==="estimate"&&!validApproval(j))?2:0;
+    const band=j=>j.done?3:(isWO(j)&&j.status==="estimate"&&!validApproval(j)&&!approvedJobKeys(j).size)?2:0;
     const mineJ=j=>me.role==="manager"||onCrew(j,me.id);
     const qRank=j=>{ const q=(db.queue||{})[j.id]; return q&&(me.role==="manager"||q.user_id===me.id)?Number(q.rank):999; };
     // New = nobody has started it yet; In progress = started (time logged or status moved on); Finished = done in the last 7 days
@@ -5061,9 +5064,17 @@
   }
   // the customer's approval still counts only while the price matches what they approved
   // jobs from the last approved estimate whose price hasn't changed
-  function approvedJobKeys(j){ const la=lastApproval(j), s=la&&la.snapshot; if(!s||!Array.isArray(s.jobs)) return new Set();
-    const cur=new Map(moneyGroups(j).map(g=>[g.key,g])), dec=new Set(Array.isArray(la.declined_jobs)?la.declined_jobs.map(String):[]);
-    return new Set(s.jobs.filter(x=>x.key&&!dec.has(String(x.key))&&cur.has(x.key)&&Number(cur.get(x.key).lab+cur.get(x.key).par)-(Number(x.labor_total||0)+Number(x.parts_total||0))<=0.05).map(x=>x.key)); }
+  // a job counts as approved when the customer's newest decision on it was a yes and its price hasn't gone up since
+  function approvedJobKeys(j){ if(!j) return new Set();
+    const rs=(db.estimates||[]).filter(r=>r.wo_id===j.id&&r.status==="approved"&&r.snapshot&&Array.isArray(r.snapshot.jobs))
+      .sort((a,b)=>String(b.decided_at||b.created_at).localeCompare(String(a.decided_at||a.created_at)));
+    const cur=new Map(moneyGroups(j).map(g=>[g.key,g])), seen=new Set(), ok=new Set();
+    for(const r of rs){ const dec=new Set(Array.isArray(r.declined_jobs)?r.declined_jobs.map(String):[]);
+      for(const x of r.snapshot.jobs){ const k=x&&x.key; if(!k||seen.has(k)) continue; seen.add(k);
+        if(dec.has(String(k))||!cur.has(k)) continue;
+        if(Number(cur.get(k).lab+cur.get(k).par)-(Number(x.labor_total||0)+Number(x.parts_total||0))<=0.05) ok.add(k); }
+      dec.forEach(k=>seen.add(k)); }
+    return ok; }
   // technicians see approval, not the estimate stage
   const techStatusPill=j=>isOwnCar(j)&&["estimate","approved"].includes(j.status)?'<span class="pill green">Shop car</span>':j.status==="estimate"?(validApproval(j)?'<span class="pill green">Approved</span>':approvedJobKeys(j).size?'<span class="pill red">New jobs not approved</span>':'<span class="pill red">Not approved</span>'):statusPill(j.status);
   function lastApproval(j){ return (db.estimates||[]).filter(r=>r.wo_id===j.id&&r.status==="approved").sort((a,b)=>String(b.decided_at||b.created_at).localeCompare(String(a.decided_at||a.created_at)))[0]||null; }
