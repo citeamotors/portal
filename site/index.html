@@ -7298,7 +7298,9 @@
       document.querySelectorAll("[data-wotab]").forEach(b=>b.classList.toggle("on",b.dataset.wotab===k));
       const bar=document.querySelector(".wotabs"); if(bar&&window.innerWidth<=700){ const top=bar.parentElement.querySelector(".ro-layout").getBoundingClientRect().top+window.scrollY-(bar.offsetHeight+70); window.scrollTo(0,Math.max(0,top)); } };
 
-    const render=()=>{
+    // redrawing the work order keeps each pane where it was scrolled (tabbing out of a new job line used to jump to the top)
+    const render=()=>{ if(document.querySelector("#view .ro-layout")) keepView(render0); else render0(); };
+    const render0=()=>{
       if(me.role==="manager") ensureBlankLines(j);
       const cust=db.customers.find(c=>c.id===j.customerId);
       const vehs=db.vehicles.filter(v=>v.customerId===j.customerId);
@@ -7597,8 +7599,8 @@
         if(!e.closest(".blank")||!e.value.trim()) return;
         setTimeout(()=>{   // wait for the next field to take focus, then redraw and put the cursor back there
           const a=document.activeElement, k=a&&a.dataset?a.dataset.k:"", f=a&&a.dataset?a.dataset.f:"";
-          const y=window.scrollY; pull(); render(); window.scrollTo(0,y);
-          if(k){ const n=document.querySelector(`[data-k="${k}"][data-f="${f}"]`); if(n){ n.focus({preventScroll:true}); try{ if(n.classList.contains("num")) n.select(); else n.setSelectionRange(n.value.length,n.value.length); }catch(_){} } }
+          pull(); render();
+          if(k){ const n=document.querySelector(`[data-k="${k}"][data-f="${f}"]`); if(n){ n.focus({preventScroll:true}); n.scrollIntoView({block:"nearest"}); try{ if(n.classList.contains("num")) n.select(); else n.setSelectionRange(n.value.length,n.value.length); }catch(_){} } }
         },0); }));
       $("#view").querySelectorAll("[data-inv]").forEach(s=>s.onchange=()=>{ const x=db.inventory.find(p=>p.id===s.value); if(!x) return; pull();
         const key=s.dataset.inv, line=j.parts.find(p=>p.partId===x.id&&p.jobKey===key);
