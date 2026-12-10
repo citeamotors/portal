@@ -5087,13 +5087,15 @@
   // jobs from the last approved estimate whose price hasn't changed
   // a job counts as approved when the customer's newest decision on it was a yes and its price hasn't gone up since
   function approvedJobKeys(j){ if(!j) return new Set();
-    const rs=(db.estimates||[]).filter(r=>r.wo_id===j.id&&r.status==="approved"&&r.snapshot&&Array.isArray(r.snapshot.jobs))
+    // managers see the full approval (with prices); technicians only get the list of approved jobs
+    const rs=(db.estimates||[]).filter(r=>r.wo_id===j.id&&r.status==="approved"&&((r.snapshot&&Array.isArray(r.snapshot.jobs))||Array.isArray(r.approved_jobs)))
       .sort((a,b)=>String(b.decided_at||b.created_at).localeCompare(String(a.decided_at||a.created_at)));
     const cur=new Map(moneyGroups(j).map(g=>[g.key,g])), seen=new Set(), ok=new Set();
     for(const r of rs){ const dec=new Set(Array.isArray(r.declined_jobs)?r.declined_jobs.map(String):[]);
-      for(const x of r.snapshot.jobs){ const k=x&&x.key; if(!k||seen.has(k)) continue; seen.add(k);
+      const jobs=r.snapshot&&Array.isArray(r.snapshot.jobs)?r.snapshot.jobs:r.approved_jobs.map(k=>({key:k,noPrice:true}));
+      for(const x of jobs){ const k=x&&x.key; if(!k||seen.has(k)) continue; seen.add(k);
         if(dec.has(String(k))||!cur.has(k)) continue;
-        if(Number(cur.get(k).lab+cur.get(k).par)-(Number(x.labor_total||0)+Number(x.parts_total||0))<=0.05) ok.add(k); }
+        if(x.noPrice||Number(cur.get(k).lab+cur.get(k).par)-(Number(x.labor_total||0)+Number(x.parts_total||0))<=0.05) ok.add(k); }
       dec.forEach(k=>seen.add(k)); }
     return ok; }
   // technicians see approval, not the estimate stage
