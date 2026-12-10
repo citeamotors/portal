@@ -1528,7 +1528,7 @@
     const d={allUsers:prof.map(userFromProfile)}; d.users=d.allUsers.filter(u=>u.active);
     ORDER.forEach((k,i)=>{ d[k]=rest[i].map(r=>fromRow(k,r)); });
     d.watched={}; vv.forEach(r=>{ (d.watched[r.user_id]=d.watched[r.user_id]||{})[r.video_id]=true; });
-    d.settings={rateStd:Number(st.rate_std??179),rateTesla:Number(st.rate_tesla??199),tax:Number(st.tax??0.08375)};
+    d.settings={rateStd:Number(st.rate_std??199),rateTesla:Number(st.rate_tesla??229),tax:Number(st.tax??0.08375)};
     const owner=prof.some(p=>p.id===(me||{}).id&&p.role==="owner");
     const mgrLoad=prof.some(p=>p.id===(me||{}).id&&(p.role==="owner"||p.role==="gm"));
     const none=Promise.resolve(null);
@@ -6127,7 +6127,7 @@
   }
 
   /* ---------- shop: work orders, customers, inventory ---------- */
-  const SET = () => Object.assign({rateStd:179,rateTesla:199,tax:0.08375}, db.settings||{});
+  const SET = () => Object.assign({rateStd:199,rateTesla:229,tax:0.08375}, db.settings||{});
   const STATUS = [
     ["estimate","Estimate","est"],["approved","Approved","appr"],["in_progress","In progress","prog"],
     ["waiting_parts","Waiting","red"],["qc","Final QC","qc"],["completed","Ready for pickup","green"],["picked_up","Picked up",""]
@@ -7380,7 +7380,7 @@
           </div>
           <div class="card jobs-card" data-msec="jobs">
             <div class="card-head"><h2>Jobs</h2><span class="spacer"></span>
-              <span class="muted" style="font-size:12px" id="rateLbl">${j.rate?"Custom rate":isTesla(j.make)?"Tesla rate":"Standard rate"}</span>
+              <span class="muted" style="font-size:12px" id="rateLbl">${j.rate&&j.rateLocked?"Rate when written up":j.rate?"Custom rate":isTesla(j.make)?"Tesla rate":"Standard rate"}</span>
               <span class="muted" style="font-size:12px">$/hr</span><input id="wRate" class="mono" inputmode="decimal" value="${t.rate}" style="width:84px;text-align:right"></div>
             ${laterHTML(j)}${jobsHTML(j,t)}
             <div class="row" style="margin-top:4px"><button class="btn ghost sm" id="addLabor" type="button">+ Add job</button>
@@ -7449,7 +7449,7 @@
     const live=()=>{
       pull(); const t=woTotals(j);
       if(!j.rate) $("#wRate").value=t.rate;
-      $("#rateLbl").textContent = j.rate?"Custom rate":isTesla(j.make)?"Tesla rate":"Standard rate";
+      $("#rateLbl").textContent = j.rate&&j.rateLocked?"Rate when written up":j.rate?"Custom rate":isTesla(j.make)?"Tesla rate":"Standard rate";
       const gs=jobGroups(j,true); gs.forEach(g=>{ document.querySelectorAll(`[data-jtot="${g.key}"]`).forEach(c=>c.textContent=money(g.total)); });
       j.labor.forEach((l,i)=>{ const c=$(`[data-amt-l="${i}"]`); if(c) c.textContent=money(String(l[0]||"").trim()?lineAmt(l,t.rate):0); const th=$(`[data-l="${i}"][data-f="3"]`); if(th) th.placeholder=l[1]??""; });
       (j.discounts||[]).forEach((d,i)=>{ const c=$(`[data-amt-d="${i}"]`); if(c) c.textContent="\u2212"+money(discOn(d)?discAmt(j,d):0); });
@@ -7528,7 +7528,7 @@
       const vs=$("#vSel"); if(vs) vs.onchange=()=>{ pull(); const v=db.vehicles.find(x=>x.id===vs.value);
         if(v){ fillVeh(v); newVeh=false; } else { j.vehicleId=""; newVeh=true; ["year","make","model","vin","engine","plate","mileage"].forEach(k=>j[k]=""); j._photo=undefined; j._keyPhoto=undefined; } render(); };
       $("#vMake").addEventListener("input",live);
-      $("#wRate").addEventListener("input",()=>{ const r=parseFloat($("#wRate").value); j.rate=(!isNaN(r)&&r!==defaultRate($("#vMake").value))?r:null; live(); });
+      $("#wRate").addEventListener("input",()=>{ const r=parseFloat($("#wRate").value); j.rate=(!isNaN(r)&&(j.rateLocked||r!==defaultRate($("#vMake").value)))?r:null; if(j.rateLocked&&j.rate==null) j.rate=r; live(); });
       $("#view").querySelectorAll("[data-l],[data-p],[data-d]").forEach(e=>e.addEventListener(e.tagName==="SELECT"?"change":"input",live));
       $("#view").querySelectorAll("[data-dd]").forEach(b=>b.onclick=()=>{ pull(); const d=j.discounts[+b.dataset.dd]; if(d&&d.diagWaive) j.noDiagWaive=true; j.discounts.splice(+b.dataset.dd,1); render(); });
       $("#view").querySelectorAll("[data-warr]").forEach(b=>b.onclick=()=>{ pull(); const k=b.dataset.warr; askWarranty(j,k,w=>{ j.warranty=j.warranty||{}; if(w) j.warranty[k]=w; else delete j.warranty[k]; render(); toast(w?"Marked as warranty \u2014 no charge":"Warranty removed"); }); });
