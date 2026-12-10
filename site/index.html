@@ -5253,7 +5253,9 @@
   }
   // approved work whose price has since gone up: the customer has to approve the new total
   const needsReapproval = j => isWO(j) && !isOwnCar(j) && ["approved","in_progress","waiting_parts","qc"].includes(j.status) && !!lastApproval(j) && !validApproval(j);
-  const custBtnLabel = j => j.status==="estimate" ? "Send estimate for approval" : needsReapproval(j) ? "Send updated estimate for approval" : j.status==="completed" ? "Notify customer: vehicle is ready" : "Send customer their portal";
+  // once the customer has approved something, a new or changed job goes out as an updated estimate
+  const hadApproval = j => (db.estimates||[]).some(r=>r.wo_id===j.id&&r.status==="approved");
+  const custBtnLabel = j => j.status==="estimate" ? (hadApproval(j)?"Send updated estimate for approval":"Send estimate for approval") : needsReapproval(j) ? "Send updated estimate for approval" : j.status==="completed" ? "Notify customer: vehicle is ready" : "Send customer their portal";
   function custBtnNote(j){
     const l=(db.custLinks||{})[j.id], bits=[], when=v=>new Date(v).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
     if(j.readyTextAt&&j.status==="completed") bits.push("Pickup text sent "+when(j.readyTextAt)); else if(j.custTextAt) bits.push("Texted "+when(j.custTextAt));
