@@ -6305,7 +6305,7 @@
   const moneyGroups=(j,withDeclined)=>{ const g=jobGroups(j,withDeclined), f=feeGroup(j,g); return f?[...g,f]:g; };
   const discOn = d => !(d._auto && !String(d.desc||"").trim());   // the ready-made blank discount line counts once it has a description
   // one empty labor, part and discount line, ready to type into; empty lines never count or save
-  // shop rule: once an estimate is approved and more jobs are added, the diagnostic job is waived (100% off that job).
+  // shop rule: once an estimate is approved and more jobs are added, the diagnostic job is 50% off (was 100% before Dec 11, 2026; those stay as they were).
   // Comes off again if the extra jobs are removed or the customer declines all of them. Staff can delete it to keep the charge.
   function applyDiagWaiver(j){
     j.discounts=j.discounts||[];
@@ -6320,7 +6320,7 @@
       const dec=new Set(last&&last!==first?(last.status==="declined"?extra.map(x=>x.key):(last.declined_jobs||[]).map(String)):[]);
       want=extra.some(x=>!dec.has(String(x.key)));
     }
-    if(want&&cur<0) j.discounts.push({desc:"Diagnostic fee waived",applies:diag.key,type:"%",value:100,diagWaive:"auto"});
+    if(want&&cur<0) j.discounts.push({desc:"Diagnostic fee 50% off",applies:diag.key,type:"%",value:50,diagWaive:"auto"});
     else if(want&&cur>=0) j.discounts[cur].applies=diag.key;
     else if(!want&&cur>=0&&j.discounts[cur].diagWaive==="auto") j.discounts.splice(cur,1);
   }
