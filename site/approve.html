@@ -86,6 +86,10 @@
   .job.declined{opacity:.72}
   .job.declined h3{text-decoration:line-through}
   .job.approved{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+  .job.prior{border-color:var(--hairline);box-shadow:inset 4px 0 0 #2e7d32}
+  .was-ok,.is-new{display:inline-block;margin-left:8px;padding:2px 7px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;vertical-align:middle}
+  .was-ok{background:#e8f5e9;color:#1b5e20}
+  .is-new{background:var(--ink);color:#fff}
   .sum .ln{border:0;padding:5px 0;font-size:14px}
   .sum .tot{border-top:2px solid var(--ink);margin-top:8px;padding-top:10px;font-weight:700;font-size:16px}
   .sum .tot span:last-child{font-size:22px}
@@ -324,30 +328,32 @@
   }
   function render(s, docHash, sm){   // sm: one-link mode {token, note}
     const t0=Date.now(), jobs=jobsOf(s), legacy=!(s.jobs&&s.jobs.length), pick={};
+    // work the customer already approved (price not raised since) stays approved: no need to approve or decline it again
+    const prior=new Set(legacy?[]:((sm&&sm.prior)||[]).filter(k=>jobs.some(x=>x.key===k&&!x.fee))), hasPrior=prior.size>0;
     jobs.forEach(x=>pick[x.key]=true);
     // shop supplies / hazardous waste go with whatever work is approved; they aren't approved or declined on their own
-    const real=jobs.filter(x=>!x.fee), syncFees=()=>{ const any=real.some(x=>pick[x.key]); jobs.filter(x=>x.fee).forEach(x=>pick[x.key]=any); };
+    const real=jobs.filter(x=>!x.fee), fresh=real.filter(x=>!prior.has(x.key)), syncFees=()=>{ const any=real.some(x=>pick[x.key]); jobs.filter(x=>x.fee).forEach(x=>pick[x.key]=any); };
     const line=(d,sub,amt)=>`<div class="ln"><span>${esc(d)}<small>${sub}</small></span><span>${amt}</span></div>`;
     $("#main").innerHTML=`
       ${sm?stepsHTML("estimate"):""}
       <div class="hello"><div class="eyebrow">${sm&&sm.updated?"Updated estimate":"Estimate for approval"}</div><h1>Hi ${esc(s.first||"there")}</h1>
         ${sm&&sm.note?`<div class="card note" style="margin:10px 0 8px">${sm.note}</div>`:""}
-        <div class="muted" style="font-size:14px">${legacy||real.length<2?"Review the work below. If it looks right, approve and sign at the bottom.":"Each job below can be approved or declined on its own. Then sign at the bottom."}</div></div>
+        <div class="muted" style="font-size:14px">${hasPrior?"Work you already approved stays approved. You only need to decide on the new work below.":legacy||real.length<2?"Review the work below. If it looks right, approve and sign at the bottom.":"Each job below can be approved or declined on its own. Then sign at the bottom."}</div></div>
       <section><div class="card veh">
         <div><b>Vehicle</b>${esc(s.vehicle||"")}</div><div><b>Mileage</b><span class="mono">${esc(s.mileage||"\u2014")}</span></div>
         <div><b>VIN</b><span class="mono">${esc(s.vin||"\u2014")}</span></div><div><b>Estimate date</b>${esc(s.date?new Date(s.date+"T12:00").toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}):"")}</div>
       </div></section>
       <h2>Recommended work</h2>
-      <section>${jobs.map(x=>`<div class="card job approved" data-job="${esc(x.key)}"><div class="job-top"><h3>${esc(x.title)}</h3>
+      <section>${jobs.map(x=>`<div class="card job approved${prior.has(x.key)?" prior":""}" data-job="${esc(x.key)}"><div class="job-top"><h3>${esc(x.title)}${prior.has(x.key)?'<span class="was-ok">Already approved</span>':hasPrior&&!x.fee?'<span class="is-new">New</span>':""}</h3>
         <div class="jt"><span>${x.tax?"Incl. tax":"Total"}</span><b>${money(x.total)}</b></div></div>
         ${x.notes?`<div class="jnotes"><b>Notes</b>${esc(x.notes)}</div>`:""}
-        <details open><summary>Parts &amp; labor</summary><div class="lines">
+        <details${prior.has(x.key)?"":" open"}><summary>Parts &amp; labor</summary><div class="lines">
           ${shownLabor(x).map(l=>line(l.desc,"Labor"+(l.flat?"":` \u00b7 ${Number(l.hours).toFixed(1)} hr`),money(l.amount))).join("")}
           ${(x.parts||[]).map(p=>line(p.desc,"Part \u00b7 qty "+p.qty,money(p.amount))).join("")}
           ${x.tax?line("Sales tax","On parts",money(x.tax)):""}
           ${(x.discounts||[]).map(d=>line(d.desc,"Discount","\u2212"+money(d.amount))).join("")}
         </div></details>
-        ${x.fee?`<div class="muted" style="font-size:12.5px;margin-top:8px">Added to any work you approve.</div>`:real.length>1?`<div class="choice"><button class="ok" type="button" data-pick="${esc(x.key)}" data-v="1">Approve</button><button class="no" type="button" data-pick="${esc(x.key)}" data-v="0">Decline</button></div>`:""}</div>`).join("")}</section>
+        ${x.fee?`<div class="muted" style="font-size:12.5px;margin-top:8px">Added to any work you approve.</div>`:prior.has(x.key)?`<div class="muted" style="font-size:12.5px;margin-top:8px">You approved this earlier. No need to approve it again.</div>`:real.length>1||hasPrior?`<div class="choice"><button class="ok" type="button" data-pick="${esc(x.key)}" data-v="1">Approve</button><button class="no" type="button" data-pick="${esc(x.key)}" data-v="0">Decline</button></div>`:""}</div>`).join("")}</section>
       <h2>Summary</h2>
       <section><div class="card sum" id="sum"></div></section>
       <h2 id="signH">Authorize &amp; sign</h2>
@@ -361,17 +367,19 @@
         <div class="sigbox req" id="sigbox"><canvas id="sig"></canvas><div class="sigline"></div><div class="sigx">\u00d7</div>
           <div class="sighint" id="sighint">Sign here with your finger</div><button class="clear" id="clear" type="button">Clear</button></div></div>
         <div class="err" id="err"></div>
-        <button class="decline" id="decline" type="button">I don't want any of this work done</button>
+        <button class="decline" id="decline" type="button">${hasPrior?"I don't want any of the new work":"I don't want any of this work done"}</button>
       </div></section>${footer}`;
     const approvedTotal=()=>{ syncFees(); const sub=jobs.filter(x=>pick[x.key]).reduce((a,x)=>a+Number(x.total||0),0); const any=jobs.some(x=>pick[x.key]);
       return any?Math.max(0,Math.round((sub-Number(s.whole_discount||0))*100)/100):0; };
+    const newPicked=()=>fresh.filter(x=>pick[x.key]);
     const sum=()=>{ syncFees(); const any=jobs.some(x=>pick[x.key]), tot=approvedTotal(), declined=jobs.filter(x=>!pick[x.key]);
-      $("#sum").innerHTML=jobs.map(x=>`<div class="ln"><span>${esc(x.title)}${pick[x.key]?"":" <small>Declined</small>"}</span><span>${pick[x.key]?money(x.total):"\u2014"}</span></div>`).join("")
+      $("#sum").innerHTML=jobs.map(x=>`<div class="ln"><span>${esc(x.title)}${!pick[x.key]?" <small>Declined</small>":prior.has(x.key)?" <small>Approved earlier</small>":""}</span><span>${pick[x.key]?money(x.total):"\u2014"}</span></div>`).join("")
         +((s.whole_discounts||[]).map(d=>`<div class="ln"><span>${esc(d.desc)}</span><span>\u2212${money(d.amount)}</span></div>`).join(""))
         +`<div class="ln tot"><span>Total approved</span><span>${money(tot)}</span></div>`
         +(declined.length&&any?`<div class="dec">You're declining ${declined.length} job${declined.length>1?"s":""}. We won't do ${declined.length>1?"them":"it"}.</div>`:"");
-      const free=any&&tot<=0; $("#signH").innerHTML=free?"Authorize":"Authorize &amp; sign"; $("#signPart").classList.toggle("hidden",free); $("#freeNote").classList.toggle("hidden",!free);
-      $("#ctaTot").textContent=money(tot); $("#go").textContent=free?"Agree & approve":any?"Approve & sign":"Decline all"; };
+      const keep=hasPrior&&!newPicked().length, free=keep||(any&&tot<=0); $("#signH").innerHTML=free?"Authorize":"Authorize &amp; sign"; $("#signPart").classList.toggle("hidden",free); $("#freeNote").classList.toggle("hidden",!free||keep);
+      $("#agreeBox").classList.toggle("hidden",keep); $("#signH").classList.toggle("hidden",keep);
+      $("#ctaTot").textContent=money(tot); $("#go").textContent=keep?"Decline the new work":free?"Agree & approve":any?"Approve & sign":"Decline all"; };
     $("#main").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{ const k=b.dataset.pick; pick[k]=b.dataset.v==="1"; const c=b.closest(".job"); c.classList.toggle("approved",pick[k]); c.classList.toggle("declined",!pick[k]); sum(); });
     sum(); $("#cta").classList.remove("hidden");
     const cv=$("#sig"), box=$("#sigbox"); let ctx, drawing=false, inked=false, last=null, strokes=0;
@@ -424,7 +432,9 @@
     const send=async(decision)=>{
       const err=$("#err"), name=$("#name").value.trim();
       if(decision==="approved"&&!jobs.some(x=>pick[x.key])) decision="declined";
-      if(decision==="approved"){
+      if(hasPrior&&!newPicked().length) decision="declined";
+      if(decision==="declined"&&hasPrior){ if(!(window.confirm?confirm("Decline the new work? The work you already approved stays approved."):true)) return; }
+      else if(decision==="approved"){
         const free=approvedTotal()<=0;
         if(!termsRead||!$("#agree").checked){ err.textContent="Please read and agree to the Terms & Conditions."; openTerms(); return; }
         if(!free&&name.length<2){ err.textContent="Please type your name."; $("#name").focus(); return; }
@@ -432,8 +442,8 @@
       } else if(!(window.confirm?confirm("Decline this estimate? We won't do this work."):true)) return;
       err.textContent=""; $("#go").disabled=true; $("#go").textContent=decision==="approved"?(approvedTotal()>0?"Securing your signature\u2026":"Sending\u2026"):"Sending\u2026";
       const ev=await evidence(decision);
-      const args={p_decision:decision,p_name:name,p_signature:decision==="approved"&&approvedTotal()>0?sigData():"",
-        p_jobs:legacy?null:jobs.filter(x=>pick[x.key]).map(x=>x.key),p_evidence:ev};
+      const args={p_decision:decision,p_name:name,p_signature:decision==="approved"&&approvedTotal()>0&&!(hasPrior&&!newPicked().length)?sigData():"",
+        p_jobs:legacy?null:(decision==="declined"?[]:jobs.filter(x=>pick[x.key]).map(x=>x.key)),p_evidence:ev};
       if(sm&&decision==="approved"){ const so=$("#smsOk"); if(so&&so.checked!==!!sm.smsOk) await sb.rpc("set_text_updates",{p_token:sm.token,p_ok:so.checked}); }
       const {data,error}=sm ? await sb.rpc("decide_work",{...args,p_token:sm.token,p_doc_hash:docHash}) : await sb.rpc("decide_estimate",{...args,p_token:token});
       if(sm&&data&&data.error==="changed"){ err.textContent="We just updated this estimate. Loading the new version\u2026"; $("#go").disabled=false; setTimeout(()=>loadStatus(),1200); return; }
@@ -752,9 +762,10 @@
     if(data.stage==="estimate"){
       document.title="Your estimate \u2013 Citea Motors";
       const ld=data.last_decision;
-      const note= ld&&ld.status==="approved" ? `We updated your estimate since you approved ${money(ld.total)}. Please review the new total and approve it below.`
+      const pri=(data.prior_ok||[]);
+      const note= ld&&ld.status==="approved" ? (pri.length?`We found more work your vehicle needs. It\u2019s marked New below.`:`We updated your estimate since you approved ${money(ld.total)}. Please review the new total and approve it below.`)
         : ld&&ld.status==="declined" ? `You declined this estimate ${esc(fmtWhen(ld.at))}. If you change your mind, you can still approve it below.` : "";
-      render(data.snapshot, data.doc_hash, {token:statusToken, note, updated:!!(ld&&ld.status==="approved"), smsOk:!!data.sms_ok});
+      render(data.snapshot, data.doc_hash, {token:statusToken, note, updated:!!(ld&&ld.status==="approved"), smsOk:!!data.sms_ok, prior:pri});
     } else {
       document.title=(data.stage==="invoice"?"Your invoice":"Your repair")+" \u2013 Citea Motors";
       const y=window.scrollY; $("#main").innerHTML=statusHTML(data); $("#cta").classList.add("hidden"); bindStatus(); if(quiet) window.scrollTo(0,y);
