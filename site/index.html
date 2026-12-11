@@ -1309,6 +1309,7 @@
     @page{margin:12mm}
   }
   /* RECEIPT-CSS-END */
+  .bk-amz{display:block;color:#2E7D32;font-size:12px;margin-top:2px}
   .bk-why{display:block;color:#C8201F!important;font-size:12px;white-space:normal!important;overflow:visible!important}
   .bk-autos summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:2px}.bk-autos summary::-webkit-details-marker{display:none}.bk-sumh{font-weight:700;font-size:17px}.bk-autos summary .muted{font-size:12.5px}
   .bk-auto{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line,#ddd)}.bk-auto .btn{width:100%;justify-content:center}.bk-auto .bk-l{min-width:0}.bk-auto .bk-l b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bk-auto .bk-l small{display:block;color:var(--steel);font-size:12px}
@@ -4007,6 +4008,7 @@
     const [a,t,r,al]=await Promise.all([sb.from("bank_accounts").select("*"),sb.from("bank_txns").select("*").eq("status","new").order("date",{ascending:false}).limit(500),sb.from("bank_rules").select("*"),
       sb.from("bank_txns").select("*").gte("date",since).order("date",{ascending:false}).limit(3000)]);
     bank.accounts=a.data||[]; bank.all=al.data||[]; const byId=new Map(bank.all.map(x=>[x.id,x])); bank.review=(t.data||[]).filter(x=>x.status==="new").map(x=>byId.get(x.id)||x); bank.rules=r.data||[]; bank.since=since;
+    await loadAmazon().catch(()=>{});
     // sort what the portal is sure about in the background, then redraw
     if(!bankAuto.busy&&bank.review.some(x=>!x.pending&&!x.auto&&Number(x.amount)>0)){ bank.sorting=true;
       bankAuto().then(n=>{ bank.sorting=false; if(n) toast(`Sorted ${n} bank item${n===1?"":"s"} automatically`); if(tab==="reports") viewReports(); }).catch(()=>{ bank.sorting=false; }); }
@@ -4130,6 +4132,82 @@
   }
   // stores whose every order has its own number: an "Always do this" rule covers the whole store
   const bankStore=t=>(payeeName(t).toLowerCase().match(/^(amazon|ebay|walmart|apple cash|costco|sam's club|uber|copart)/)||[])[1]||"";
+  // ---- Amazon Business order reports: show what each Amazon charge bought, instead of just "Amazon"
+  const isAmz=t=>bankStore(t)==="amazon"||/amazon|amzn/i.test(String(t.name||"")+" "+String(t.merchant||""));
+  function csvRows(txt){ const out=[]; let row=[], f="", q=false; txt=String(txt||"").replace(/^﻿/,"");
+    for(let i=0;i<txt.length;i++){ const ch=txt[i];
+      if(q){ if(ch==='"'){ if(txt[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=ch; continue; }
+      if(ch==='"') q=true; else if(ch===","){ row.push(f); f=""; } else if(ch==="\n"||ch==="\r"){ if(ch==="\r"&&txt[i+1]==="\n") i++; row.push(f); f=""; if(row.some(x=>x.trim()!=="")) out.push(row); row=[]; } else f+=ch; }
+    row.push(f); if(row.some(x=>x.trim()!=="")) out.push(row); return out; }
+  const amzNum=v=>{ const s=String(v==null?"":v).replace(/[$,\s]/g,""); if(!s) return null; const neg=/^\(.*\)$/.test(s); const n=Number(s.replace(/[()]/g,"")); return isFinite(n)?(neg?-n:n):null; };
+  const amzDate=v=>{ const s=String(v||"").trim(); let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+    m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if(m){ const y=m[3].length===2?"20"+m[3]:m[3]; return `${y}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`; }
+    const d=Date.parse(s); return isFinite(d)?new Date(d).toISOString().slice(0,10):null; };
+  // reads the Items or Orders report from Amazon Business Analytics (column names vary a little, so match them loosely)
+  function parseAmazon(txt){
+    const rows=csvRows(txt); if(rows.length<2) throw new Error("That file is empty.");
+    const hi=rows.findIndex(r=>r.some(c=>/order\s*id/i.test(c))); if(hi<0) throw new Error("That doesn't look like an Amazon Business order report (no Order ID column).");
+    const H=rows[hi].map(h=>String(h).toLowerCase().replace(/[^a-z0-9]+/g," ").trim());
+    const col=(...names)=>{ for(const n of names){ const i=H.indexOf(n); if(i>=0) return i; } for(const n of names){ const i=H.findIndex(h=>h.includes(n)); if(i>=0) return i; } return -1; };
+    const C={id:col("order id"),date:col("order date"),title:col("title","item title","product title","item description","product name","description"),
+      qty:col("item quantity","quantity","order quantity"),net:col("item net total","item total"),sub:col("item subtotal"),tax:col("item tax"),
+      onet:col("order net total","order total"),pdate:col("payment date"),pamt:col("payment amount"),asin:col("asin")};
+    if(C.date<0) throw new Error("The report has no Order Date column.");
+    const by=new Map(), g=(r,i)=>i>=0?r[i]:"";
+    rows.slice(hi+1).forEach(r=>{ const id=String(g(r,C.id)).trim(); if(!/\d{3}-\d{7}-\d{7}|^[A-Z0-9-]{6,}$/i.test(id)) return;
+      const o=by.get(id)||{order_id:id,order_date:amzDate(g(r,C.date)),total:null,items:[],payments:[]}; by.set(id,o);
+      const title=String(g(r,C.title)).trim();
+      if(title){ const net=amzNum(g(r,C.net)), sub=amzNum(g(r,C.sub)), tax=amzNum(g(r,C.tax));
+        o.items.push({title:title.slice(0,200),qty:Math.max(1,Math.round(amzNum(g(r,C.qty))||1)),amount:net!=null?net:(sub!=null?Math.round(((sub||0)+(tax||0))*100)/100:null),asin:String(g(r,C.asin)||"").trim()||null}); }
+      const ot=amzNum(g(r,C.onet)); if(ot!=null) o.total=ot;
+      const pd=amzDate(g(r,C.pdate)), pa=amzNum(g(r,C.pamt)); if(pd&&pa!=null&&!o.payments.some(p=>p.date===pd&&Math.abs(p.amount-pa)<0.005)) o.payments.push({date:pd,amount:pa});
+    });
+    const list=[...by.values()].filter(o=>o.order_date);
+    list.forEach(o=>{ // the same item can repeat when a report lists it once per shipment
+      const seen=new Map(); o.items.forEach(it=>{ const k=it.title+"|"+it.amount; if(!seen.has(k)) seen.set(k,it); }); o.items=[...seen.values()];
+      if(o.total==null&&o.items.length&&o.items.every(i=>i.amount!=null)) o.total=Math.round(o.items.reduce((s,i)=>s+i.amount,0)*100)/100; });
+    if(!list.length) throw new Error("No orders found in that file.");
+    return list;
+  }
+  // pair each Amazon charge with an order: exact payment first, then the whole order, then a single item (split shipments)
+  function amzMatchAll(){
+    const orders=bank.amz||[], map=new Map(), used=new Set(); bank.amzMap=map; if(!orders.length) return map;
+    const txns=(bank.all||[]).concat(bank.review||[]).filter((t,i,a)=>isAmz(t)&&!t.pending&&Number(t.amount)>0&&a.findIndex(x=>x.id===t.id)===i).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const near=(a,b,lo,hi)=>{ const d=(tDay(a)-tDay(b))/dayMs; return d>=lo&&d<=hi; }, eq=(x,y)=>x!=null&&Math.abs(Number(x)-y)<0.01;
+    const pass=(fn)=>txns.forEach(t=>{ if(map.has(t.id)) return; const a=Math.abs(Number(t.amount)); const hit=fn(t,a); if(hit){ used.add(hit.key); map.set(t.id,hit); } });
+    pass((t,a)=>{ for(const o of orders) for(const p of (o.payments||[])){ const key=o.order_id+"|p|"+p.date+"|"+p.amount; if(!used.has(key)&&eq(p.amount,a)&&near(t.date,p.date,-3,4)) { const one=(o.items||[]).filter(i=>eq(i.amount,a)); return {key,order:o,items:one.length===1?one:o.items}; } } });
+    pass((t,a)=>{ for(const o of orders){ const key=o.order_id+"|o"; if(!used.has(key)&&eq(o.total,a)&&near(t.date,o.order_date,-1,21)) return {key,order:o,items:o.items}; } });
+    pass((t,a)=>{ for(const o of orders) for(const it of (o.items||[])){ const key=o.order_id+"|i|"+it.title+"|"+it.amount; if(!used.has(key)&&eq(it.amount,a)&&near(t.date,o.order_date,-1,30)) return {key,order:o,items:[it]}; } });
+    return map;
+  }
+  const amzText=m=>m?m.items.map(i=>(i.qty>1?i.qty+"× ":"")+i.title.replace(/\s+/g," ").slice(0,70)).join("; ").slice(0,200):"";
+  const amzFor=t=>(bank.amzMap&&bank.amzMap.get(t.id))||null;
+  async function loadAmazon(){ const since=new Date(Date.now()-180*dayMs).toISOString().slice(0,10);
+    const r=await sb.from("amazon_orders").select("*").gte("order_date",since).order("order_date",{ascending:false}).limit(3000); bank.amz=r.error?[]:(r.data||[]); amzMatchAll(); }
+  // fill in "what for" on Amazon expenses that were filed before the report was uploaded (never over a note someone typed)
+  async function amzBackfill(){ let n=0;
+    for(const t of (bank.all||[])){ const m=amzFor(t); if(!m||!t.expense_id) continue; const e=(expenses||[]).find(x=>x.id===t.expense_id); if(!e||e.amazon_order) continue;
+      const d=String(e.description||""); if(d&&d!==String(t.name||"")&&!/^amazon|^amzn/i.test(d)) continue;
+      const desc=amzText(m); const u=await sb.from("expenses").update({description:desc,amazon_order:m.order.order_id}).eq("id",e.id); if(!u.error){ e.description=desc; e.amazon_order=m.order.order_id; n++; } }
+    return n; }
+  function amazonModal(){
+    const n=(bank.amz||[]).length, matched=bank.amzMap?bank.amzMap.size:0, last=(bank.amz||[]).reduce((m,o)=>o.updated_at>m?o.updated_at:m,"");
+    modal(`<h2>Amazon orders</h2>
+      <p class="muted" style="margin-top:0">Upload your Amazon Business report and every Amazon charge shows the items it paid for, instead of just "Amazon".</p>
+      <ol class="gp-steps"><li>In Amazon Business, open <b>Business Analytics</b> → <b>Reports</b></li><li>Pick the <b>Items</b> report (it lists each item) and a date range, like the last 3 months</li><li>Download it as a <b>CSV</b> file and choose it below</li></ol>
+      <label class="btn" style="cursor:pointer;display:inline-block;margin-top:6px">Choose report (.csv)<input type="file" id="amzF" accept=".csv,text/csv" hidden></label>
+      <div class="hint" id="amzM" style="margin-top:10px">${n?`${n} orders on file${last?" · last upload "+new Date(last).toLocaleDateString([],{month:"short",day:"numeric"}):""} · ${matched} charges matched. Upload again any time: orders already on file are just updated.`:"No orders uploaded yet."}</div>
+      <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn ghost" data-close type="button">Close</button></div>`, root=>{
+      const f=root.querySelector("#amzF"), msg=root.querySelector("#amzM");
+      f.onchange=async()=>{ const file=f.files&&f.files[0]; if(!file) return; msg.textContent="Reading…";
+        try{ const list=parseAmazon(await file.text()), now=new Date().toISOString();
+          for(let i=0;i<list.length;i+=200){ const r=await sb.from("amazon_orders").upsert(list.slice(i,i+200).map(o=>({...o,updated_at:now})),{onConflict:"order_id"}); if(r.error) throw r.error; }
+          msg.textContent="Matching charges…"; await loadAmazon(); const filled=await amzBackfill();
+          msg.textContent=`Uploaded ${list.length} order${list.length===1?"":"s"}. ${bank.amzMap.size} Amazon charge${bank.amzMap.size===1?"":"s"} matched${filled?`, ${filled} expense${filled===1?"":"s"} updated with the items`:""}.`;
+          toast("Amazon orders uploaded"); if(tab==="reports") viewReports(); }
+        catch(e){ msg.textContent=e.message||String(e); } f.value=""; };
+    });
+  }
   // file one bank item the way bankGuess decided, without asking. The status check stops two open portals filing it twice.
   async function bankApply(t,g){
     const acct=bank.accounts.find(a=>a.account_id===t.account_id)||{}, who=(t.merchant||t.name||"").trim();
@@ -4137,7 +4215,7 @@
     const lock=await sb.from("bank_txns").update(set).eq("id",t.id).eq("status","new").is("auto",null).select("id");
     if(lock.error||!lock.data||!lock.data.length) return false;
     if(!g.ignore){
-      const r=await sb.from("expenses").insert({date:t.date,amount:Math.abs(Number(t.amount)),category:g.cat,vendor:(payeeName(t)||who).slice(0,120),description:String(t.name||"").slice(0,200),method:acct.type==="credit"?"Card":"Bank / ACH",bank_txn_id:t.id}).select().single();
+      const r=await sb.from("expenses").insert({date:t.date,amount:Math.abs(Number(t.amount)),category:g.cat,vendor:(payeeName(t)||who).slice(0,120),description:amzText(amzFor(t))||String(t.name||"").slice(0,200),amazon_order:(amzFor(t)||{order:{}}).order.order_id||null,method:acct.type==="credit"?"Card":"Bank / ACH",bank_txn_id:t.id}).select().single();
       if(r.error){ await sb.from("bank_txns").update({status:"new",auto:null,note:null,ref:null,category:null}).eq("id",t.id); return false; }
       expenses=(expenses||[]).concat(r.data).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
       await sb.from("bank_txns").update({expense_id:r.data.id}).eq("id",t.id); set.expense_id=r.data.id;
@@ -4200,7 +4278,7 @@
     const acct=bank.accounts.find(a=>a.account_id===t.account_id)||{}, who=(t.merchant||t.name||"").trim();
     try{
       if(choice.ignore){ const r=await sb.from("bank_txns").update({status:"ignored",note:choice.why||"Not an expense"}).eq("id",t.id); if(r.error) throw r.error; }
-      else{ const r=await sb.from("expenses").insert({date:t.date,amount:Math.abs(Number(t.amount)),category:choice.cat,vendor:who.slice(0,120),description:t.merchant?String(t.name||"").slice(0,200):"",method:acct.type==="credit"?"Card":"Bank / ACH",bank_txn_id:t.id}).select().single();
+      else{ const r=await sb.from("expenses").insert({date:t.date,amount:Math.abs(Number(t.amount)),category:choice.cat,vendor:who.slice(0,120),description:amzText(amzFor(t))||(t.merchant?String(t.name||"").slice(0,200):""),amazon_order:(amzFor(t)||{order:{}}).order.order_id||null,method:acct.type==="credit"?"Card":"Bank / ACH",bank_txn_id:t.id}).select().single();
         if(r.error) throw r.error; expenses=(expenses||[]).concat(r.data).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
         const u=await sb.from("bank_txns").update({status:"expense",category:choice.cat,expense_id:r.data.id}).eq("id",t.id); if(u.error) throw u.error; }
       bank.review=bank.review.filter(x=>x.id!==t.id);
@@ -4216,7 +4294,7 @@
     if(st.error) return `<div class="card rep-card" style="margin-top:14px"><h2 style="margin:0 0 6px">Bank &amp; cards</h2><div class="muted">${esc(st.error)}</div></div>`;
     const acctLbl=id=>{ const a=bank.accounts.find(x=>x.account_id===id); return a?`${esc(a.name||a.subtype)} \u00b7\u00b7${esc(a.mask)}`:""; };
     const head=`<div class="row" style="margin-bottom:8px;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Bank &amp; cards</h2><span class="spacer"></span>
-      ${st.keys&&st.env==="sandbox"?`<span class="pill amber">Test mode</span><button class="btn sm" id="bkKeys" type="button">Switch to live Plaid keys</button>`:""}${st.keys&&st.env!=="sandbox"?`<button class="btn ghost sm" id="bkKeys" type="button">Plaid keys</button>`:""}${st.keys?`<button class="btn ghost sm" id="bkSync" type="button" ${bank.busy?"disabled":""}>${bank.busy?"Syncing\u2026":"Sync now"}</button><button class="btn sm" id="bkConn" type="button">+ Connect a bank or card</button>`:`<button class="btn sm" id="bkKeys" type="button">Add Plaid keys</button>`}</div>`;
+      ${st.keys&&st.env==="sandbox"?`<span class="pill amber">Test mode</span><button class="btn sm" id="bkKeys" type="button">Switch to live Plaid keys</button>`:""}${st.keys&&st.env!=="sandbox"?`<button class="btn ghost sm" id="bkKeys" type="button">Plaid keys</button>`:""}${st.keys?`<button class="btn ghost sm" id="bkAmz" type="button">Amazon orders</button>`:""}${st.keys?`<button class="btn ghost sm" id="bkSync" type="button" ${bank.busy?"disabled":""}>${bank.busy?"Syncing\u2026":"Sync now"}</button><button class="btn sm" id="bkConn" type="button">+ Connect a bank or card</button>`:`<button class="btn sm" id="bkKeys" type="button">Add Plaid keys</button>`}</div>`;
     if(!st.keys) return `<div class="card rep-card" style="margin-top:14px">${head}<div class="muted">Connect Bank of America and your credit cards to pull in every charge automatically. Read-only: the portal can see transactions but can't move money. First add the keys from your Plaid account.</div></div>`;
     const items=st.items||[];
     const accts=items.map(it=>`<div class="bk-item"><div><b>${esc(it.institution||"Bank")}</b>${it.error?` <span class="pill red">${/ITEM_LOGIN_REQUIRED/.test(it.error)?"Sign in again":"Error"}</span>`:""}<small>${it.last_sync?"Synced "+new Date(it.last_sync).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Not synced yet"}</small>
@@ -4225,7 +4303,7 @@
     const G=new Map(); bank.review.forEach(t=>G.set(t.id,bankGuess(t)));
     const rv=bank.review.filter(t=>!t.pending&&!(G.get(t.id).wait&&!t.auto)), waiting=bank.review.filter(t=>!t.pending&&G.get(t.id).wait&&!t.auto);
     const rows=rv.slice(0,60).map(t=>{ const g=G.get(t.id);
-      return `<div class="bk-row" data-bkt="${esc(t.id)}"><div class="bk-l" title="${esc(t.name||"")}"><b>${esc(payeeName(t))}</b><small>${dd(t.date)} \u00b7 ${acctLbl(t.account_id)}</small>${g.look?`<small class="bk-why">${esc(g.look)}</small>`:""}${t.name&&t.name!==payeeName(t)?`<small class="bk-raw">${esc(t.name)}</small>`:""}${g.ignore?`<div class="bk-hint">Looks like: ${esc(g.why||"not an expense")}</div>`:""}</div>
+      return `<div class="bk-row" data-bkt="${esc(t.id)}"><div class="bk-l" title="${esc(t.name||"")}"><b>${esc(payeeName(t))}</b><small>${dd(t.date)} \u00b7 ${acctLbl(t.account_id)}</small>${amzFor(t)?`<small class="bk-amz">Bought: ${esc(amzText(amzFor(t)))}</small>`:""}${g.look?`<small class="bk-why">${esc(g.look)}</small>`:""}${t.name&&t.name!==payeeName(t)?`<small class="bk-raw">${esc(t.name)}</small>`:""}${g.ignore?`<div class="bk-hint">Looks like: ${esc(g.why||"not an expense")}</div>`:""}</div>
         <span class="mono bk-amt">${money(Number(t.amount))}</span>
         <select class="bk-cat">${EXP_CATS.map(c=>`<option ${(g.ignore?c==="Other":g.cat===c)?"selected":""}>${esc(c)}</option>`).join("")}</select>
         <button class="btn sm ${g.ignore?"ghost":""}" data-bkadd type="button">Add expense</button>
@@ -4244,7 +4322,7 @@
     const what=t=>t.status==="expense"?"Expense \u00b7 "+(t.category||""):(t.note||"Not an expense");
     const ex=list.filter(t=>t.status==="expense").length;
     return `<details class="card rep-card bk-autos" style="margin-top:14px"><summary><span class="bk-sumh">Sorted automatically (${list.length})</span><span class="muted">${ex} filed as expenses, ${list.length-ex} skipped \u00b7 last 30 days. Open to check or undo.</span></summary>
-      ${list.slice(0,150).map(t=>`<div class="bk-auto"><div class="bk-l"><b>${esc(payeeName(t))}</b><small>${dd(t.date)} \u00b7 ${esc(what(t))}</small></div><span class="mono bk-amt">${money(Number(t.amount))}</span><button class="btn ghost sm" data-bkundo="${esc(t.id)}" type="button">Undo</button></div>`).join("")}
+      ${list.slice(0,150).map(t=>`<div class="bk-auto"><div class="bk-l"><b>${esc(payeeName(t))}</b><small>${dd(t.date)} \u00b7 ${esc(what(t))}</small>${amzFor(t)?`<small class="bk-amz">Bought: ${esc(amzText(amzFor(t)))}</small>`:""}</div><span class="mono bk-amt">${money(Number(t.amount))}</span><button class="btn ghost sm" data-bkundo="${esc(t.id)}" type="button">Undo</button></div>`).join("")}
       ${list.length>150?`<div class="muted" style="margin-top:8px">Showing the newest 150.</div>`:""}</details>`;
   }
   function booksCheckHTML(R){
@@ -4282,6 +4360,7 @@
     const k=$("#bkKeys"); if(k) k.onclick=plaidKeysModal;
     const c=$("#bkConn"); if(c) c.onclick=connectBank;
     const sy=$("#bkSync"); if(sy) sy.onclick=()=>bankSync(false);
+    const az=$("#bkAmz"); if(az) az.onclick=amazonModal;
     v.querySelectorAll("[data-bkundo]").forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await bankUndo(b.dataset.bkundo); toast("Undone \u2014 it's back in Needs a look"); }catch(e){ toast("Couldn't undo: "+(e.message||e)); } viewReports(); });
     v.querySelectorAll("[data-bkrm]").forEach(b=>b.onclick=async()=>{ if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Tap again to disconnect"; return; }
       try{ await plaidCall("remove",{item_id:b.dataset.bkrm}); toast("Disconnected"); await loadBank(); viewReports(); }catch(e){ toast(e.message); } });
