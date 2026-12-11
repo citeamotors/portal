@@ -7562,7 +7562,11 @@
         j.status=b.dataset.step; render(); });
       { const wr=$("#wWaitWhy"); if(wr) wr.onclick=()=>askWait(j, r=>{ j.waitReason=r; render(); }); }
       const pickCust=c=>{ pull(); newCust=false; custLive=null; j.customerId=c.id; if(!existing) j.taxExempt=!!c.taxExempt; delete j._cName; delete j._cPhone; delete j._cEmail; delete j._cTextOk;
-        const vs=db.vehicles.filter(v=>v.customerId===c.id); if(vs.length===1){ fillVeh(vs[0]); newVeh=false; } else { j.vehicleId=""; newVeh=!vs.length; }
+        const vs=db.vehicles.filter(v=>v.customerId===c.id);
+        if(j._chgCust){   // "Change customer" on a work order: keep this work order's vehicle; never pull in the customer's other vehicles
+          delete j._chgCust; const vinU=String(j.vin||"").trim().toUpperCase(), same=vinU?vs.find(v=>String(v.vin||"").trim().toUpperCase()===vinU):null;
+          if(same){ j.vehicleId=same.id; newVeh=false; } else { j.vehicleId=""; newVeh=true; }
+        } else if(vs.length===1){ fillVeh(vs[0]); newVeh=false; } else { j.vehicleId=""; newVeh=!vs.length; }
         render(); toast("Existing customer: "+c.name); autoSave(); };
       const acFor=(inp)=>{ if(!inp) return; inp.addEventListener("input",()=>{
         const box=$("#cAc"), q=inp.value.trim().toLowerCase(), qd=q.replace(/\D/g,"");
@@ -7576,7 +7580,7 @@
       }); inp.addEventListener("blur",()=>setTimeout(()=>{ const b=$("#cAc"); if(b) b.classList.add("hidden"); },150)); };
       acFor($("#cName"));
       const cto=$("#cTextOk"); if(cto) cto.onchange=()=>{ j._cTextOk=cto.checked; cto.closest(".txtok").classList.toggle("on",cto.checked); };
-      const cm=$("#custMode"); if(cm) cm.onclick=()=>{ pull(); newCust=true; j.customerId=""; j.vehicleId=""; newVeh=true; render(); setTimeout(()=>{ const n=$("#cName"); if(n) n.focus(); },0); };
+      const cm=$("#custMode"); if(cm) cm.onclick=()=>{ pull(); newCust=true; j.customerId=""; j.vehicleId=""; newVeh=true; j._chgCust=true; render(); setTimeout(()=>{ const n=$("#cName"); if(n) n.focus(); },0); };
       // tax exemption follows the customer: every new work order for them starts tax exempt
       const setTaxEx=on=>{ pull(); j.taxExempt=on; const c=db.customers.find(x=>x.id===j.customerId); if(c&&!!c.taxExempt!==on){ c.taxExempt=on; save(); }
         [$("#wTaxEx"),$("#custTaxEx")].forEach(b=>{ if(b){ b.checked=on; const l=b.closest(".txtok"); if(l) l.classList.toggle("on",on); } });
@@ -7759,7 +7763,9 @@
       setAuto("Draft saved "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}),"ok");
     }
     function autoSave(){ if(!existing){ if(lastSig===null||(woCtl&&woCtl.j!==j)) return; clearTimeout(autoT); autoT=setTimeout(newAuto,800); return; }
-      if(lastSig===null||(woCtl&&woCtl.j!==j)) return; clearTimeout(autoT); setAuto("Saving\u2026","busy"); autoT=setTimeout(autoNow,900); }
+      if(lastSig===null||(woCtl&&woCtl.j!==j)) return; clearTimeout(autoT);
+      if(newCust&&j._chgCust){ setAuto("Pick the customer from the list, or press Save for a new customer","busy"); return; }
+      setAuto("Saving\u2026","busy"); autoT=setTimeout(autoNow,900); }
     function persistWO(force,silent){
       pull();
       autoNow.why="";
@@ -7783,7 +7789,7 @@
       j._costs={...((db.woCosts||{})[j.id]||{})};   // keep the editor's copy: the cost boxes are redrawn from it
       if(custLive&&!newCust){ const c0=db.customers.find(x=>x.id===custLive); if(c0&&String(j._cName||"").trim()){ c0.name=j._cName; c0.phone=fmtPhone(j._cPhone||""); c0.email=j._cEmail||""; if(j._cTextOk&&!c0.textOk){ c0.textOk=true; c0.textOkAt=Date.now(); } } }
       if(newCust){ const c={id:uid(),name:j._cName,phone:fmtPhone(j._cPhone||""),email:j._cEmail||"",...(j._cTextOk?{textOk:true,textOkAt:Date.now()}:{})}; if(j._cSrc) c.heardFrom=j._cSrc; db.customers.push(c); j.customerId=c.id; }
-      delete j._cName; delete j._cSrc; delete j._cPhone; delete j._cEmail; delete j._cTextOk;
+      delete j._cName; delete j._cSrc; delete j._cPhone; delete j._cEmail; delete j._cTextOk; delete j._chgCust;
       // create or update the vehicle record
       let veh=db.vehicles.find(v=>v.id===j.vehicleId);
       if(!veh){ veh={id:uid(),customerId:j.customerId}; db.vehicles.push(veh); j.vehicleId=veh.id; }
