@@ -278,6 +278,55 @@
   .lb-prev{left:10px}.lb-next{right:10px}.lb-prev[disabled],.lb-next[disabled]{opacity:.25;cursor:default}
   .lb-dots{display:flex;justify-content:center;gap:6px;padding:10px 0 max(14px,env(safe-area-inset-bottom))}.lb-dots i{width:7px;height:7px;background:#555}.lb-dots i.on{background:#C8201F}
   @media (max-width:700px){ .lb-prev,.lb-next{display:none} }
+  /* ---------- motion ----------
+     Focal moment: the approval. The black Citea bar draws in, the repair steps fill to where the car is,
+     and once the customer approves, a green seal wipes in and its check draws.
+     Everything else is feedback: choices, totals, required boxes, sheets. */
+  :root{--ease:cubic-bezier(.16,1,.3,1);--ease-in:cubic-bezier(.4,0,1,1);interpolate-size:allow-keywords}
+  ::selection{background:var(--ink);color:#fff}
+  .btn,.choice button,.methods button,.pay-amt button,.readterms,.copyrow button,.tm-full,.clear,.decline{transition:background-color .18s,color .18s,border-color .18s,box-shadow .18s,transform .14s var(--ease)}
+  .job{transition:border-color .3s,box-shadow .3s,opacity .3s}
+  .job h3{background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1.5px;transition:background-size .4s var(--ease)}
+  .job.declined h3{text-decoration:none;background-size:100% 1.5px}
+  .req,.req-tag,.sigbox,input[type=text],.tm-ok{transition:border-color .25s,background-color .25s,color .25s}
+  details::details-content{block-size:0;overflow:clip;transition:block-size .34s var(--ease),content-visibility .34s allow-discrete}
+  details[open]::details-content{block-size:auto}
+  summary::after{display:inline-block;transition:transform .3s var(--ease)}
+  details[open] summary::after{transform:rotate(180deg)}
+  .tick-up{display:inline-block;animation:tickUp .38s var(--ease)}
+  .seal{display:flex;gap:14px;align-items:center}
+  .seal .check{flex:none;width:46px;height:46px;margin:0}
+  .seal .check svg{width:26px;height:26px}
+  .check svg path{stroke-dasharray:24;stroke-dashoffset:0}
+  @media (prefers-reduced-motion:no-preference){
+    .btn:active:not(:disabled),.choice button:active,.methods button:active,.pay-amt button:active,.readterms:active,.copyrow button:active{transform:scale(.97)}
+    .cta:not(.hidden){animation:ctaUp .55s var(--ease) both}
+    .tm{animation:fadeIn .22s ease-out both}
+    .tm-in{animation:sheetUp .42s var(--ease) both}
+    .lb{animation:fadeIn .2s ease-out both}
+    body.enter header .bar{animation:barWipe .8s var(--ease) both}
+    body.enter #main>*:not(footer):not(.done){animation:rise .6s var(--ease) both}
+    body.enter #main>*:nth-child(2){animation-delay:.06s} body.enter #main>*:nth-child(3){animation-delay:.12s}
+    body.enter #main>*:nth-child(4){animation-delay:.18s} body.enter #main>*:nth-child(n+5){animation-delay:.24s}
+    body.enter .steps div.on,body.enter .steps div.cur{animation:stepFill .5s var(--ease) both;animation-delay:calc(.25s + var(--i,0) * .09s);transform-origin:left}
+    .steps div.cur{background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);background-size:220% 100%;background-repeat:no-repeat}
+    body.enter .steps div.cur{animation:stepFill .5s var(--ease) both,sweep 2.6s ease-in-out 1.4s 3;animation-delay:calc(.25s + var(--i,0) * .09s),1.4s}
+    body.enter .check{animation:sealWipe .6s var(--ease) .15s both}
+    body.enter .check svg path{animation:draw .45s var(--ease) .6s both}
+    body.enter .done h1,body.enter .done .eyebrow,body.enter .done>p{animation:rise .6s var(--ease) both}
+    body.enter .done .eyebrow{animation-delay:.35s}body.enter .done h1{animation-delay:.42s}body.enter .done>p{animation-delay:.5s}
+    body.enter .done .rec{animation:rise .7s var(--ease) .6s both}
+  }
+  @keyframes fadeIn{from{opacity:0}}
+  @keyframes sheetUp{from{opacity:0;transform:translateY(28px) scale(.985);filter:blur(3px)}}
+  @keyframes ctaUp{from{transform:translateY(100%)}}
+  @keyframes barWipe{from{clip-path:inset(0 100% 0 0)}}
+  @keyframes rise{from{opacity:0;transform:translateY(14px);filter:blur(4px)}}
+  @keyframes stepFill{from{transform:scaleX(0)}}
+  @keyframes sweep{from{background-position:120% 0}to{background-position:-120% 0}}
+  @keyframes sealWipe{from{clip-path:inset(0 100% 0 0)}}
+  @keyframes draw{from{stroke-dashoffset:24}}
+  @keyframes tickUp{from{opacity:.25;transform:translateY(.35em)}}
 </style>
 </head>
 <body>
@@ -307,6 +356,10 @@
   const money=n=>"$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   const PHONE='<b>(702) 907-2107</b>';
   const footer=`<footer>Questions? Call or text us at ${PHONE}</footer>`;
+  // the totals tick when they change; the entrance plays when real content first lands (never on quiet refreshes)
+  function tickTo(el,txt){ if(!el||el.textContent===txt) return; el.textContent=txt; el.classList.remove("tick-up"); void el.offsetWidth; el.classList.add("tick-up"); }
+  let enterT=null; function playEnter(){ document.body.classList.add("enter"); clearTimeout(enterT); enterT=setTimeout(()=>document.body.classList.remove("enter"),2600); }
+  { const mo=new MutationObserver(()=>{ const m=document.getElementById("main"); if(m&&!m.querySelector(".loading")){ mo.disconnect(); playEnter(); } }); mo.observe(document.getElementById("main"),{childList:true}); }
   function message(title,body){ $("#main").innerHTML=`<div class="center"><div class="eyebrow">Citea Motors</div><h1>${title}</h1><p class="muted" style="font-size:14px;line-height:1.55">${body}</p></div>${footer}`; $("#cta").classList.add("hidden"); }
   const jobsOf = s => (s.jobs&&s.jobs.length) ? s.jobs : [{key:"all",title:s.title||"Repairs",labor:s.labor||[],parts:s.parts||[],discounts:[],total:s.total}];
   function record(d,s){
@@ -379,7 +432,7 @@
         +(declined.length&&any?`<div class="dec">You're declining ${declined.length} job${declined.length>1?"s":""}. We won't do ${declined.length>1?"them":"it"}.</div>`:"");
       const keep=hasPrior&&!newPicked().length, free=keep||(any&&tot<=0); $("#signH").innerHTML=free?"Authorize":"Authorize &amp; sign"; $("#signPart").classList.toggle("hidden",free); $("#freeNote").classList.toggle("hidden",!free||keep);
       $("#agreeBox").classList.toggle("hidden",keep); $("#signH").classList.toggle("hidden",keep);
-      $("#ctaTot").textContent=money(tot); $("#go").textContent=keep?"Decline the new work":free?"Agree & approve":any?"Approve & sign":"Decline all"; };
+      tickTo($("#ctaTot"),money(tot)); $("#go").textContent=keep?"Decline the new work":free?"Agree & approve":any?"Approve & sign":"Decline all"; };
     $("#main").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{ const k=b.dataset.pick; pick[k]=b.dataset.v==="1"; const c=b.closest(".job"); c.classList.toggle("approved",pick[k]); c.classList.toggle("declined",!pick[k]); sum(); });
     sum(); $("#cta").classList.remove("hidden");
     const cv=$("#sig"), box=$("#sigbox"); let ctx, drawing=false, inked=false, last=null, strokes=0;
@@ -449,7 +502,7 @@
       if(sm&&data&&data.error==="changed"){ err.textContent="We just updated this estimate. Loading the new version\u2026"; $("#go").disabled=false; setTimeout(()=>loadStatus(),1200); return; }
       $("#go").disabled=false; sum();
       if(error||!data||data.error){ err.textContent=(data&&data.error==="expired")?"This link has expired. Please call or text us.":(data&&data.error==="name_mismatch")?"That name doesn't match the name we have on file. Please type your full first and last name exactly as it is on your account.":"Something went wrong. Please try again or call us."; return; }
-      if(sm){ $("#cta").classList.add("hidden"); justDecided=decision; await loadStatus(); window.scrollTo(0,0); return; }
+      if(sm){ $("#cta").classList.add("hidden"); justDecided=decision; playEnter(); await loadStatus(); window.scrollTo(0,0); return; }
       load(); window.scrollTo(0,0);
     };
     $("#go").onclick=()=>send("approved");
@@ -481,7 +534,7 @@
   const fmtDay=v=>{ if(!v) return ""; const d=new Date(/^\d{4}-\d\d-\d\d$/.test(v)?v+"T12:00":v); return isNaN(d)?String(v):`${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}/${d.getFullYear()}`; };
   let st=null, payAmt=null, payMethod="cashzelle", stTimer=null, justDecided="";
   const stepsHTML=status=>{ const cur=STEP_OF[status]??0; return `<section><div class="card" style="margin-top:14px">
-      <div class="steps">${STEPS.map((x,i)=>`<div class="${i<cur?"on":i===cur?"cur":""}"></div>`).join("")}</div>
+      <div class="steps">${STEPS.map((x,i)=>`<div class="${i<cur?"on":i===cur?"cur":""}" style="--i:${i}"></div>`).join("")}</div>
       <div class="stepnames">${STEPS.map((x,i)=>`<span class="${i===cur?"cur":""}">${x[1]}</span>`).join("")}</div></div></section>`; };
   const paidOf=pays=>r2(pays.reduce((a,p)=>a+(p.kind==="refund"?-1:1)*(Number(p.amount||0)+Number(p.discount||0)),0));
   const lineRows=x=>`${x.notes?`<div class="jnotes"><b>Notes</b>${esc(x.notes)}</div>`:""}${shownLabor(x).map(l=>`<div class="ln"><span>${esc(l.desc)}<small>Labor${l.flat?"":` \u00b7 ${Number(l.hours).toFixed(1)} hr`}</small></span><span>${money(l.amount)}</span></div>`).join("")}
@@ -693,7 +746,7 @@
       ${stepsHTML(d.status)}
       <div class="hello"><div class="eyebrow">Your repair</div><h1>Hi ${esc(s.first||"there")}</h1>
         <div class="muted" style="font-size:14px">${esc(s.vehicle||"Your vehicle")}${s.vin?`<div class="mono" style="font-size:13px;margin-top:2px;letter-spacing:.04em;word-break:break-all">VIN ${esc(String(s.vin))}</div>`:""}</div></div>
-      ${justDecided==="approved"?`<section><div class="card note">Thank you \u2014 we have your approval. You'll get a text when your car is ready.</div></section>`:""}
+      ${justDecided==="approved"?`<section><div class="card seal"><div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div style="font-size:14px;line-height:1.5"><b>Thank you \u2014 we have your approval.</b><br><span class="muted">You'll get a text when your car is ready.</span></div></div></section>`:""}
       <section><div class="card">
         <div class="now">${esc(d.status==="waiting_parts"?(d.wait_reason==="customer"?"Waiting on you \u2014 we'll reach out":d.wait_reason==="parts"?"Waiting for parts":"Your repair is in progress"):(NOW_TEXT[d.status]||"In the shop"))}</div>
         <div class="facts">
