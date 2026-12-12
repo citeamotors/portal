@@ -1504,7 +1504,8 @@
     if(me&&me.role==="manager") out.part_costs=db.inventory.filter(p=>p.cost!==undefined&&p.cost!==null&&p.cost!=="").map(p=>({part_id:p.id,cost:Number(p.cost)||0}));
     out.video_views=[]; for(const u in db.watched||{}) for(const v in db.watched[u]) if(db.watched[u][v]) out.video_views.push({user_id:u,video_id:v});
     if(me&&me.role==="manager") out.wo_costs=Object.entries(db.woCosts||{}).filter(([id])=>db.jobs.some(j=>j.id===id)).map(([wo_id,costs])=>({wo_id,costs}));
-    if(me&&me.finance&&db.settings) out.shop_settings=[{id:1,rate_std:Number(db.settings.rateStd),rate_tesla:Number(db.settings.rateTesla),tax:Number(db.settings.tax)}];
+    // labor rates and tax are only written from the Settings page (see #rateSave), never by the general save,
+    // so a screen left open with old rates can't put them back
     return out;
   }
   const PK={wo_costs:r=>r.wo_id,part_costs:r=>r.part_id,video_views:r=>r.user_id+"|"+r.video_id,shop_settings:()=>"1"};
@@ -5076,7 +5077,9 @@
         const a=parseFloat($("#sStd").value), b=parseFloat($("#sTesla").value), msg=$("#rateMsg");
         if(!(a>0&&b>0&&a<1000&&b<1000)){ msg.textContent="Enter both labor rates."; return; }
         if(owner){ const c=parseFloat($("#sTax").value); if(!(c>=0&&c<25)){ msg.textContent="Enter a tax rate between 0 and 25%."; return; }
-          db.settings={...(db.settings||{}),rateStd:a,rateTesla:b,tax:c/100}; save(); msg.textContent=""; toast("Rates saved"); return; }
+          msg.textContent="Saving\u2026"; const {error}=await sb.from("shop_settings").update({rate_std:a,rate_tesla:b,tax:c/100}).eq("id",1);
+          if(error){ msg.textContent=error.message; return; }
+          db.settings={...(db.settings||{}),rateStd:a,rateTesla:b,tax:c/100}; msg.textContent=""; toast("Rates saved"); return; }
         msg.textContent="Saving\u2026"; const {error}=await sb.rpc("set_labor_rates",{p_std:a,p_tesla:b});
         if(error){ msg.textContent=error.message; return; }
         db.settings={...(db.settings||{}),rateStd:a,rateTesla:b}; msg.textContent=""; toast("Labor rates saved");
@@ -7386,6 +7389,12 @@
     }, preset||{});
     if(fromDraft&&!existing) j.date=todayStr();   // a draft started yesterday is still today's work order
     normLines(j); j._costs={...((db.woCosts||{})[j.id]||{})};
+    // costs can be added from elsewhere (another device, the assistant) after this screen loaded: read them fresh on open
+    if(existing&&canCost()) sb.from("wo_costs").select("costs").eq("wo_id",j.id).maybeSingle().then(({data})=>{
+      if(!data||!data.costs||woOpenId!==j.id) return; db.woCosts=db.woCosts||{}; let add=false;
+      Object.entries(data.costs).forEach(([k,v])=>{ if(j._costs[k]==null||j._costs[k]===""){ j._costs[k]=v; add=true; } });
+      db.woCosts[j.id]={...data.costs,...((db.woCosts||{})[j.id]||{}),...j._costs}; if(snap.wo_costs) snap.wo_costs.set(j.id,JSON.stringify({wo_id:j.id,costs:db.woCosts[j.id]}));
+      if(add&&typeof render==="function"&&woOpenId===j.id) render(); }).catch(()=>{});
     tab="wo"; clearInterval(tick); woOpenId=j.id;
     if(existing) setRoute("#wo/"+encodeURIComponent(woRef(existing)));
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab==="wip"));
