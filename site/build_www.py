@@ -52,6 +52,7 @@ def page(fname, title, desc, body, ld=False):
 <script>document.documentElement.classList.add("js")</script>
 {ldtag}</head>
 <body>
+<div class="util"><div class="wrap"><span>Service and repair · Las Vegas</span><span class="util-r"><span>Mon – Fri <span class="mono">7 AM – 5 PM</span></span><a href="tel:+17029072107">(702) 907-2107</a><a href="https://maps.google.com/?q=Citea+Motors,+3274+Palm+Parkway,+Las+Vegas,+NV+89104" target="_blank" rel="noopener">3274 Palm Parkway</a></span></div></div>
 <header class="top"><div class="wrap">
 <a class="logo" href="index.html" aria-label="Citea Motors home"><img src="assets/logo-compact.svg" alt="Citea Motors" width="163" height="36"></a>
 <nav id="nav" aria-label="Main">{nav}</nav>
@@ -113,14 +114,16 @@ home = f'''
 </figure>
 </div></section>
 
-<section class="section paper"><div class="wrap">
-<div class="head"><h2>The white-glove standard.</h2><p class="lead">Every vehicle we take in gets the same four things. No upgrades, no add-ons.</p></div>
-<div class="standard">
-<div>{ico("pickup")}<h3>Pickup and delivery</h3><p>We collect your vehicle and bring it back. You never have to visit the shop.</p></div>
-<div>{ico("ride")}<h3>A way to get around</h3><p>A loaner car or a paid ride while yours is with us.</p></div>
-<div>{ico("photo")}<h3>Photo and video updates</h3><p>See what the technician sees, with a price for each item, on your phone.</p></div>
-<div>{ico("wash")}<h3>Returned clean</h3><p>Every vehicle is washed before it comes back to you.</p></div>
-</div>
+<section class="sticky-split paper"><div class="ss-side"><div class="ss-pin">
+<div class="bar"></div><h2 class="display">The white-glove standard.</h2>
+<p class="lead">Every vehicle we take in gets the same four things. No upgrades, no add-ons.</p>
+<div class="btns"><a class="btn" href="schedule.html">Schedule pickup</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
+</div></div>
+<div class="ss-list">
+<div>{ico("pickup", 44)}<h3>Pickup and delivery</h3><p>We collect your vehicle and bring it back. You never have to visit the shop.</p></div>
+<div>{ico("ride", 44)}<h3>A way to get around</h3><p>A loaner car or a paid ride while yours is with us.</p></div>
+<div>{ico("photo", 44)}<h3>Photo and video updates</h3><p>See what the technician sees, with a price for each item, on your phone.</p></div>
+<div>{ico("wash", 44)}<h3>Returned clean</h3><p>Every vehicle is washed before it comes back to you.</p></div>
 </div></section>
 
 <section class="section ink how" id="how"><div class="wrap">
@@ -152,12 +155,12 @@ home = f'''
 
 <section class="section"><div class="wrap">
 <div class="head"><h2>Built for the hard jobs.</h2><p class="lead">So the everyday ones are easy.</p></div>
-<div class="caps">
-<div>{ico("service")}<h3>Service and repair</h3><p>Maintenance, brakes, suspension, alignment, A/C, engine and drivetrain work on most makes.</p><a class="link more" href="auto-repair.html">Service and repair</a></div>
-<div>{ico("ev")}<h3>Tesla and EV</h3><p>Independent service for Model 3, Y, S and X: diagnostics, A/C, suspension, brakes and electrical.</p><a class="link more" href="tesla-repair.html">Tesla and EV</a></div>
-<div>{ico("diag")}<h3>Diagnostics and electrical</h3><p>Warning lights, noises and electrical faults. We find the cause before we replace a part.</p></div>
-<div>{ico("fab")}<h3>Fabrication</h3><p>CAD modeling and 3D printing in our shop. When a part is discontinued or doesn't exist, we design and make it.</p></div>
-<div>{ico("collision")}<h3>Collision, managed</h3><p>Body and paint through our partner collision shop. We coordinate the repair, and you deal only with us.</p></div>
+<div class="panels">
+<a class="pnl" href="auto-repair.html" aria-current="true"><span class="pnl-art">{ico("service", 120)}</span><span class="pnl-txt"><b>Service and repair</b><span class="pnl-sub">Most makes</span><span class="pnl-more">Maintenance, brakes, suspension, alignment, A/C, engine and drivetrain work.</span></span></a>
+<a class="pnl" href="tesla-repair.html"><span class="pnl-art">{ico("ev", 120)}</span><span class="pnl-txt"><b>Tesla and EV</b><span class="pnl-sub">Model 3, Y, S and X</span><span class="pnl-more">Independent service: diagnostics, A/C, suspension, brakes and electrical.</span></span></a>
+<a class="pnl" href="auto-repair.html"><span class="pnl-art">{ico("diag", 120)}</span><span class="pnl-txt"><b>Diagnostics</b><span class="pnl-sub">Electrical and drivability</span><span class="pnl-more">Warning lights, noises and electrical faults. We find the cause before we replace a part.</span></span></a>
+<a class="pnl" href="about.html"><span class="pnl-art">{ico("fab", 120)}</span><span class="pnl-txt"><b>Fabrication</b><span class="pnl-sub">CAD and 3D printing</span><span class="pnl-more">When a part is discontinued or doesn't exist, we design and make it in our shop.</span></span></a>
+<a class="pnl" href="contact.html"><span class="pnl-art">{ico("collision", 120)}</span><span class="pnl-txt"><b>Collision, managed</b><span class="pnl-sub">Through our partner shop</span><span class="pnl-more">Body and paint. We coordinate the repair, and you deal only with us.</span></span></a>
 </div>
 </div></section>
 
