@@ -54,8 +54,10 @@ p{margin:0 0 14px}
 .top nav a[aria-current]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
 .top .cta{min-height:44px;padding:0 18px;font-size:15px}
 .hdr-act{display:flex;gap:8px;align-items:center;flex:none}
-.top .act{min-height:44px;padding:0 14px;gap:8px;font-size:15px}
+.top .act{min-height:44px;padding:0 14px;gap:8px;font-size:15px;background:transparent;color:var(--ink);border-color:transparent}
+.top .act:hover{background:var(--paper);border-color:var(--paper);color:var(--ink)}
 .top .act .ico{stroke-width:1.75}
+.top nav .nav-cta{display:none}
 .menu{display:none;margin-left:auto;background:none;border:0;width:44px;height:44px;cursor:pointer;padding:11px}
 .menu i{display:block;height:2px;background:var(--ink);margin:5px 0}
 @media (max-width:1240px){
@@ -64,9 +66,11 @@ p{margin:0 0 14px}
   .top nav a{padding:16px 0;border-bottom:1px solid var(--mist);font-size:17px;box-shadow:none}
   .menu{display:block;margin-left:4px}
   .top .cta{display:none}
-  .hdr-act{margin-left:auto}
+  .hdr-act{margin-left:auto;gap:2px}
+  .top nav .nav-cta{display:flex;margin-top:20px;color:var(--white);border-bottom:2px solid var(--ink);box-shadow:none}
+  .top nav .nav-cta:hover{color:var(--white)}
 }
-@media (max-width:520px){.top .act{width:44px;padding:0}.top .act span{display:none}.top .wrap{height:66px;gap:12px}.top .logo img{height:30px}.top nav{inset:66px 0 auto 0}}
+@media (max-width:520px){.top .act{width:44px;padding:0}.top .act .ico{width:22px;height:22px}.top .act span{display:none}.top .wrap{height:66px;gap:12px}.top .logo img{height:30px}.top nav{inset:66px 0 auto 0}}
 
 /* hero */
 .hero{padding:clamp(56px,8vw,112px) 0 clamp(64px,8vw,104px)}
@@ -223,3 +227,10 @@ footer a:hover{color:var(--mist);text-decoration:underline}
 footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 footer .legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:56px;padding-top:24px;border-top:1px solid #2E2F33;font-size:13px}
 footer .tagline{color:var(--white);font-size:18px;font-weight:500;margin-top:20px}
+
+/* phones: full-width buttons, report rows stack */
+@media (max-width:520px){
+  .btns > .btn{flex:1 1 100%}
+  .report .r-head{flex-direction:column;gap:2px}
+  .report li{grid-template-columns:minmax(0,1fr)}
+}
