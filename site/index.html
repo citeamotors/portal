@@ -55,7 +55,7 @@
   label{display:block;font-size:11px;font-weight:600;color:var(--steel);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.1em}
   input,select,textarea{width:100%;background:var(--surface);border:1px solid var(--hairline);border-radius:2px;padding:9px 11px;outline:none;font-size:14px}
   input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-  input::placeholder,textarea::placeholder{color:#9A9A98}
+  input::placeholder,textarea::placeholder{color:#6E6E6C}
   .err{color:var(--red);font-size:13px;min-height:18px;margin-top:8px;font-weight:500}
   .demo-note{margin-top:20px;padding:12px 14px;background:var(--surface);border:1px solid var(--hairline);border-left:0;font-size:12.5px;color:var(--steel);position:relative}
   .demo-note b{color:var(--ink)}
@@ -1101,6 +1101,49 @@
   .stat b.carcount.green{color:#2fb164}.stat b.carcount.yellow{color:#e0b100}.stat b.carcount.red{color:#C8201F;animation:carflash 1s steps(2,start) infinite}
   @keyframes carflash{to{visibility:hidden}}
   @media (prefers-reduced-motion:reduce){.stat b.carcount.red{animation:none}}
+
+  /* ---------- motion ----------
+     The portal is a work tool, so motion is quick and explains what changed: a page settles into place when you
+     move to it, the red marker follows you in the menu, sheets rise from where your thumb is, totals tick when they
+     change, buttons press. Background refreshes never replay any of it. */
+  :root{--ease:cubic-bezier(.16,1,.3,1)}
+  .btn,.nav button,.wocard,.chip,.seg button{transition:background-color .16s,color .16s,border-color .16s,box-shadow .16s,transform .12s var(--ease)}
+  .nav button{position:relative;border-left-color:transparent!important}
+  .nav button::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red);transform:scaleY(0);transition:transform .32s var(--ease)}
+  .nav button.on::before{transform:scaleY(1)}
+  .tick-up{display:inline-block;animation:pTick .36s var(--ease)}
+  @media (prefers-reduced-motion:no-preference){
+    .btn:active:not(:disabled){transform:scale(.97)}
+    .wocard:active{transform:scale(.99)}
+    /* the work order holds fixed and sticky bars, so there only the main column's cards settle in */
+    #view.view-in>*:not(.ro-layout),#view.view-in .ro-layout>.grid>*{animation:pRise .48s var(--ease) both}
+    #view.view-in>*:nth-child(2),#view.view-in .ro-layout>.grid>*:nth-child(2){animation-delay:.04s}
+    #view.view-in>*:nth-child(3),#view.view-in .ro-layout>.grid>*:nth-child(3){animation-delay:.08s}
+    #view.view-in>*:nth-child(4),#view.view-in .ro-layout>.grid>*:nth-child(4){animation-delay:.12s}
+    #view.view-in>*:nth-child(n+5),#view.view-in .ro-layout>.grid>*:nth-child(n+5){animation-delay:.16s}
+    #modalRoot .modal-bg{animation:pDim .24s ease-out both}
+    #modalRoot .modal{animation:pPop .36s var(--ease) both}
+    .modal-ghost .modal{animation:pPopOut .16s ease-in both}
+    .toast{animation:pToast .34s var(--ease) both}
+    .toast.out{animation:pToastOut .2s ease-in both}
+  }
+  @media (prefers-reduced-motion:no-preference) and (max-width:700px){
+    #modalRoot .modal{animation:pSheet .42s var(--ease) both}
+    .modal-ghost .modal{animation:pSheetOut .2s ease-in both}
+  }
+  .modal-ghost{position:fixed;inset:0;z-index:39;pointer-events:none}
+  .modal-ghost .modal-bg{background:transparent!important}
+  @supports (backdrop-filter:blur(2px)){ #modalRoot .modal-bg{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)} }
+  @keyframes pRise{from{opacity:0;transform:translateY(10px);filter:blur(3px)}}
+  @keyframes pFade{from{opacity:0}}
+  @keyframes pDim{from{background-color:rgba(0,0,0,0);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0)}}
+  @keyframes pPop{from{opacity:0;transform:translateY(14px) scale(.98);filter:blur(4px)}}
+  @keyframes pPopOut{to{opacity:0;transform:translateY(8px) scale(.985)}}
+  @keyframes pSheet{from{transform:translateY(100%)}}
+  @keyframes pSheetOut{to{transform:translateY(100%)}}
+  @keyframes pToast{from{opacity:0;transform:translate(-50%,16px) scale(.96)}}
+  @keyframes pToastOut{to{opacity:0;transform:translate(-50%,8px)}}
+  @keyframes pTick{from{opacity:.25;transform:translateY(.35em)}}
   .ai-wrap{max-width:1200px}
   .ai-pm{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 14px;margin-bottom:14px;background:var(--surface);border:1px solid var(--hairline,#ddd)}.ai-pm.on{border-left:4px solid #1f7a3a}.ai-pm.off{border-left:4px solid #C8201F}.ai-pm b{display:block;font-size:16px}.ai-pm span{font-size:13px;color:var(--steel)}
   .ai-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--hairline,#ddd);border:1px solid var(--hairline,#ddd);margin-bottom:14px}
@@ -2124,7 +2167,7 @@
     if(isWO(j) && (j.status==="approved"||j.status==="waiting_parts"||(j.status==="estimate"&&validApproval(j)))) setStatus(j,"in_progress");
     save(); return true;
   }
-  function toast(msg){ if(/couldn.t|not saved|error|failed/i.test(String(msg))) try{ logAct("action","Error: "+msg); }catch(e){} const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); }
+  function toast(msg){ if(/couldn.t|not saved|error|failed/i.test(String(msg))) try{ logAct("action","Error: "+msg); }catch(e){} const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.classList.add("out"),2000); setTimeout(()=>t.remove(),2220); }
 
   function weekStart(d=new Date()){ const x=new Date(d); x.setHours(0,0,0,0); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); return x; } // Monday
   // pay weeks run Friday through Thursday (timesheets, earnings, pay)
@@ -2380,7 +2423,7 @@
     $("#pageTitle").textContent = (innerWidth<=480&&SHORT_TITLES[t])||TITLES[t]||"";
     document.querySelector(".topbar").classList.remove("search-open");
     ({inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,aiuse:viewAiUse,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
-    updateChrome(); window.scrollTo(0,0); logAct("page",TITLES[t]||t);
+    updateChrome(); window.scrollTo(0,0); viewIn(); logAct("page",TITLES[t]||t);
     setRoute("#"+slugOf(t)+(t==="reports"&&viewReports.cat?"/"+viewReports.cat:""));
   }
 
@@ -7565,7 +7608,7 @@
       $("#tDisc").textContent="\u2212"+money(t.discount); $("#tDiscRow").style.display=t.discount?"":"none";
       j.parts.forEach((p,i)=>{ const c=$(`[data-amt-p="${i}"]`); if(c) c.textContent=money(String(p.desc||"").trim()?Number(p.qty||0)*Number(p.price||0):0); });
       const aw=$("#apprWarn"); if(aw){ const va=existing&&validApproval(existing); aw.classList.toggle("hidden",!(va&&!va.own&&t.total-Number(va.approved_total||0)>0.05&&!jobsCovered(j,(db.estimates||[]).filter(r=>r.wo_id===existing.id&&r.status==="approved")))); }
-      $("#tLab").textContent=money(t.labor); $("#tPart").textContent=money(t.parts); $("#tTax").textContent=money(t.tax); { const tl=$("#tTaxL"); if(tl) tl.textContent=taxLbl(j); } $("#tTot").textContent=money(t.total); { const tf=$("#tFees"); if(tf) tf.innerHTML=feeRowsHTML(j); } { const tb=$("#tBal"); if(tb){ const bl=r2(t.total-paidOf(j)); tb.textContent=money(bl); tb.style.color=bl<-0.004?"var(--red)":""; const pt=$("#payTake"); if(pt){ const m=pt.querySelector("b"); if(m) m.textContent=money(bl); pt.hidden=!(bl>0.004); } } } const mt=$("#mTot"); if(mt) mt.textContent=money(t.total);
+      $("#tLab").textContent=money(t.labor); $("#tPart").textContent=money(t.parts); $("#tTax").textContent=money(t.tax); { const tl=$("#tTaxL"); if(tl) tl.textContent=taxLbl(j); } tickTo($("#tTot"),money(t.total)); { const tf=$("#tFees"); if(tf) tf.innerHTML=feeRowsHTML(j); } { const tb=$("#tBal"); if(tb){ const bl=r2(t.total-paidOf(j)); tb.textContent=money(bl); tb.style.color=bl<-0.004?"var(--red)":""; const pt=$("#payTake"); if(pt){ const m=pt.querySelector("b"); if(m) m.textContent=money(bl); pt.hidden=!(bl>0.004); } } } tickTo($("#mTot"),money(t.total));
     };
 
     function bind(){
@@ -7854,7 +7897,7 @@
       keepView(render); autoSave();
     };
     woCtl={ j, existing, pull, render, remote, save:saveWO, send:doSend, flush:autoNow, flushNew:()=>{ if(!existing) newAuto(true); }, isNewCust:()=>newCust, setNewCust:v=>{ newCust=v; }, setNewVeh:v=>{ newVeh=v; }, fillVeh };
-    render();
+    render(); viewIn();
     if(fromDraft){ const b=document.createElement("div"); b.className="card wo-draft-note no-print"; b.innerHTML='<span>Picked up the work order you were writing.</span><button class="btn ghost sm" type="button" id="woDraftNew">Start a new one instead</button>';
       const v=$("#view"); v.insertBefore(b,v.firstChild); b.querySelector("#woDraftNew").onclick=()=>{ woDraftClear(); openWO.fresh=true; openWO(null); }; }
     setTimeout(()=>{ const ws=$("#woSend"); if(ws) ws.onclick=doSend; },0);
@@ -9113,7 +9156,16 @@
     root.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal);
     if(bind) bind(root);
   }
-  function closeModal(){ $("#modalRoot").innerHTML=""; }
+  function closeModal(){
+    const r=$("#modalRoot"), bg=r.firstElementChild;
+    if(bg&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+      const g=document.createElement("div"); g.className="modal-ghost"; g.setAttribute("aria-hidden","true"); const c=bg.cloneNode(true);
+      c.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id")); c.querySelectorAll("input,button,select,textarea,a").forEach(e=>e.setAttribute("tabindex","-1"));
+      g.appendChild(c); document.body.appendChild(g); setTimeout(()=>g.remove(),230); }
+    r.innerHTML=""; }
+  // one quick settle when you move to a page (never on background refreshes)
+  function viewIn(){ const v=$("#view"); if(!v) return; v.classList.remove("view-in"); void v.offsetWidth; v.classList.add("view-in"); clearTimeout(viewIn.t); viewIn.t=setTimeout(()=>v.classList.remove("view-in"),900); }
+  function tickTo(el,txt){ if(!el||el.textContent===txt) return; el.textContent=txt; el.classList.remove("tick-up"); void el.offsetWidth; el.classList.add("tick-up"); }
 
   (async()=>{ try{ const {data}=await sb.auth.getSession(); if(data&&data.session) await enter(data.session.user.id); }catch(e){} finally{ hideLoader(); } })();
 })();
