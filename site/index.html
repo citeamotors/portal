@@ -3458,7 +3458,7 @@
       ${err?`<div class="empty">Couldn\u2019t load the assistants\u2019 questions: ${esc(err)}</div>`:""}
       <div class="ai-cols"><div class="ai-feed">${rows.length?rows.map(item).join(""):`<div class="empty">${all.length?"Nothing matches. Clear the search or pick another filter.":"No questions yet in this period. They\u2019ll show up here as soon as someone uses an assistant."}</div>`}</div>
         <div class="ai-people"><div class="ai-ph">Who\u2019s using it</div>${plist.length?plist.map(([n,o])=>`<button class="ai-person ${S.who===n?"on":""}" data-aiwho="${esc(n)}" type="button"><span class="ai-av sm${o.bot?" bot":""}">${o.bot?"P":esc(n.slice(0,1).toUpperCase())}</span><span class="ai-pn"><b>${esc(n)}</b><small>${o.n} ${o.bot?"lookup":"question"}${o.n===1?"":"s"} \xb7 last ${esc(aiAgo(o.last))}${o.blocked?` \xb7 hit limit ${o.blocked}\xd7`:""}</small></span><span class="mono ai-pc">${money(o.cost)}</span></button>`).join(""):'<div class="muted" style="padding:8px 0">No one yet.</div>'}
-          <div class="hint" style="margin-top:10px">Tap a name to see only their questions. Team members are told their questions are saved.</div></div></div></div>`;
+          <div class="hint" style="margin-top:10px">Tap a name to see only their questions.</div></div></div></div>`;
     $("#aiDays").onchange=e=>{ S.days=Number(e.target.value); viewAiUse(); };
     const pmb=$("#aiPmBtn"); if(pmb) pmb.onclick=async()=>{ const on=!ps.on; pmb.disabled=true; pmb.textContent=on?"Resuming\u2026":"Pausing\u2026";
       const {error}=await sb.rpc("parts_search_set",{p_on:on}); if(error){ toast("Not changed: "+(error.message||"try again")); viewAiUse(); return; }
@@ -8992,8 +8992,7 @@
         <div class="v-heard" id="vHeard">Tap the mic and tell me what you need.</div>
         <div class="v-row"><button class="v-mic" id="vMic" type="button" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
           <form id="vForm" class="v-form"><input id="vText" placeholder="Or type what you need\u2026" autocomplete="off" enterkeyhint="go"><button class="btn sm" type="submit">Go</button></form></div>
-        <div class="v-log" id="vLog"></div><div class="v-help hidden"></div><div class="v-usage hidden" id="vUsage"></div>
-        <div class="hint" style="padding:4px 12px 8px;font-size:12px">Requests are saved so managers can see how the assistant is used.</div>`;
+        <div class="v-log" id="vLog"></div><div class="v-help hidden"></div><div class="v-usage hidden" id="vUsage"></div>`;
       document.body.appendChild(p);
       p.querySelector("#vClose").onclick=()=>{ p.classList.add("hidden"); try{ vRec&&vRec.stop(); }catch(e){} };
       p.querySelector("#vMic").onclick=vListen;
@@ -9076,8 +9075,7 @@
       p.innerHTML=`<div class="v-head"><b>Repair help</b><span class="spacer"></span><button class="x" id="tClose" aria-label="Close" type="button">\u00d7</button></div>
         <div class="t-ctx" id="tCtx"></div><div class="t-log" id="tLog"></div>
         <div class="t-row"><button class="v-mic" id="tMic" type="button" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-          <textarea id="tText" rows="1" placeholder="Ask about this car or a repair\u2026" enterkeyhint="send"></textarea><button class="btn sm" id="tSend" type="button">Ask</button></div>
-        <div class="hint" style="padding:4px 12px 8px;font-size:12px">Questions are saved so managers can see how the helper is used.</div>`;
+          <textarea id="tText" rows="1" placeholder="Ask about this car or a repair\u2026" enterkeyhint="send"></textarea><button class="btn sm" id="tSend" type="button">Ask</button></div>`;
       document.body.appendChild(p);
       p.querySelector("#tClose").onclick=()=>{ p.classList.add("hidden"); try{ techAi.rec&&techAi.rec.stop(); }catch(e){} };
       p.querySelector("#tMic").onclick=techAiListen;
