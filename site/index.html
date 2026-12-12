@@ -5192,8 +5192,18 @@
   const isOwnCustName=n=>String(n||"").toLowerCase().replace(/[^a-z]/g,"")==="citeamotors";
   const isOwnCar=j=>!!(j&&j.customerId&&isOwnCustName(((db.customers||[]).find(c=>c.id===j.customerId)||{}).name));
   const OWN_OK={id:"own",status:"approved",signer_name:"Citea Motors (shop car)",approved_total:1e12,own:true};
-  function validApproval(j){ if(isOwnCar(j)) return OWN_OK; return (db.estimates||[]).filter(r=>r.wo_id===j.id&&r.status==="approved"&&!priceMoved(j,r)).sort((a,b)=>String(b.decided_at||b.created_at).localeCompare(String(a.decided_at||a.created_at)))[0]||null; }
-  function voidApproval(j){ const r=lastApproval(j); if(!r||r.superseded_at||!priceMoved(j,r)) return false;
+  // every job still on the work order (declined jobs left out) is covered when the customer approved it at least once
+  // at this price or higher. So when they decline new work and the diagnosis goes back to full price, the diagnosis
+  // they approved earlier still counts and the work order stays approved.
+  function jobsCovered(j,list){
+    const cap={}; list.forEach(r=>{ const ok=new Set((r.approved_jobs||[]).map(String)); ((r.snapshot||{}).jobs||[]).forEach(x=>{ const k=String(x.key); if(ok.has(k)) cap[k]=Math.max(cap[k]==null?-1:cap[k],Number(x.total||0)); }); });
+    if(!Object.keys(cap).length) return false;
+    const g=jobGroups(j).filter(x=>!x.declined), fg=feeGroup(j,g); if(fg) g.push(fg);
+    return g.every(x=>Number(x.total||0)<=0.005||(cap[String(x.key)]!=null&&Number(x.total||0)<=cap[String(x.key)]+0.05)); }
+  function validApproval(j){ if(isOwnCar(j)) return OWN_OK;
+    const all=(db.estimates||[]).filter(r=>r.wo_id===j.id&&r.status==="approved").sort((a,b)=>String(b.decided_at||b.created_at).localeCompare(String(a.decided_at||a.created_at)));
+    return all.find(r=>!priceMoved(j,r))||(all.length&&jobsCovered(j,all)?all[0]:null); }
+  function voidApproval(j){ const r=lastApproval(j); if(!r||r.superseded_at||!priceMoved(j,r)||validApproval(j)) return false;
     r.superseded_at=new Date().toISOString(); sb.from("estimate_requests").update({superseded_at:r.superseded_at}).eq("id",r.id).then(({error})=>{ if(error) toast("Couldn't record the price change: "+error.message); }); return true; }
   // the customer has to OK text messages before we text them the estimate
   function noTextOk(c){
@@ -7545,7 +7555,7 @@
       (j.discounts||[]).forEach((d,i)=>{ const c=$(`[data-amt-d="${i}"]`); if(c) c.textContent="\u2212"+money(discOn(d)?discAmt(j,d):0); });
       $("#tDisc").textContent="\u2212"+money(t.discount); $("#tDiscRow").style.display=t.discount?"":"none";
       j.parts.forEach((p,i)=>{ const c=$(`[data-amt-p="${i}"]`); if(c) c.textContent=money(String(p.desc||"").trim()?Number(p.qty||0)*Number(p.price||0):0); });
-      const aw=$("#apprWarn"); if(aw){ const va=existing&&validApproval(existing); aw.classList.toggle("hidden",!(va&&t.total-Number(va.approved_total||0)>0.05)); }
+      const aw=$("#apprWarn"); if(aw){ const va=existing&&validApproval(existing); aw.classList.toggle("hidden",!(va&&!va.own&&t.total-Number(va.approved_total||0)>0.05&&!jobsCovered(j,(db.estimates||[]).filter(r=>r.wo_id===existing.id&&r.status==="approved")))); }
       $("#tLab").textContent=money(t.labor); $("#tPart").textContent=money(t.parts); $("#tTax").textContent=money(t.tax); { const tl=$("#tTaxL"); if(tl) tl.textContent=taxLbl(j); } $("#tTot").textContent=money(t.total); { const tf=$("#tFees"); if(tf) tf.innerHTML=feeRowsHTML(j); } { const tb=$("#tBal"); if(tb){ const bl=r2(t.total-paidOf(j)); tb.textContent=money(bl); tb.style.color=bl<-0.004?"var(--red)":""; const pt=$("#payTake"); if(pt){ const m=pt.querySelector("b"); if(m) m.textContent=money(bl); pt.hidden=!(bl>0.004); } } } const mt=$("#mTot"); if(mt) mt.textContent=money(t.total);
     };
 
