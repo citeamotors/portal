@@ -35,14 +35,15 @@
 <div class="btns"><a class="btn" href="schedule.html">Schedule pickup</a><a class="btn line" href="#how">See how it works</a></div>
 </div>
 <figure class="update" aria-label="Example of an inspection update sent to a customer" style="margin:0">
-<div class="u-top"><b>Inspection update</b><span>Example</span></div>
+<div class="u-top"><b>Inspection update</b><span>Example · try it</span></div>
 <div class="u-ph"><svg viewBox="0 0 200 120" aria-hidden="true" fill="none" stroke="#0B0B0C" stroke-width="2"><circle cx="100" cy="60" r="46"/><circle cx="100" cy="60" r="16"/><circle cx="100" cy="60" r="30" stroke="#B9BBBF" stroke-dasharray="3 6"/><path d="M136 26 h34 v68 h-34" stroke-width="3"/><path d="M146 34 v52" stroke="#B9BBBF"/><path d="M60 104 h80" stroke="#B9BBBF"/><text x="60" y="117" font-family="JetBrains Mono, monospace" font-size="9" fill="#63666B" stroke="none">2 MM</text></svg></div>
 <div class="u-bd">
 <p class="u-title">Front brake pads</p>
 <div class="u-meas">MEASURED 2 MM · REPLACE AT 3 MM</div>
 <p class="u-note">Almost worn through, which is the grinding you hear. Photo attached.</p>
-<div class="u-act" aria-hidden="true"><span>Approve</span><span>Not now</span></div>
-<div class="u-status"><i></i><b>WAITING FOR YOUR APPROVAL</b></div>
+<div class="u-act"><button type="button" data-act="yes">Approve</button><button type="button" data-act="no">Not now</button></div>
+<div class="u-status" aria-live="polite"><i></i><b>WAITING FOR YOUR APPROVAL</b></div>
+<p class="u-after" hidden>Every finding works like this. Nothing is done without your yes.</p>
 </div>
 </figure>
 </div></section>
@@ -57,8 +58,8 @@
 </div>
 </div></section>
 
-<section class="section" id="how"><div class="wrap">
-<div class="head"><h2>Five steps. You're only needed for one.</h2></div>
+<section class="section ink how" id="how"><div class="wrap">
+<div class="head"><div class="bar"></div><h2 class="display">Five steps.<br>You're needed for one.</h2></div>
 <ol class="steps">
 <li><h3>We pick it up</h3><p>Book a time. We arrive, record the vehicle's condition and take it in.</p></li>
 <li><h3>We inspect it</h3><p>A full inspection and test drive, documented in photos and video.</p></li>

@@ -12,11 +12,38 @@
   $$(".top nav a").forEach(function(a){ if (a.getAttribute("href") === here) a.setAttribute("aria-current", "page"); });
   $$("[data-year]").forEach(function(e){ e.textContent = new Date().getFullYear(); });
 
-  // hero: the inspection update arrives, then its status turns to approved
+  var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // hero: the inspection update arrives; the visitor can approve or decline it, the way customers do
   var up = $(".update");
   if (up){
-    var show = function(){ up.classList.add("in"); setTimeout(function(){ up.classList.add("done"); var s = $(".u-status b", up); if (s && document.documentElement.classList.contains("js") && !matchMedia("(prefers-reduced-motion: reduce)").matches) s.textContent = "APPROVED · WORK STARTED"; }, 2600); };
+    var show = function(){ up.classList.add("in"); };
     if (document.readyState === "complete") show(); else window.addEventListener("load", show);
+    var st = $(".u-status b", up), after = $(".u-after", up), btns = $$(".u-act button", up);
+    var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+    btns.forEach(function(bn){ bn.setAttribute("aria-pressed", "false"); bn.onclick = function(){
+      var yes = bn.dataset.act === "yes";
+      btns.forEach(function(x){ x.setAttribute("aria-pressed", x === bn); x.innerHTML = x.dataset.act === "yes" ? "Approve" : "Not now"; });
+      if (yes) bn.innerHTML = CHECK + "Approved";
+      up.classList.toggle("yes", yes); up.classList.toggle("no", !yes);
+      st.textContent = yes ? "APPROVED · WORK STARTS TODAY" : "SAVED FOR LATER · NO CHARGE";
+      after.hidden = false;
+    }; });
+  }
+
+  // how it works: a line walks the five steps in order, once, when they come into view
+  var steps = $(".steps");
+  if (steps){
+    var lis = $$("li", steps);
+    var light = function(){ lis.forEach(function(li){ li.classList.add("lit"); }); steps.style.setProperty("--p", 1); };
+    if (still || !("IntersectionObserver" in window) || innerWidth <= 1000){ light(); }
+    else {
+      steps.style.setProperty("--p", 0);
+      var io = new IntersectionObserver(function(es){ if (!es[0].isIntersecting) return; io.disconnect();
+        requestAnimationFrame(function(){ steps.style.setProperty("--p", 1); });
+        lis.forEach(function(li, k){ setTimeout(function(){ li.classList.add("lit"); }, 150 + k * 380); });
+      }, {threshold: .45});
+      io.observe(steps);
+    }
   }
 
   // pickup vs drop-off: show the address field only for pickup
