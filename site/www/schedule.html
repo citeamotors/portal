@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schedule Pickup | Citea Motors, Las Vegas</title>
+<meta name="description" content="Request a pickup or drop-off for service or repair at Citea Motors in Las Vegas. We text you to confirm a time.">
+<meta property="og:title" content="Schedule Pickup | Citea Motors, Las Vegas">
+<meta property="og:description" content="Request a pickup or drop-off for service or repair at Citea Motors in Las Vegas. We text you to confirm a time.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://teams.citeamotors.com/og.png">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="logo" href="index.html" aria-label="Citea Motors home"><img src="assets/logo-compact.svg" alt="Citea Motors" width="163" height="36"></a>
+<nav id="nav" aria-label="Main"><a href="auto-repair.html">Service</a><a href="tesla-repair.html">Tesla and EV</a><a href="index.html#how">How it works</a><a href="about.html">About</a><a href="careers.html">Careers</a><a href="contact.html">Contact</a></nav>
+<a class="btn cta" href="schedule.html">Schedule pickup</a>
+<button class="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false"><i></i><i></i><i></i></button>
+</div></header>
+<main>
+<section class="hero simple" style="padding-bottom:40px"><div class="wrap"><div>
+<div class="bar"></div><h1 class="display">Schedule pickup.</h1>
+<p class="lead">Tell us about your vehicle and what it needs. We'll text you to confirm a time.</p>
+</div></div></section>
+<section class="section" style="padding-top:0"><div class="wrap split top-align">
+<div class="panel"><form class="form" data-kind="service">
+<fieldset><legend>How should we get your vehicle?</legend><div class="choice">
+<label><input type="radio" name="handoff" value="Pickup from my home or work" checked><span><b>Pick it up</b>From your home or work</span></label>
+<label><input type="radio" name="handoff" value="I'll drop it off"><span><b>I'll drop it off</b>At 3274 Palm Parkway</span></label>
+</div></fieldset>
+<div id="pickupAddress"><label for="pa">Pickup address</label><input id="pa" name="pickup_address" autocomplete="street-address" placeholder="Street, city"></div>
+<div class="two"><div><label for="sn">Name</label><input id="sn" name="name" autocomplete="name" required></div><div><label for="sp">Mobile phone</label><input id="sp" name="phone" type="tel" autocomplete="tel" required></div></div>
+<div><label for="se">Email (optional)</label><input id="se" name="email" type="email" autocomplete="email"></div>
+<div class="two"><div><label for="sy">Year</label><input id="sy" name="year" inputmode="numeric" maxlength="4"></div><div><label for="sm">Make</label><select id="sm" name="make"><option value="">Select</option><option>Acura</option><option>Audi</option><option>BMW</option><option>Buick</option><option>Cadillac</option><option>Chevrolet</option><option>Chrysler</option><option>Dodge</option><option>Fiat</option><option>Ford</option><option>Genesis</option><option>GMC</option><option>Honda</option><option>Hyundai</option><option>Infiniti</option><option>Jaguar</option><option>Jeep</option><option>Kia</option><option>Land Rover</option><option>Lexus</option><option>Lincoln</option><option>Lucid</option><option>Mazda</option><option>Mercedes-Benz</option><option>Mini</option><option>Mitsubishi</option><option>Nissan</option><option>Polestar</option><option>Porsche</option><option>Ram</option><option>Rivian</option><option>Subaru</option><option>Tesla</option><option>Toyota</option><option>Volkswagen</option><option>Volvo</option><option>Other</option></select></div></div>
+<div class="two"><div><label for="smo">Model</label><input id="smo" name="model"></div><div><label for="smi">Mileage</label><input id="smi" name="mileage" inputmode="numeric"></div></div>
+<fieldset><legend>What does it need?</legend><div class="checks"><label><input type="checkbox" name="services" value="Diagnostics"> Diagnostics</label><label><input type="checkbox" name="services" value="Check engine light or warning"> Check engine light or warning</label><label><input type="checkbox" name="services" value="Brakes"> Brakes</label><label><input type="checkbox" name="services" value="Suspension or steering"> Suspension or steering</label><label><input type="checkbox" name="services" value="A/C or heating"> A/C or heating</label><label><input type="checkbox" name="services" value="Alignment or tires"> Alignment or tires</label><label><input type="checkbox" name="services" value="Maintenance or oil service"> Maintenance or oil service</label><label><input type="checkbox" name="services" value="Electrical"> Electrical</label><label><input type="checkbox" name="services" value="Pre-purchase inspection"> Pre-purchase inspection</label><label><input type="checkbox" name="services" value="Collision or body work"> Collision or body work</label><label><input type="checkbox" name="services" value="Something else"> Something else</label></div></fieldset>
+<div><label for="sd">Tell us more</label><textarea id="sd" name="message" placeholder="Noises, warning lights, when it started"></textarea></div>
+<div class="two"><div><label for="sdt">Preferred day</label><input id="sdt" name="preferred_day" type="date"></div><div><label for="stm">Time of day</label><select id="stm" name="preferred_time"><option value="">Any time</option><option>Early morning (7–9)</option><option>Late morning (9–12)</option><option>Afternoon (12–5)</option></select></div></div>
+<div data-consent></div><button class="btn" type="submit">Request pickup</button>
+</form></div>
+<div>
+<h2 style="font-size:28px">What happens next</h2>
+<div class="rows" style="margin-top:24px">
+<div><h3>We confirm</h3><p>We text you to confirm the time and the pickup address.</p></div>
+<div><h3>We inspect</h3><p>You get photos, findings and a price for each item.</p></div>
+<div><h3>You decide</h3><p>Nothing is done without your approval.</p></div>
+</div>
+<table class="hours"><tr><td>Monday – Friday</td><td>7:00 AM – 5:00 PM</td></tr><tr><td>Saturday</td><td>By appointment</td></tr><tr><td>Sunday</td><td>By appointment</td></tr></table>
+<p>Prefer to talk? Call or text <a href="tel:+17029072107">(702) 907-2107</a>.</p>
+</div>
+</div></section>
+</main>
+<footer><div class="wrap">
+<div class="cols">
+<div><img src="assets/logo-white.svg" alt="Citea Motors: Service, Sales, Collision" width="200" height="64"><p class="tagline">Your car, taken care of.</p></div>
+<div><h4>Visit</h4><p>3274 Palm Parkway<br>Las Vegas, NV 89104</p><p>Mon – Fri <span class="mono">7:00 AM – 5:00 PM</span><br>Sat &amp; Sun by appointment</p></div>
+<div><h4>Contact</h4><ul><li><a href="tel:+17029072107">(702) 907-2107</a></li><li><a href="sms:+17029072107">Text us</a></li><li><a href="mailto:service@citeamotors.com">service@citeamotors.com</a></li></ul></div>
+<div><h4>Company</h4><ul><li><a href="auto-repair.html">Service and repair</a></li><li><a href="tesla-repair.html">Tesla and EV</a></li><li><a href="about.html">About</a></li><li><a href="careers.html">Careers</a></li><li><a href="https://teams.citeamotors.com/">Team portal</a></li></ul></div>
+</div>
+<div class="legal"><span>© <span data-year>2026</span> Citea Motors LLC. Independent repair shop, not affiliated with Tesla, Inc. or any vehicle manufacturer.</span><span><a href="service-terms.html">Service terms</a> &nbsp;·&nbsp; <a href="terms.html">Terms and privacy</a></span></div>
+</div></footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>
