@@ -30,22 +30,6 @@
     }; });
   }
 
-  // how it works: a line walks the five steps in order, once, when they come into view
-  var steps = $(".steps");
-  if (steps){
-    var lis = $$("li", steps);
-    var light = function(){ lis.forEach(function(li){ li.classList.add("lit"); }); steps.style.setProperty("--p", 1); };
-    if (still || !("IntersectionObserver" in window) || innerWidth <= 1000){ light(); }
-    else {
-      steps.style.setProperty("--p", 0);
-      var io = new IntersectionObserver(function(es){ if (!es[0].isIntersecting) return; io.disconnect();
-        requestAnimationFrame(function(){ steps.style.setProperty("--p", 1); });
-        lis.forEach(function(li, k){ setTimeout(function(){ li.classList.add("lit"); }, 150 + k * 380); });
-      }, {threshold: .45});
-      io.observe(steps);
-    }
-  }
-
   // pickup vs drop-off: show the address field only for pickup
   $$("input[name=handoff]").forEach(function(r){
     var box = $("#pickupAddress");

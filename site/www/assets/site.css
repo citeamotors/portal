@@ -119,16 +119,13 @@ p{margin:0 0 14px}
 /* process */
 .how .display{font-size:clamp(40px,6vw,84px)}
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));counter-reset:s;position:relative}
-.steps:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:#3A3B40}
-.steps:after{content:"";position:absolute;left:0;top:0;height:2px;width:100%;background:var(--white);transform-origin:left;transform:scaleX(var(--p,1))}
+.steps:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--white)}
 .steps li{position:relative;padding:36px 28px 8px 0;counter-increment:s;display:grid;gap:12px;align-content:start}
-.steps li:before{content:counter(s);font-size:clamp(48px,5vw,72px);font-weight:600;font-stretch:125%;line-height:1;color:#55575C;transition:color .4s}
-.steps li.lit:before{color:var(--white)}
+.steps li:before{content:counter(s);font-size:clamp(48px,5vw,72px);font-weight:600;font-stretch:125%;line-height:1;color:var(--white)}
 .steps li.you:after{content:"Your step";position:absolute;top:46px;left:clamp(56px,5vw,72px);font-size:13px;font-weight:600;padding:4px 8px;background:var(--white);color:var(--ink)}
 .steps h3{color:var(--white)}
 .steps p{margin:0;font-size:16px;color:#C9CACD}
-@media (prefers-reduced-motion:no-preference){.js .steps:after{transition:transform 2.2s var(--ease)}}
-@media (max-width:1000px){.steps{grid-template-columns:minmax(0,1fr)}.steps:before,.steps:after{display:none}.steps li{grid-template-columns:88px minmax(0,1fr);column-gap:20px;padding:24px 0;border-top:1px solid #3A3B40}.steps li:before{grid-row:span 2}.steps li.you:after{top:24px;left:auto;right:0}}
+@media (max-width:1000px){.steps{grid-template-columns:minmax(0,1fr)}.steps:before{display:none}.steps li{grid-template-columns:88px minmax(0,1fr);column-gap:20px;padding:24px 0;border-top:1px solid #3A3B40}.steps li:before{grid-row:span 2}.steps li.you:after{top:24px;left:auto;right:0}}
 @media (max-width:520px){.steps li{grid-template-columns:64px minmax(0,1fr)}.steps li:before{font-size:44px}}
 
 /* transparency: a real report excerpt */
