@@ -1210,6 +1210,41 @@
   .inv-gh:first-child{margin-top:0}
   .inv-tbl tr.inv-low td:first-child{box-shadow:inset 3px 0 0 #c98a00}
   .inv-qty{display:inline-flex;align-items:center;gap:6px}
+  /* inventory list: stock against the reorder point at a glance */
+  .iv-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 14px}
+  .iv-tabs{display:flex;gap:4px}
+  .iv-tab{border:0;background:none;padding:9px 16px;border-radius:999px;font-weight:600;color:var(--graphite);min-height:40px}
+  .iv-tab:hover{background:var(--sub)}
+  .iv-tab.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .iv-search{position:relative;flex:1 1 280px;max-width:460px}
+  .iv-search svg{position:absolute;left:16px;top:50%;width:17px;height:17px;margin-top:-8.5px;fill:none;stroke:var(--steel);stroke-width:2}
+  .iv-search input{border-radius:999px;padding:11px 16px 11px 42px;min-height:44px}
+  .iv-cat{width:auto;max-width:220px;min-height:44px}
+  .iv-list{padding:0 18px}
+  .iv-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(220px,1.15fr) 112px 248px;gap:22px;align-items:center;padding:18px 0;border-top:1px solid var(--hairline)}
+  .iv-row:first-child{border-top:0}
+  .iv-name b{font-size:15px}
+  .iv-meta{color:var(--steel);font-size:13px;margin-top:3px}
+  .iv-name .pill{margin-top:6px}
+  .iv-qtyline{display:flex;align-items:center;gap:8px}
+  .iv-q{font-size:13.5px;color:var(--graphite)}
+  .iv-q b{font:600 17px/1 var(--mono);margin-right:2px;color:var(--ink)}
+  .iv-row.out .iv-q b{color:var(--red)} .iv-row.low .iv-q b{color:#B7700E}
+  .iv-bar{position:relative;height:6px;background:var(--sub);border-radius:3px;margin:8px 0 6px}
+  .iv-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--green);transition:width .45s cubic-bezier(.16,1,.3,1)}
+  .iv-row.low .iv-bar i{background:#E8A23A} .iv-row.out .iv-bar i,.iv-row.none .iv-bar i{background:transparent}
+  .iv-bar s{position:absolute;top:-4px;width:2px;height:14px;margin-left:-1px;background:var(--steel)}
+  .iv-sub{font-size:12px;color:var(--steel)}
+  #iLowStat{background:var(--surface);border:0;border-left:1px solid var(--hairline);font:inherit;color:inherit}
+  #iLowStat:hover{background:var(--paper)}
+  .iv-price{text-align:right;white-space:nowrap}
+  .iv-price b{font-size:15px}
+  .iv-act{display:flex;gap:8px;justify-content:flex-end;white-space:nowrap}
+  @media (max-width:900px){
+    .iv-row{grid-template-columns:minmax(0,1fr) auto;gap:10px 16px}
+    .iv-stock{grid-column:1/-1;grid-row:2}
+    .iv-act{grid-column:1/-1;justify-content:flex-start}
+  }
   .qbtn{width:26px;height:26px;border:1px solid var(--hairline);background:none;color:var(--ink);font-size:15px;line-height:1;cursor:pointer;padding:0}
   .qbtn:hover{border-color:var(--ink)}
   .ws-bar{height:6px;background:var(--sub);margin-top:10px}
@@ -2479,7 +2514,7 @@
       box.classList.remove("hidden");
       box.querySelectorAll("[data-gw]").forEach(b=>b.onmousedown=go(()=>{ if(mgr) return openWO(b.dataset.gw); show("jobs"); viewJobs.open=b.dataset.gw; viewJobDetail.tab="rep"; viewJobs(); window.scrollTo(0,0); }));
       box.querySelectorAll("[data-gc]").forEach(b=>b.onmousedown=go(()=>{ show("customers"); custDetail(b.dataset.gc); }));
-      box.querySelectorAll("[data-gi]").forEach(b=>b.onmousedown=go(()=>{ const p=db.inventory.find(x=>x.id===b.dataset.gi); viewInventory.q=p?(p.partNo||p.desc):""; viewInventory.low=false; show("inventory"); }));
+      box.querySelectorAll("[data-gi]").forEach(b=>b.onmousedown=go(()=>{ const p=db.inventory.find(x=>x.id===b.dataset.gi); viewInventory.q=p?(p.partNo||p.desc):""; viewInventory.low=false; viewInventory.mode="all"; show("inventory"); }));
       box.querySelectorAll("[data-ga]").forEach(b=>b.onmousedown=go(()=>{ const a=db.appointments.find(x=>x.id===b.dataset.ga); if(a){ show("calendar"); apptModal(a); } }));
       box.querySelectorAll("[data-gp]").forEach(b=>b.onmousedown=go(()=>show(b.dataset.gp)));
       box.querySelectorAll("[data-gr]").forEach(b=>b.onmousedown=go(()=>{ show("reports"); setTimeout(()=>{ const h=[...document.querySelectorAll("#view h2,#view h3")].find(e=>e.textContent.replace(/\s+/g," ").trim().toLowerCase().startsWith(b.dataset.gr.replace(/&amp;/g,"&").toLowerCase())); if(h) h.scrollIntoView({behavior:"smooth",block:"start"}); },60); }));
@@ -5985,7 +6020,7 @@
     else if(go.startsWith("estrem:")){ const j=(db.jobs||[]).find(x=>x.id===go.slice(7)); if(j) sendEstimateReminder(j); }
     else if(go.startsWith("map:")) window.open("https://maps.google.com/?q="+go.slice(4),"_blank","noopener");
     else if(go.startsWith("deepreq:")){ deepDecide(+go.slice(8)); return; }
-    else if(go==="invlow"){ viewInventory.low=true; viewInventory.cat=""; viewInventory.q=""; show("inventory"); }
+    else if(go==="invlow"){ viewInventory.low=true; viewInventory.mode="low"; viewInventory.cat=""; viewInventory.q=""; show("inventory"); }
     else if(go.startsWith("wo:")){ if(db.jobs.some(x=>x.id===go.slice(3))) openWO(go.slice(3)); }
     else show(go);
     renderAlerts();
@@ -8646,45 +8681,49 @@
       return `<div class="pm-woline"><span class="pill ${r.status==="ready"?"red":["arrived","installed"].includes(r.status)?"green":""}">${esc(P_ST[r.status]||r.status)}</span> ${o?`${esc(o.descr||r.descr)} at ${esc(o.supplier)}, <span class="mono">${money(partsOptCost(o))}</span>${o.arrival?`, arrives ${esc(o.arrival)}`:""} ${partsLink(o.link)}`:esc(r.descr)}</div>`; }).join("")}
       ${canPage("parts")?'<button class="linkbtn" id="pmGo" type="button">Open the Parts page</button>':""}</div>`; }
   function viewInventory(){
-    const q=(viewInventory.q||"").toLowerCase(), low=!!viewInventory.low, cats=invCats(), mgr=me.role==="manager";
+    const q=(viewInventory.q||"").toLowerCase(), mode=viewInventory.mode||(viewInventory.low?"low":"all"), cats=invCats(), mgr=me.role==="manager";
     let cat=viewInventory.cat||""; if(cat&&cat!=="none"&&!cats.some(c=>c.id===cat)) cat=viewInventory.cat="";
     const inCat=(p,id)=>id==="none"?!invCatOf(p):p.category===id;
-    const match=p=>(!q||[p.partNo,p.desc,p.location,p.vendor].join(" ").toLowerCase().includes(q))&&(!low||invLow(p))&&(!cat||inCat(p,cat));
+    const reord=p=>invLow(p)&&!invOrdered(p);
+    const match=p=>(!q||[p.partNo,p.desc,p.location,p.vendor].join(" ").toLowerCase().includes(q))&&(mode==="all"||(mode==="low"?invLow(p):reord(p)))&&(!cat||inCat(p,cat));
     const items=db.inventory.filter(match).sort((a,b)=>(invLow(b)-invLow(a))||a.desc.localeCompare(b.desc));
-    const lowAll=db.inventory.filter(invLow), value=db.inventory.reduce((s,p)=>s+Math.max(0,Number(p.qty)||0)*(Number(p.cost)||0),0), unsorted=db.inventory.filter(p=>!invCatOf(p)).length;
-    const chip=(id,label,n,l)=>`<button type="button" class="chip ${cat===id?"on":""}" data-icat="${id}">${esc(label)} <span class="muted">${n}</span>${l?` <span class="pill amber">${l} low</span>`:""}</button>`;
-    const row=p=>{ const c=invCatOf(p), url=safeUrl(p.orderUrl), lw=invLow(p), out=Number(p.qty)<=0&&Number(p.min)>0;
-      return `<tr class="${lw?"inv-low":""}"><td><b>${esc(p.desc)}</b><div class="muted" style="font-size:12px">${[p.partNo?`<span class="mono">#${esc(p.partNo)}</span>`:"",p.vendor?esc(p.vendor):"",(!cat&&c)?esc(c.name):""].filter(Boolean).join(" \u00b7 ")}</div></td>
-        <td>${esc(p.location||"\u2013")}</td>
-        <td class="num"><div class="inv-qty">${mgr?`<button type="button" class="qbtn" data-iq="${p.id}" data-d="-1" aria-label="One less">\u2212</button>`:""}<span class="${out?"pill red":lw?"pill amber":"mono"}">${p.qty}${invUnit(p)}</span>${mgr?`<button type="button" class="qbtn" data-iq="${p.id}" data-d="1" aria-label="One more">+</button>`:""}</div>
-          <div class="muted" style="font-size:11px">${Number(p.min)>0?`low at ${p.min}`:"no low alert"}</div></td>
-        ${canCost()?`<td class="num mono">${money(p.cost||0)}</td>`:""}${invForJobs(p)?`<td class="num mono">${money(p.price||0)}</td>`:'<td class="num muted">\u2013</td>'}
-        <td class="pact" style="text-align:right;white-space:nowrap">${invOrdered(p)?`<span class="pill blue" title="Marked ordered">Ordered ${esc(new Date(p.reorderedAt).toLocaleDateString([],{month:"short",day:"numeric"}))}</span> `:""}
-          ${mgr?`${lw&&!invOrdered(p)?`<button class="btn sm" type="button" data-iord="${p.id}">${url?"Order \u2197":"Order"}</button> `:url&&!lw?`<button class="btn ghost sm" type="button" data-iord="${p.id}">Order \u2197</button> `:""}<button class="btn ghost sm" type="button" data-recv="${p.id}">Receive</button> <button class="btn ghost sm" type="button" data-ei="${p.id}">Edit</button>`:""}</td></tr>`; };
-    const head=`<thead><tr><th>Item</th><th>Location</th><th class="num">On hand</th>${canCost()?'<th class="num">Cost</th>':""}<th class="num">Price</th><th></th></tr></thead>`;
-    const groups=cat?[[null,items]]:cats.map(c=>[c,items.filter(p=>p.category===c.id)]).concat([[{id:"none",name:"Not sorted"},items.filter(p=>!invCatOf(p))]]).filter(g=>g[1].length);
+    const lowAll=db.inventory.filter(invLow), reAll=db.inventory.filter(reord), value=db.inventory.reduce((s,p)=>s+Math.max(0,Number(p.qty)||0)*(Number(p.cost)||0),0), unsorted=db.inventory.filter(p=>!invCatOf(p)).length;
+    // one row per part: name, part # / shelf / vendor, how much is on hand against the reorder point, price, actions
+    const row=p=>{ const url=safeUrl(p.orderUrl), qty=Number(p.qty)||0, min=Number(p.min)||0, lw=invLow(p), out=qty<=0&&min>0;
+      const scale=Math.max(min*2,qty,1), fill=Math.min(100,qty/scale*100), tick=Math.min(100,min/scale*100), tone=out?"out":lw?"low":qty>0?"ok":"none";
+      const c=invCatOf(p), meta=[p.partNo?`<span class="mono">#${esc(p.partNo)}</span>`:"",p.location?esc(p.location):"",p.vendor?esc(p.vendor):"",(!cat&&c)?esc(c.name):""].filter(Boolean).join(" · ");
+      return `<div class="iv-row ${tone}">
+        <div class="iv-name"><b>${esc(p.desc)}</b>${meta?`<div class="iv-meta">${meta}</div>`:""}${invOrdered(p)?`<span class="pill blue" title="Marked ordered">Ordered ${esc(new Date(p.reorderedAt).toLocaleDateString([],{month:"short",day:"numeric"}))}</span>`:""}</div>
+        <div class="iv-stock">
+          <div class="iv-qtyline">${mgr?`<button type="button" class="qbtn" data-iq="${p.id}" data-d="-1" aria-label="One less">−</button>`:""}<span class="iv-q"><b>${p.qty}</b> on hand${p.unit?" ("+esc(p.unit)+")":""}</span>${mgr?`<button type="button" class="qbtn" data-iq="${p.id}" data-d="1" aria-label="One more">+</button>`:""}</div>
+          <div class="iv-bar" role="img" aria-label="${p.qty} on hand, reorder at ${min}"><i style="width:${fill}%"></i>${min>0||qty>0?`<s style="left:${tick}%"></s>`:""}</div>
+          <div class="iv-sub">${min>0?`reorder at ${p.min}`:"no reorder point"}</div>
+        </div>
+        <div class="iv-price">${invForJobs(p)?`<b class="mono">${money(p.price||0)}</b>`:'<b class="muted">–</b>'}${canCost()?`<div class="iv-sub mono">cost ${money(p.cost||0)}</div>`:""}</div>
+        <div class="iv-act">${mgr?`${reord(p)?`<button class="btn sm" type="button" data-iord="${p.id}">${url?"Order ↗":"Order"}</button>`:url&&!lw?`<button class="btn ghost sm" type="button" data-iord="${p.id}">Order ↗</button>`:""}<button class="btn ghost sm" type="button" data-recv="${p.id}">Receive</button><button class="btn ghost sm" type="button" data-ei="${p.id}">Edit</button>`:""}</div>
+      </div>`; };
+    const tab=(id,label)=>`<button type="button" class="iv-tab ${mode===id?"on":""}" data-imode="${id}">${label}</button>`;
     $("#view").innerHTML=`
       <div class="stats wip-stats" style="grid-template-columns:repeat(${canCost()?3:2},1fr)">
-        <div class="stat"><b>${db.inventory.length}</b><span>Items tracked</span></div>
-        <button type="button" class="stat" id="iLowStat" style="text-align:left;cursor:pointer"><b style="color:${lowAll.length?"var(--accent2)":"inherit"}">${lowAll.length}</b><span>Low or out \u2013 tap to see</span></button>
-        ${canCost()?`<div class="stat"><b>${money(value)}</b><span>Inventory value at cost</span></div>`:""}
+        <div class="stat"><b>${db.inventory.length}</b><span>Parts tracked</span></div>
+        <button type="button" class="stat" id="iLowStat" style="text-align:left;cursor:pointer"><b style="color:${lowAll.length?"var(--accent2)":"inherit"}">${lowAll.length}</b><span>Low or out of stock</span></button>
+        ${canCost()?`<div class="stat"><b>${money(value)}</b><span>Stock value (cost)</span></div>`:""}
       </div>
-      <div class="board-tools rep-cats inv-cats" style="margin:14px 0 10px">${chip("","All",db.inventory.length,lowAll.length)}${cats.map(c=>chip(c.id,c.name,db.inventory.filter(p=>p.category===c.id).length,lowAll.filter(p=>p.category===c.id).length)).join("")}${unsorted?chip("none","Not sorted",unsorted,lowAll.filter(p=>!invCatOf(p)).length):""}
-        ${mgr?'<button type="button" class="chip" id="iNewCat">+ Category</button>':""}</div>
-      <div class="card">
-      <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px"><h2 style="margin:0">${cat&&cat!=="none"?esc((cats.find(c=>c.id===cat)||{}).name||""):cat==="none"?"Not sorted":"Inventory"}</h2>
-        ${mgr&&cat&&cat!=="none"?'<button class="linkish" id="iEditCat" type="button">Edit category</button>':""}<span class="spacer"></span>
-        <input id="iQ" placeholder="Search name, part #, location\u2026" value="${esc(viewInventory.q||"")}" style="max-width:260px">
-        <label class="inline"><input type="checkbox" id="iLow" ${low?"checked":""}> Low only</label>
-        ${mgr?'<button class="btn sm" id="addInv" type="button">+ Item</button>':""}</div>
-      ${items.length?groups.map(([g,list])=>`${g?`<h3 class="inv-gh">${esc(g.name)} <span class="muted">${list.length}</span></h3>`:""}<div class="tablewrap"><table class="inv-tbl">${head}<tbody>${list.map(row).join("")}</tbody></table></div>`).join("")
-        :`<div class="empty">${low?"Nothing is low right now.":q?"Nothing matches that search.":"No items here yet."}${mgr&&!q&&!low?' <button class="linkish" id="addInv2" type="button">Add the first one</button>':""}</div>`}</div>`;
+      <div class="iv-tools">
+        <div class="iv-tabs" role="tablist">${tab("all","All parts")}${tab("low",`Low stock · ${lowAll.length}`)}${tab("reorder",`Reorder list${reAll.length?" · "+reAll.length:""}`)}</div>
+        <div class="iv-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="iQ" placeholder="Search part #, name, shelf, vendor…" value="${esc(viewInventory.q||"")}" aria-label="Search parts"></div>
+        <select id="iCat" aria-label="Category" class="iv-cat"><option value="">All categories</option>${cats.map(c=>`<option value="${c.id}" ${cat===c.id?"selected":""}>${esc(c.name)} (${db.inventory.filter(p=>p.category===c.id).length})</option>`).join("")}${unsorted?`<option value="none" ${cat==="none"?"selected":""}>Not sorted (${unsorted})</option>`:""}${mgr?'<option value="__new">+ New category…</option>':""}</select>
+        ${mgr&&cat&&cat!=="none"?'<button class="linkish" id="iEditCat" type="button">Edit category</button>':""}
+        <span class="spacer"></span>
+        ${mgr?'<button class="btn red" id="addInv" type="button">+ Part</button>':""}
+      </div>
+      <div class="card iv-list">${items.length?items.map(row).join("")
+        :`<div class="empty">${mode==="low"?"Nothing is low right now.":mode==="reorder"?"Nothing needs ordering right now.":q?"Nothing matches that search.":"No parts here yet."}${mgr&&!q&&mode==="all"?' <button class="linkish" id="addInv2" type="button">Add the first one</button>':""}</div>`}</div>`;
     const V=$("#view");
     $("#iQ").oninput=e=>{ viewInventory.q=e.target.value; const pos=e.target.selectionStart; viewInventory(); const n=$("#iQ"); n.focus(); n.setSelectionRange(pos,pos); };
-    $("#iLow").onchange=e=>{ viewInventory.low=e.target.checked; viewInventory(); };
-    $("#iLowStat").onclick=()=>{ viewInventory.low=true; viewInventory.cat=""; viewInventory(); };
-    V.querySelectorAll("[data-icat]").forEach(b=>b.onclick=()=>{ viewInventory.cat=b.dataset.icat; viewInventory(); });
-    const nc=$("#iNewCat"); if(nc) nc.onclick=()=>catModal(null);
+    $("#iLowStat").onclick=()=>{ viewInventory.mode="low"; viewInventory.cat=""; viewInventory(); };
+    V.querySelectorAll("[data-imode]").forEach(b=>b.onclick=()=>{ viewInventory.mode=b.dataset.imode; viewInventory.low=false; viewInventory(); });
+    $("#iCat").onchange=e=>{ const v=e.target.value; if(v==="__new"){ e.target.value=cat; catModal(null); return; } viewInventory.cat=v; viewInventory(); };
     const ec=$("#iEditCat"); if(ec) ec.onclick=()=>catModal(cats.find(c=>c.id===cat));
     [$("#addInv"),$("#addInv2")].forEach(b=>{ if(b) b.onclick=()=>invModal(null); });
     V.querySelectorAll("[data-ei]").forEach(b=>b.onclick=()=>invModal(db.inventory.find(p=>p.id===b.dataset.ei)));
