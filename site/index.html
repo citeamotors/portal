@@ -112,6 +112,35 @@
   .gresults .gr:hover{background:var(--paper)}
   .gresults .gr small{display:block;color:var(--steel);font-size:12px}
   .gresults .gh{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);padding:8px 12px 4px;background:var(--paper)}
+  /* search bar opens the quick-find pop-up (Cmd/Ctrl G) */
+  .gsearch input{cursor:pointer;caret-color:transparent}
+  .gsearch .gq-k{position:absolute;right:8px;top:50%;transform:translateY(-50%);pointer-events:none}
+  kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;font:600 11px/1 var(--mono,ui-monospace,monospace);color:var(--steel);background:var(--surface);border:1px solid var(--hairline);border-radius:3px}
+  #pal{position:fixed;inset:0;z-index:200;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px}
+  #pal .pal-bg{position:absolute;inset:0;background:rgba(17,17,17,.28);-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);animation:palFade .18s ease-out}
+  #pal .pal-box{position:relative;width:100%;max-width:640px;max-height:70vh;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--hairline);box-shadow:0 24px 60px rgba(0,0,0,.22);animation:palIn .2s cubic-bezier(.2,.8,.2,1)}
+  #pal .pal-in{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--hairline)}
+  #pal .pal-in svg{width:20px;height:20px;flex:none;stroke:var(--steel);fill:none;stroke-width:2}
+  #pal .pal-in input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;padding:0;font-size:17px;outline:none}
+  #pal .pal-list{overflow-y:auto;padding:4px 8px 8px;overscroll-behavior:contain}
+  #pal .pal-g{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);padding:12px 10px 6px}
+  #pal .pal-it{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 10px;text-align:left;background:none;border:0;cursor:pointer;color:inherit;font:inherit}
+  #pal .pal-it svg{width:18px;height:18px;flex:none;stroke:var(--steel);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #pal .pal-it.sel{background:var(--red);color:#fff}
+  #pal .pal-it.sel svg{stroke:#fff}
+  #pal .pal-it.sel small,#pal .pal-it.sel .pal-k{color:rgba(255,255,255,.85)}
+  #pal .pal-it.sel kbd{background:rgba(255,255,255,.18);border-color:transparent;color:#fff}
+  #pal .pal-t{display:flex;flex-direction:column;flex:1;min-width:0}
+  #pal .pal-t b{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pal .pal-t small{font-size:12.5px;color:var(--steel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pal .pal-k{font-size:12px;color:var(--steel)}
+  #pal .pal-empty{padding:28px;text-align:center;color:var(--steel)}
+  #pal .pal-foot{display:flex;gap:18px;padding:9px 18px;border-top:1px solid var(--hairline);font-size:12px;color:var(--steel)}
+  #pal .pal-foot kbd{margin-right:3px}
+  @keyframes palFade{from{opacity:0}}
+  @keyframes palIn{from{opacity:0;transform:translateY(-8px) scale(.985)}}
+  @media (max-width:640px){ #pal .pal-bg{background:rgba(17,17,17,.45)} #pal{padding:calc(10px + env(safe-area-inset-top)) 10px 10px} #pal .pal-box{max-height:80vh} #pal .pal-foot{display:none} }
+  @media (prefers-reduced-motion:reduce){ #pal .pal-bg,#pal .pal-box{animation:none} }
   .top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
   .clockpill{white-space:nowrap;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:6px 10px;border:1px solid var(--hairline);background:var(--surface)}
   .clockpill i{width:8px;height:8px;background:var(--steel);display:inline-block}
@@ -1615,12 +1644,12 @@ h1,h2,h3,.page-head h2{font-weight:600!important;letter-spacing:-.005em}
 
 /* mostly solid, square corners — a touch of liquid glass only on the chrome that floats over content */
 .card,.ro-top,.stats,.cal,.vid,.job,.agenda,.vehrow,.wocard,.khead,.totals,.now-job,.labor,.job-block,.veh-photo,.sidebar,.appt,.ag-item{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.topbar,.tabbar,.wo-bar,.m-savebar,#pal .pal-box,.modal{
+.topbar,.tabbar,.wo-bar,.m-savebar,.modal{
   background:var(--g-fill)!important;
   -webkit-backdrop-filter:var(--g-blur)!important;backdrop-filter:var(--g-blur)!important;
   border:1px solid var(--g-edge)!important;box-shadow:var(--g-shadow-lg),var(--g-spec)!important;border-radius:0!important
 }
-#pal .pal-box{border-radius:4px!important}
+#pal .pal-box{border-radius:4px!important;background:var(--surface)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .modal{border-radius:4px!important}
 .sidebar{background:var(--surface)!important;box-shadow:none!important;border:1px solid var(--g-edge)!important;border-radius:0!important}
 .card,.ro-top,.stats,.cal,.vid,.job,.agenda,.vehrow,.wocard,.khead,.totals,.now-job,.labor,.job-block,.veh-photo{border-radius:0!important}
@@ -2653,7 +2682,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--red)!important;box-sh
     $("#clockPill").classList.toggle("hidden", me.dbRole==="owner");
     $("#bellBtn").onclick = ()=>ntfPanel(!$("#ntfPanel")); updateBell();
     $("#searchBtn").classList.toggle("hidden", false);
-    $("#searchBtn").onclick = ()=>{ const tb=document.querySelector(".topbar"); tb.classList.toggle("search-open"); if(tb.classList.contains("search-open")) $("#gq").focus(); };
+    $("#searchBtn").onclick = ()=>openPalette("");
     bindSearch();
     actStart();
     clearInterval(window.__partsT); window.__partsT=setInterval(()=>{ if(document.visibilityState==="visible"&&tab!=="parts"&&canCost()) partsLoad().then(()=>renderAlerts()); },120000);
@@ -2703,7 +2732,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--red)!important;box-sh
 
   window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); window.__installEvt=e; });
   function show(t){
-    openWO.from=null;
+    openWO.from=null; { const pl=document.getElementById("pal"); if(pl) pl.remove(); }
     if(t==="jobs"&&me&&me.role!=="manager"&&shopWork(me)==="body") t="bodyjobs";
     if(me&&t==="earnings"&&!isFin()) t=me.role==="manager"?"timesheets":"clock";
     if(me&&t==="clock"&&me.dbRole==="owner") t="team";
@@ -2725,63 +2754,98 @@ input:focus,select:focus,textarea:focus{border-color:var(--red)!important;box-sh
 
   /* global search: the whole system (work orders, parts used, customers, vehicles, inventory, appointments, tasks, team, training, reports, pages) */
   const REPORT_TOPICS=[["Sales & profit",1],["Sales by technician",1],["Technician productivity",0],["Parts cost vs. price",2],["Discounts given",1],["Inventory value by vendor",1],["Sales tax summary",1],["Daily summary",0],["Completed work orders",0],["Customers served",0],["Top customers",0],["Work by vehicle make",0],["Open work orders by age",0],["Work orders right now",0],["Waiting on parts",0],["Low stock / reorder",0],["Parts used in this period",0],["Customer estimate approvals",0],["Approvals by customer",0],["Appointments",0]];
-  function bindSearch(){
-    const q=$("#gq"), box=$("#gres");
-    const close=()=>box.classList.add("hidden");
-    q.placeholder=me&&me.role==="manager"?"Search anything \u2013 customers, VINs, parts, jobs, reports\u2026":"Search your cars \u2013 VIN, vehicle, job, part\u2026";
-    const go=(fn)=>e=>{ e.preventDefault(); q.value=""; close(); q.blur(); fn(); };
-    q.oninput=()=>{
-      const s=q.value.trim().toLowerCase(); if(s.length<2){ close(); return; }
-      const words=s.split(/\s+/).filter(Boolean);
-      const has=(...xs)=>{ const h=xs.map(x=>x==null?"":x).join(" ").toLowerCase(); return words.every(w=>h.includes(w)); };
-      const mgr=me.role==="manager", fin=me.finance, canC=!!(me&&me.role==="manager");
-      const sec=(h,items)=>items.length?`<div class="gh">${h}</div>${items.join("")}`:"";
-      const mine=j=>mgr||onCrew(j,me.id)||j.assignee===me.id;
-      const out=[]; let n=0;
-      const add=(h,items)=>{ if(items.length) out.push(sec(h,items)); };
-      // work orders: title, vehicle, VIN, customer, notes, labor lines, parts used
+  const PALI={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+    user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/>',car:'<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 19v2M17 19v2"/>',
+    box:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    task:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',play:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/>',
+    chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',plus:'<path d="M12 5v14M5 12h14"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',page:'<path d="M9 6l6 6-6 6"/>'};
+  const palIco=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${PALI[k]||ICONS[k]||PALI.page}</svg>`;
+  const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||"");
+  const KEY_HINT=IS_MAC?"⌘G":"Ctrl G";
+  /* search everything this person may see; same rules as before, returned as rows for the pop-up */
+  function palResults(s){
+    const words=s.split(/\s+/).filter(Boolean);
+    const has=(...xs)=>{ const h=xs.map(x=>x==null?"":x).join(" ").toLowerCase(); return words.every(w=>h.includes(w)); };
+    const mgr=me.role==="manager", fin=me.finance, canC=!!(me&&me.role==="manager");
+    const mine=j=>mgr||onCrew(j,me.id)||j.assignee===me.id;
+    const out=[], add=(group,items)=>items.forEach(it=>out.push({...it,group}));
+    if(s.length>=2){
       const woHit=j=>has(j.title,vehOf(j),j.vin,j.plate,(custOf(j)||{}).name,(custOf(j)||{}).phone,j.notes,
         (j.labor||[]).map(l=>Array.isArray(l)?l[0]:(l&&l.desc)).join(" "),(j.parts||[]).map(p=>p.desc).join(" "));
       const ws=db.jobs.filter(j=>isWO(j)&&mine(j)&&woHit(j)).slice(0,7);
-      if(!mgr) add("Cars",ws.map(j=>`<button class="gr" data-gw="${j.id}">${esc(vehOf(j)||j.title)}<small>${j.vin?`<span class="mono">\u2026${esc(String(j.vin).slice(-8))}</span> \u00b7 `:""}${esc(jobNamesOf(j).slice(0,3).join(", ")||j.title||"")} \u00b7 ${statusOf(j.status)[1]}</small></button>`));
-      else add("Work orders",ws.map(j=>{ const why=(j.parts||[]).find(p=>has(p.desc))?` \u00b7 part: ${esc(((j.parts||[]).find(p=>has(p.desc))||{}).desc)}`:""; return `<button class="gr" data-gw="${j.id}">${esc((custOf(j)||{}).name||"\u2014")} \u00b7 ${esc(vehOf(j))}<small>${esc(j.title)} \u00b7 ${statusOf(j.status)[1]}${why}</small></button>`; }));
+      const openJob=id=>{ if(mgr) return openWO(id); show("jobs"); viewJobs.open=id; viewJobDetail.tab="rep"; viewJobs(); window.scrollTo(0,0); };
+      if(!mgr) add("Cars",ws.map(j=>({icon:"car",label:vehOf(j)||j.title,sub:`${j.vin?"…"+String(j.vin).slice(-8)+" · ":""}${jobNamesOf(j).slice(0,3).join(", ")||j.title||""} · ${statusOf(j.status)[1]}`,run:()=>openJob(j.id)})));
+      else add("Work orders",ws.map(j=>{ const pt=(j.parts||[]).find(p=>has(p.desc)); return {icon:"wrench",label:`${(custOf(j)||{}).name||"—"} · ${vehOf(j)}`,sub:`${j.title} · ${statusOf(j.status)[1]}${pt?" · part: "+pt.desc:""}`,run:()=>openJob(j.id)}; }));
       if(mgr){
-        const cs=db.customers.filter(c=>has(c.name,c.phone,c.email,c.notes)).slice(0,6);
-        add("Customers",cs.map(c=>`<button class="gr" data-gc="${c.id}">${esc(c.name)}<small>${esc(fmtPhone(c.phone)||"")}${c.email?" \u00b7 "+esc(c.email):""}</small></button>`));
-        const vs=db.vehicles.filter(v=>has(v.year,v.make,v.model,v.vin,v.plate,v.engine)).slice(0,6);
-        add("Vehicles",vs.map(v=>`<button class="gr" data-gc="${v.customerId}">${esc([v.year,v.make,v.model].join(" "))}<small class="mono">${esc(v.vin||"No VIN")} \u00b7 ${esc((db.customers.find(c=>c.id===v.customerId)||{}).name||"")}</small></button>`));
-        const ps=db.inventory.filter(p=>has(p.partNo,p.desc,p.location,p.vendor)).slice(0,6);
-        add("Inventory",ps.map(p=>`<button class="gr" data-gi="${p.id}">${esc(p.desc)}<small>${esc(p.partNo||"")}${p.location?" \u00b7 "+esc(p.location):""}${p.vendor?" \u00b7 "+esc(p.vendor):""} \u00b7 ${p.qty} on hand</small></button>`));
-        const as=(db.appointments||[]).filter(a=>a.status!=="cancelled"&&has(a.concern,a.vehicle,a.notes,a.date,(db.customers.find(c=>c.id===a.customerId)||{}).name)).sort((x,y)=>String(y.date).localeCompare(String(x.date))).slice(0,5);
-        add("Appointments",as.map(a=>`<button class="gr" data-ga="${a.id}">${esc((db.customers.find(c=>c.id===a.customerId)||{}).name||a.vehicle||"Appointment")} \u00b7 ${esc(a.date)}<small>${esc(a.concern||"")}</small></button>`));
-        const us=db.users.filter(u=>has(u.name,u.login,roleLabel(u))).slice(0,4);
-        add("Team",us.map(u=>`<button class="gr" data-gp="team">${esc(u.name)}<small>${esc(roleLabel(u))}</small></button>`));
+        add("Customers",db.customers.filter(c=>has(c.name,c.phone,c.email,c.notes)).slice(0,6).map(c=>({icon:"user",label:c.name,sub:`${fmtPhone(c.phone)||""}${c.email?" · "+c.email:""}`,run:()=>{ show("customers"); custDetail(c.id); }})));
+        add("Vehicles",db.vehicles.filter(v=>has(v.year,v.make,v.model,v.vin,v.plate,v.engine)).slice(0,6).map(v=>({icon:"car",label:[v.year,v.make,v.model].join(" "),sub:`${v.vin||"No VIN"} · ${(db.customers.find(c=>c.id===v.customerId)||{}).name||""}`,run:()=>{ show("customers"); custDetail(v.customerId); }})));
+        add("Inventory",db.inventory.filter(p=>has(p.partNo,p.desc,p.location,p.vendor)).slice(0,6).map(p=>({icon:"box",label:p.desc,sub:`${p.partNo||""}${p.location?" · "+p.location:""}${p.vendor?" · "+p.vendor:""} · ${p.qty} on hand`,run:()=>{ viewInventory.q=p.partNo||p.desc||""; viewInventory.low=false; viewInventory.mode="all"; show("inventory"); }})));
+        add("Appointments",(db.appointments||[]).filter(a=>a.status!=="cancelled"&&has(a.concern,a.vehicle,a.notes,a.date,(db.customers.find(c=>c.id===a.customerId)||{}).name)).sort((x,y)=>String(y.date).localeCompare(String(x.date))).slice(0,5)
+          .map(a=>({icon:"cal",label:`${(db.customers.find(c=>c.id===a.customerId)||{}).name||a.vehicle||"Appointment"} · ${a.date}`,sub:a.concern||"",run:()=>{ show("calendar"); apptModal(a); }})));
+        add("Team",db.users.filter(u=>has(u.name,u.login,roleLabel(u))).slice(0,4).map(u=>({icon:"user",label:u.name,sub:roleLabel(u),run:()=>show("team")})));
       }
-      const ts=db.jobs.filter(j=>!isWO(j)&&mine(j)&&has(j.title,j.notes,vehOf(j))).slice(0,5);
-      add("Tasks",ts.map(j=>`<button class="gr" ${mgr?'data-gp="board"':`data-gw="${j.id}"`}>${esc(j.title)}<small>${esc(vehOf(j))}</small></button>`));
-      const vd=db.videos.filter(v=>(me.role==="manager"||v.released)&&has(v.title,v.desc)).slice(0,4);
-      add("Training",vd.map(v=>`<button class="gr" data-gp="training">${esc(v.title)}<small>${esc(v.desc||"")}</small></button>`));
-      if(mgr){
-        const rs=REPORT_TOPICS.filter(([t,lv])=>(lv===0||(lv===2?canC:fin))&&has(t,"reports")).slice(0,6);
-        add("Reports",rs.map(([t])=>`<button class="gr" data-gr="${esc(t)}">${esc(t)}<small>Reports</small></button>`));
-        const pages=Object.entries(TITLES).filter(([k,t])=>(k!=="timesheets"||fin)&&k!=="clock"&&has(t,k)).slice(0,5);
-        add("Pages",pages.map(([k,t])=>`<button class="gr" data-gp="${k}">${esc(t)}<small>Open page</small></button>`));
-      } else {
-        const pages=Object.entries(TITLES).filter(([k,t])=>["clock","jobs","training"].includes(k)&&has(t)).slice(0,3);
-        add("Pages",pages.map(([k,t])=>`<button class="gr" data-gp="${k}">${esc(t)}<small>Open page</small></button>`));
-      }
-      box.innerHTML = out.join("") || `<div class="gr muted">No matches</div>`;
-      box.classList.remove("hidden");
-      box.querySelectorAll("[data-gw]").forEach(b=>b.onmousedown=go(()=>{ if(mgr) return openWO(b.dataset.gw); show("jobs"); viewJobs.open=b.dataset.gw; viewJobDetail.tab="rep"; viewJobs(); window.scrollTo(0,0); }));
-      box.querySelectorAll("[data-gc]").forEach(b=>b.onmousedown=go(()=>{ show("customers"); custDetail(b.dataset.gc); }));
-      box.querySelectorAll("[data-gi]").forEach(b=>b.onmousedown=go(()=>{ const p=db.inventory.find(x=>x.id===b.dataset.gi); viewInventory.q=p?(p.partNo||p.desc):""; viewInventory.low=false; viewInventory.mode="all"; show("inventory"); }));
-      box.querySelectorAll("[data-ga]").forEach(b=>b.onmousedown=go(()=>{ const a=db.appointments.find(x=>x.id===b.dataset.ga); if(a){ show("calendar"); apptModal(a); } }));
-      box.querySelectorAll("[data-gp]").forEach(b=>b.onmousedown=go(()=>show(b.dataset.gp)));
-      box.querySelectorAll("[data-gr]").forEach(b=>b.onmousedown=go(()=>{ show("reports"); setTimeout(()=>{ const h=[...document.querySelectorAll("#view h2,#view h3")].find(e=>e.textContent.replace(/\s+/g," ").trim().toLowerCase().startsWith(b.dataset.gr.replace(/&amp;/g,"&").toLowerCase())); if(h) h.scrollIntoView({behavior:"smooth",block:"start"}); },60); }));
+      add("Tasks",db.jobs.filter(j=>!isWO(j)&&mine(j)&&has(j.title,j.notes,vehOf(j))).slice(0,5).map(j=>({icon:"task",label:j.title,sub:vehOf(j),run:()=>mgr?show("board"):openJob(j.id)})));
+      add("Training",db.videos.filter(v=>(mgr||v.released)&&has(v.title,v.desc)).slice(0,4).map(v=>({icon:"play",label:v.title,sub:v.desc||"",run:()=>show("training")})));
+      if(mgr) add("Reports",REPORT_TOPICS.filter(([t,lv])=>(lv===0||(lv===2?canC:fin))&&has(t,"reports")).slice(0,6).map(([t])=>({icon:"chart",label:t,sub:"Reports",run:()=>{ show("reports"); setTimeout(()=>{ const h=[...document.querySelectorAll("#view h2,#view h3")].find(e=>e.textContent.replace(/\s+/g," ").trim().toLowerCase().startsWith(t.toLowerCase())); if(h) h.scrollIntoView({behavior:"smooth",block:"start"}); },60); }})));
+    }
+    // actions and pages: only what this person already has in their menu
+    const acts=[];
+    const nw=$("#topNew"); if(nw&&!nw.classList.contains("hidden")) acts.push({icon:"plus",label:"New work order",sub:"Start an estimate or repair order",run:()=>nw.click()});
+    const cp=$("#clockPill"); if(cp&&!cp.classList.contains("hidden")) acts.push({icon:"clock",label:"Time clock",sub:"Clock in or out",run:()=>show("clock")});
+    add("Actions",acts.filter(a=>!words.length||has(a.label,a.sub)));
+    const pages=[...document.querySelectorAll("#tabs button[data-tab]")].map(b=>b.dataset.tab);
+    if(!pages.includes("settings")) pages.push("settings");
+    add("Go to",pages.filter(k=>TITLES[k]&&(!words.length||has(TITLES[k],k))).map(k=>({icon:k,label:TITLES[k],cur:k===tab,run:()=>{ if(k==="team") viewTeam.open=null; show(k); }})));
+    return out;
+  }
+  let palSel=0, palItems=[];
+  function openPalette(q0){
+    if(!me||document.getElementById("pal")) return;
+    $("#app").classList.remove("nav-open");
+    const prevFocus=document.activeElement;
+    const root=document.createElement("div"); root.id="pal";
+    root.innerHTML=`<div class="pal-bg"></div><div class="pal-box" role="dialog" aria-modal="true" aria-label="Quick find">
+      <div class="pal-in">${palIco("search")}<input id="palQ" placeholder="${me.role==="manager"?"Search customers, cars, VIN, parts, jobs, reports…":"Search your cars, jobs or pages…"}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Search" aria-controls="palList"><kbd>esc</kbd></div>
+      <div class="pal-list" id="palList" role="listbox"></div>
+      <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>${IS_MAC?"⌘":"Ctrl"}</kbd><kbd>G</kbd> open from anywhere</span></div></div>`;
+    document.body.appendChild(root);
+    const q=root.querySelector("#palQ"), list=root.querySelector("#palList");
+    const close=()=>{ root.remove(); if(prevFocus&&prevFocus.focus&&prevFocus.id!=="gq") try{ prevFocus.focus(); }catch(e){} };
+    const pick=i=>{ const it=palItems[i]; if(!it) return; root.remove(); it.run(); };
+    const mark=()=>list.querySelectorAll(".pal-it").forEach(x=>{ const on=+x.dataset.i===palSel; x.classList.toggle("sel",on); x.setAttribute("aria-selected",on); if(on) x.scrollIntoView({block:"nearest"}); });
+    const draw=()=>{
+      palItems=palResults(q.value.trim().toLowerCase()); palSel=Math.min(palSel,Math.max(0,palItems.length-1));
+      let g="";
+      list.innerHTML=palItems.length?palItems.map((it,i)=>{ const h=it.group!==g?`<div class="pal-g">${esc(it.group)}</div>`:""; g=it.group;
+        return h+`<button type="button" class="pal-it" role="option" data-i="${i}">${palIco(it.icon)}<span class="pal-t"><b>${esc(it.label)}</b>${it.sub?`<small>${esc(it.sub)}</small>`:""}</span>${it.cur?'<span class="pal-k">Here</span>':""}</button>`; }).join("")
+        :`<div class="pal-empty">No matches for “${esc(q.value)}”</div>`;
+      mark();
     };
-    q.onfocus=()=>{ if(q.value.trim().length>=2) q.oninput(); };
-    q.onblur=()=>setTimeout(close,150);
-    q.onkeydown=e=>{ if(e.key==="Escape"){ q.value=""; close(); q.blur(); } };
+    q.oninput=()=>{ palSel=0; draw(); };
+    q.onkeydown=e=>{
+      if(e.key==="ArrowDown"){ e.preventDefault(); palSel=Math.min(palSel+1,palItems.length-1); mark(); }
+      else if(e.key==="ArrowUp"){ e.preventDefault(); palSel=Math.max(palSel-1,0); mark(); }
+      else if(e.key==="Enter"){ e.preventDefault(); pick(palSel); }
+      else if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); close(); }
+      else if(e.key==="Tab"){ e.preventDefault(); }
+    };
+    list.onmousemove=e=>{ const it=e.target.closest(".pal-it"); if(it&&+it.dataset.i!==palSel){ palSel=+it.dataset.i; mark(); } };
+    list.onclick=e=>{ const it=e.target.closest(".pal-it"); if(it) pick(+it.dataset.i); };
+    root.querySelector(".pal-bg").onclick=close;
+    q.value=q0||""; palSel=0; draw(); setTimeout(()=>q.focus(),20);
+  }
+  document.addEventListener("keydown",e=>{
+    if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey||String(e.key).toLowerCase()!=="g") return;
+    if(!me||$("#app").classList.contains("hidden")) return;
+    e.preventDefault(); const pl=document.getElementById("pal"); if(pl) pl.remove(); else openPalette("");
+  });
+  function bindSearch(){
+    const q=$("#gq"), box=$("#gres");
+    box.classList.add("hidden"); q.oninput=null; q.onblur=null; q.onkeydown=null; q.readOnly=true;
+    q.placeholder=me&&me.role==="manager"?"Search or jump to…":"Search your cars or pages…";
+    q.setAttribute("aria-haspopup","dialog");
+    q.onfocus=q.onclick=e=>{ e.preventDefault(); q.blur(); openPalette(""); };
+    if(!$("#gsearch .gq-k")){ const k=document.createElement("kbd"); k.className="gq-k"; k.textContent=KEY_HINT; $("#gsearch").appendChild(k); }
   }
 
   /* ---------- time clock ---------- */
