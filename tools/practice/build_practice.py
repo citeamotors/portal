@@ -151,6 +151,6 @@ i = s.rfind("</body>"); s = s[:i] + '<script src="practice-coach.js"></script>\n
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(s)
 for f in ("practice-mock.js", "practice-coach.js"): shutil.copy(os.path.join(HERE, f), os.path.join(OUT, f))
-for f in ("favicon.ico", "favicon.svg", "apple-touch-icon.png"):
+for f in ("favicon.ico", "favicon.svg", "apple-touch-icon.png", "logo-dark.svg"):
     if os.path.exists(os.path.join(ROOT, "site", f)): shutil.copy(os.path.join(ROOT, "site", f), os.path.join(OUT, f))
 print("practice built:", os.path.join(OUT, "index.html"), len(s), "bytes")
