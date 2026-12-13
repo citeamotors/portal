@@ -1481,6 +1481,8 @@
   .totals .t-head{font-size:15px;background:var(--ink)}
   .stepper button{text-transform:none;letter-spacing:.01em;font-size:13px;font-weight:500}
   .side-user #logoutBtn{color:var(--ink)!important;border-color:var(--hairline)!important;background:var(--surface)!important}
+  html:not([data-theme="dark"]) .side-user .gear:hover,html:not([data-theme="dark"]) .side-user #logoutBtn:hover{color:var(--ink)!important;border-color:var(--ink)!important}
+  .side-foot .services{font-size:11px;letter-spacing:.12em}
   .side-user .gear{color:var(--ink)!important;border-color:var(--hairline)!important}
   .card{border-color:var(--hairline)}
   .stats{border-color:var(--hairline)}
@@ -1528,7 +1530,7 @@
 
   /* ---------- Today ---------- */
   .td-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:18px}
-  .td-date{font:600 clamp(26px,3.2vw,38px)/1.05 var(--sans);font-stretch:118%;letter-spacing:-.02em;text-wrap:balance}
+  .td-date{font:600 30px/1.1 var(--sans);font-stretch:112%;letter-spacing:-.02em;text-wrap:balance}
   .td-sum{margin:8px 0 0;color:var(--steel);font-size:15px}
   .td-acts{display:flex;gap:8px;flex-wrap:wrap}
   .td-pipe{grid-template-columns:repeat(5,1fr);margin-top:0}
@@ -1559,8 +1561,10 @@
   .card-head+.td-appt,.card-head+.td-tech{border-top:0}
   .td-appt:hover .td-txt b,.td-tech:hover .td-txt b{text-decoration:underline;text-underline-offset:3px}
   .td-time{font-size:13px;font-weight:600;min-width:74px}
-  .td-appt.past{opacity:.55}
-  .td-appt.next .td-time{box-shadow:inset 3px 0 0 var(--red);padding-left:10px;margin-left:-13px}
+  .td-appt.past .td-txt b,.td-appt.past .td-time{color:var(--steel);font-weight:500}
+  .td-row[class]{cursor:pointer} .td-row:hover .td-txt b{text-decoration:underline;text-underline-offset:3px}
+  .td-next .card-head .count-chip{margin-left:10px}
+  #view .card-head .linkish,.td-more{min-height:40px;padding:0 4px}
   .td-foot{border-top:1px solid var(--hairline);padding-top:12px;margin-top:4px;color:var(--steel);font-size:13px}
   .td-dot{width:10px;height:10px;background:var(--hairline)}
   .td-tech.k0 .td-dot{background:var(--red)} .td-tech.k1 .td-dot{background:var(--green)}
@@ -1577,8 +1581,8 @@
     .td-row{gap:10px} .td-row .btn{min-width:0;padding-left:12px;padding-right:12px}
   }
   @media (prefers-reduced-motion:no-preference){
-    #view.view-in .td-row,#view.view-in .td-appt,#view.view-in .td-tech{animation:pRise .5s var(--ease) both;animation-delay:calc(.12s + var(--k,0) * 45ms)}
-    #view.view-in .td-capbar i{animation:tdGrow .9s var(--ease) .15s both}
+    #view.view-in .td-row,#view.view-in .td-appt,#view.view-in .td-tech{animation:pRise .32s var(--ease) both;animation-delay:calc(min(var(--k,0),5) * 25ms)}
+    #view.view-in .td-capbar i{animation:tdGrow .45s var(--ease) both}
     .td-tech.k0 .td-dot{animation:demoLive 1.6s ease-in-out infinite}
   }
   @keyframes tdGrow{from{transform:scaleX(0)}}
@@ -6862,9 +6866,9 @@
       else if(j.status==="in_progress"&&daysIn(j)>=7) add(5,"","In the shop "+daysIn(j)+" days \u00b7 "+who(j),esc(crewNames(j)),"Open",go,j);
       else if(j.priority==="high"&&["approved","in_progress"].includes(j.status)) add(3,"red","Urgent \u00b7 "+who(j),esc(crewNames(j)),"Open",go,j); });
     if(canPage("leads")&&web&&web.leads){ const nl=web.leads.filter(l=>l.status==="new"); if(nl.length) add(2,"red",`${nl.length} new website lead${nl.length>1?"s":""}`,esc(nl.slice(0,3).map(l=>l.name||"Someone").join(", "))+(nl.length>3?` +${nl.length-3} more`:""),"Open leads",()=>show("leads")); }
-    try{ ntfItems().filter(a=>a.kind!=="estimate").forEach(a=>add(a.cls==="bad"?1:a.kind==="review"?5:3,a.cls==="bad"?"red":a.cls==="good"?"green":"",a.title,a.text||"",a.act?a.act[0]:"",a.act?()=>ntfDo(a):null)); }catch(e){}
+    try{ ntfItems().filter(a=>a.kind!=="estimate").forEach(a=>add(a.cls==="bad"?1:a.kind==="review"?5:3,a.cls==="bad"?"red":a.cls==="good"?"green":"",a.title,a.text||"",a.act?a.act[0]:"See alert",a.act?()=>ntfDo(a):()=>ntfPanel(true))); }catch(e){}
     Q.sort((a,b)=>a.p-b.p);
-    const showAll=!!viewToday.all, shown=showAll?Q:Q.slice(0,8);
+    const showAll=!!viewToday.all, shown=showAll?Q:Q.slice(0,5);
     // ---- arriving today
     const appts=(db.appointments||[]).filter(a=>a.date===td&&!["cancelled","no_show"].includes(a.status)).sort((a,b)=>toMin(a.start)-toMin(b.start));
     const nextA=appts.find(a=>toMin(a.start)+Number(a.mins||30)>=nowMin);
@@ -6887,7 +6891,7 @@
           <p class="td-sum">${n} car${n===1?"":"s"} in the shop \u00b7 ${appts.length} arriving today \u00b7 ${cnt(["completed"])} ready for pickup</p></div>
         <div class="td-acts">${can("create")?'<button class="btn" type="button" id="tdNew">+ Work order</button><button class="btn ghost" type="button" id="tdQe">Quick estimate</button>':""}${canPage("calendar")?'<button class="btn ghost" type="button" id="tdAppt">+ Appointment</button>':""}</div>
       </div>
-      <div class="stats td-pipe">${pipe.map(([l,sts],i)=>`<button type="button" class="stat" data-tdcol="${i}"><b>${cnt(sts)}</b><span>${l}</span></button>`).join("")}</div>
+      <div class="stats td-pipe">${pipe.map(([l,sts],i)=>`<button type="button" class="stat" data-tdcol="${i}" aria-label="${l}: ${cnt(sts)}. Open the board."><b>${cnt(sts)}</b><span>${l}</span></button>`).join("")}</div>
       <div class="td-cap ${capTone}" role="img" aria-label="${n} of ${CAP} parking spots used">
         <div class="td-capbar"><i style="width:${Math.min(100,n/CAP*100)}%"></i><s style="left:${40/CAP*100}%"></s></div>
         <div class="td-capline"><span><b class="mono">${n}</b> of ${CAP} spots</span><span>${n>=CAP?"Lot is full. No new customers until it clears.":n>=40?`Getting full \u00b7 room for ${CAP-n} more`:`Room for ${CAP-n} more`}</span></div>
@@ -6898,13 +6902,13 @@
           ${Q.length?shown.map((x,i)=>`<div class="td-row ${x.tone||""}" style="--k:${Math.min(i,10)}"><i class="td-mark"></i>
               <div class="td-txt"><b>${x.title}</b>${x.sub?`<span>${x.sub}</span>`:""}</div>
               ${x.btn&&x.run?`<button class="btn ${i===0?"":"ghost"} sm" type="button" data-tdq="${i}">${esc(x.btn)}</button>`:""}</div>`).join("")
-              +(Q.length>8?`<button type="button" class="linkish td-more" id="tdMore">${showAll?"Show fewer":`Show all ${Q.length}`}</button>`:"")
+              +(Q.length>5?`<button type="button" class="linkish td-more" id="tdMore">${showAll?"Show the top 5":`Show all ${Q.length}`}</button>`:"")
             :'<div class="empty">Nothing is waiting on you right now.</div>'}
         </section>
         <div class="td-side">
           ${canPage("calendar")?`<section class="card" aria-labelledby="tdSchH"><div class="card-head"><h2 id="tdSchH">Arriving today</h2><span class="spacer"></span><button class="linkish" type="button" id="tdCal">Calendar</button></div>
             ${appts.length?appts.map(a=>{ const c=apptCust(a)||{}, past=toMin(a.start)+Number(a.mins||30)<nowMin; return `<button type="button" class="td-appt ${a===nextA?"next":""} ${past?"past":""}" data-tda="${a.id}"><span class="mono td-time">${fmtT(a.start)}</span><span class="td-txt"><b>${esc(c.name||a.name||"Walk-in")}</b><span>${esc([apptVeh(a),a.concern].filter(Boolean).join(" \u00b7 "))}</span></span>${a===nextA?'<span class="pill sched">Next</span>':a.type==="waiting"?'<span class="pill">Waiting</span>':""}</button>`; }).join("")
-              :'<div class="empty">No appointments today.</div>'}
+              :'<div class="empty">No appointments today. <button class="linkish" type="button" id="tdAppt2">Book one</button></div>'}
             <div class="td-foot">Tomorrow: ${tmw} appointment${tmw===1?"":"s"}</div></section>`:""}
           ${crew.length?`<section class="card" aria-labelledby="tdCrewH"><div class="card-head"><h2 id="tdCrewH">Technicians</h2><span class="spacer"></span>${canPage("board")?'<button class="linkish" type="button" id="tdBoard">Tech Board</button>':""}</div>
             ${crew.map(({u,s,n})=>`<button type="button" class="td-tech k${s.k}" data-tdu="${u.id}"><i class="td-dot"></i><span class="td-txt"><b>${esc(u.name)}</b><span>${esc(s.txt)}</span></span><span class="td-n"><b class="mono">${n}</b> car${n===1?"":"s"}</span></button>`).join("")}</section>`:""}
@@ -6915,13 +6919,13 @@
         </div>
       </div>`;
     const V=$("#view"), on=(sel,fn)=>{ const e=V.querySelector(sel); if(e) e.onclick=fn; };
-    on("#tdNew",()=>$("#topNew").click()); on("#tdQe",()=>qeEditor()); on("#tdAppt",()=>apptModal(null)); on("#tdCal",()=>show("calendar")); on("#tdBoard",()=>show("board"));
+    on("#tdNew",()=>$("#topNew").click()); on("#tdQe",()=>qeEditor()); on("#tdAppt",()=>apptModal(null)); on("#tdAppt2",()=>apptModal(null)); on("#tdCal",()=>show("calendar")); on("#tdBoard",()=>show("board"));
     on("#tdMore",()=>{ viewToday.all=!viewToday.all; viewToday(); });
-    V.querySelectorAll("[data-tdq]").forEach(b=>b.onclick=()=>{ const x=shown[+b.dataset.tdq]; if(x&&x.run) x.run(); });
+    V.querySelectorAll("[data-tdq]").forEach(b=>{ const go=()=>{ const x=shown[+b.dataset.tdq]; if(x&&x.run) x.run(); }; b.onclick=e=>{ e.stopPropagation(); go(); }; const r=b.closest(".td-row"); if(r) r.onclick=go; });
     V.querySelectorAll("[data-tdcol]").forEach(b=>b.onclick=()=>{ viewWip.mcol=+b.dataset.tdcol; viewWip.f="all"; viewWip.fifo=false; show("wip"); });
     V.querySelectorAll("[data-tda]").forEach(b=>b.onclick=()=>{ const a=(db.appointments||[]).find(x=>x.id===b.dataset.tda); if(a) apptModal(a); });
     V.querySelectorAll("[data-tdu]").forEach(b=>b.onclick=()=>{ viewWip.f="u:"+b.dataset.tdu; viewWip.fifo=false; show("wip"); });
-    clearInterval(tick); tick=setInterval(()=>{ if(tab==="today"&&!$("#modalRoot").children.length&&!touchedRecently()) keepView(()=>{ show.bg=true; try{ viewToday(); } finally{ show.bg=false; } }); },60000);
+    clearInterval(tick); tick=setInterval(()=>{ if(tab==="today"&&!$("#modalRoot").children.length&&!touchedRecently()&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#view"))) keepView(()=>{ show.bg=true; try{ viewToday(); } finally{ show.bg=false; } }); },60000);
   }
   function viewWip(){
     // a price change after approval sends the work order back to Estimates until the customer approves again
