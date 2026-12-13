@@ -30,6 +30,61 @@
     }; });
   }
 
+  // home hero: scrolling turns the Subaru a full circle, opens the hood and moves in on the engine bay
+  var hs = $(".hero-scroll"), cv = hs && $(".hs-canvas", hs), cx = cv && cv.getContext && cv.getContext("2d");
+  if (hs && cx && !still){
+    var N = 95, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), cue = $(".hs-cue", hs), end = $(".hs-end", hs), bar = $(".hs-prog i", hs);
+    var set = (Math.min(innerWidth, 1600) * (window.devicePixelRatio || 1) > 1300) ? "d" : "m";
+    var imgs = [], ready = [];
+    var load = function(i){ var im = new Image(); im.decoding = "async"; im.onload = function(){ ready[i] = true; if (Math.abs(i - frame) < 2) draw(); }; im.src = "assets/hero-sti/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im; };
+    var clamp = function(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }, ease = function(v){ return v * v * (3 - 2 * v); };
+    var p = 0, target = 0, raf = 0, frame = 0, W = 0, H = 0;
+    hs.classList.add("anim");
+    load(0);
+    var rest = function(){ for (var i = 1; i < N; i++) load(i); };
+    if (document.readyState === "complete") rest(); else window.addEventListener("load", rest);
+    var size = function(){
+      var r = media.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.round(r.width * d); H = Math.round(stage.clientHeight * d);
+      if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+    };
+    var near = function(i){ for (var k = i; k >= 0; k--) if (ready[k]) return imgs[k]; for (k = i + 1; k < N; k++) if (ready[k]) return imgs[k]; return null; };
+    var paint = function(im, alpha, objY, grow){
+      var iw = im.naturalWidth, ih = im.naturalHeight, ch = cv.height;
+      var portrait = W / H < 1.25;
+      var s = portrait ? (W / iw) * (1.2 + 0.9 * grow) : Math.max(W / iw, H / ih);
+      var dw = iw * s, dh = ih * s;
+      var x = (W - dw) / 2, y = portrait ? (ch - dh) * (0.62 - 0.12 * grow) : (ch - dh) * objY;
+      cx.globalAlpha = alpha; cx.drawImage(im, x, y, dw, dh);
+    };
+    var draw = function(){
+      var fx = clamp((p - 0.06) / 0.80) * (N - 1), f0 = Math.floor(fx), mix = fx - f0;
+      frame = f0;
+      var grow = ease(clamp((p - 0.10) / 0.45)), zoom = 1 + 0.14 * ease(clamp((p - 0.80) / 0.20)), objY = 0.30 + 0.20 * grow;
+      var intro_ = clamp(p / 0.10), end_ = clamp((p - 0.86) / 0.08);
+      media.style.setProperty("--hs-h", (62 + 38 * grow).toFixed(2) + "%");
+      media.style.setProperty("--hs-m", (18 * (1 - grow)).toFixed(1) + "%");
+      intro.style.opacity = (1 - intro_).toFixed(3); intro.style.transform = "translateY(" + Math.round(-40 * intro_) + "px)"; intro.style.visibility = intro_ >= 1 ? "hidden" : "visible";
+      if (cue) cue.style.opacity = (1 - intro_).toFixed(3);
+      end.style.opacity = end_.toFixed(3); end.style.transform = "translateY(" + Math.round(24 * (1 - end_)) + "px)"; end.style.visibility = end_ <= 0 ? "hidden" : "visible";
+      bar.style.width = (p * 100).toFixed(1) + "%";
+      size();
+      var a = near(f0);
+      cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.clearRect(0, 0, W, cv.height);
+      if (!a) return;
+      cx.fillStyle = "#FFFFFF"; cx.fillRect(0, 0, W, cv.height);
+      if (zoom > 1){ cx.translate(W / 2, cv.height * 0.55); cx.scale(zoom, zoom); cx.translate(-W / 2, -cv.height * 0.55); }
+      paint(a, 1, objY, grow);
+      if (mix > 0.001 && ready[f0 + 1] && ready[f0]) paint(imgs[f0 + 1], mix, objY, grow);
+      cx.globalAlpha = 1;
+    };
+    var tick = function(){ var d = target - p; if (Math.abs(d) < 0.0005){ p = target; raf = 0; draw(); return; } p += d * 0.16; draw(); raf = requestAnimationFrame(tick); };
+    var onScroll = function(){ var r = hs.getBoundingClientRect(), max = hs.offsetHeight - innerHeight; target = clamp(-r.top / (max > 1 ? max : 1)); if (!raf) raf = requestAnimationFrame(tick); };
+    window.addEventListener("scroll", onScroll, {passive: true});
+    window.addEventListener("resize", function(){ onScroll(); draw(); });
+    onScroll(); p = target; draw();
+  }
+
   // pickup vs drop-off: show the address field only for pickup
   $$("input[name=handoff]").forEach(function(r){
     var box = $("#pickupAddress");

@@ -96,13 +96,26 @@ CLOSE = '''<section class="section ink close"><div class="wrap">
 BRAKE = '<svg viewBox="0 0 200 120" aria-hidden="true" fill="none" stroke="#111111" stroke-width="2"><circle cx="100" cy="60" r="46"/><circle cx="100" cy="60" r="16"/><circle cx="100" cy="60" r="30" stroke="#B9BBBF" stroke-dasharray="3 6"/><path d="M136 26 h34 v68 h-34" stroke-width="3"/><path d="M146 34 v52" stroke="#B9BBBF"/><path d="M60 104 h80" stroke="#B9BBBF"/><text x="60" y="117" font-family="JetBrains Mono, monospace" font-size="9" fill="#63666B" stroke="none">2 MM</text></svg>'
 
 home = f'''
-<section class="hero-photo">
-<img class="hp-img" src="assets/hero.jpg" alt="A dark blue Porsche Macan parked outside the Citea Motors shop in Las Vegas" width="720" height="960" fetchpriority="high">
-<div class="hp-top">
+<section class="hero-scroll" aria-label="Citea Motors">
+<div class="hs-stage">
+<div class="hs-media">
+<img class="hs-still" src="assets/hero-sti/d/01.webp" srcset="assets/hero-sti/m/01.webp 900w, assets/hero-sti/d/01.webp 1600w" sizes="100vw" alt="A white 2006 Subaru WRX STI with gold wheels in a white studio" width="1600" height="900" fetchpriority="high">
+<canvas class="hs-canvas" aria-hidden="true"></canvas>
+</div>
+<div class="hs-intro">
 <h1 class="hp-h">Your car, taken care of.</h1>
 <p class="hp-sub">Service and repair for owners who expect more.</p>
+<div class="hp-btns"><a class="btn" href="schedule.html">Schedule pickup</a><a class="btn line" href="#how">See how it works</a></div>
 </div>
-<div class="hp-btns"><a class="btn" href="schedule.html">Schedule pickup</a><a class="btn light" href="#how">See how it works</a></div>
+<p class="hs-cue" aria-hidden="true"><i></i>Scroll to open the hood</p>
+<div class="hs-end">
+<p class="hs-kicker">EJ257 · 2.5L turbo flat-four</p>
+<h2>We see what you can't.</h2>
+<p>Every vehicle gets a full inspection before we touch it, documented in photos, with a price for each item.</p>
+<div class="btns"><a class="btn" href="schedule.html">Schedule pickup</a></div>
+</div>
+<div class="hs-prog" aria-hidden="true"><i></i></div>
+</div>
 </section>
 
 <section class="section approve-demo"><div class="wrap">
