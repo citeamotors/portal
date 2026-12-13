@@ -153,6 +153,6 @@ i = s.rfind("</body>"); s = s[:i] + bar + "\n" + s[i:]
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(s)
 shutil.copy(os.path.join(HERE, "demo-mock.js"), os.path.join(OUT, "demo-mock.js"))
-for f in ("favicon.ico", "favicon.svg", "apple-touch-icon.png"):
+for f in ("favicon.ico", "favicon.svg", "apple-touch-icon.png", "logo-dark.svg"):
     if os.path.exists(os.path.join(ROOT, "site", f)): shutil.copy(os.path.join(ROOT, "site", f), os.path.join(OUT, f))
 print("demo built:", os.path.join(OUT, "index.html"), len(s), "bytes")

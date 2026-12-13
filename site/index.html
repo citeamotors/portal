@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Citea">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=Montserrat:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   /* Citea Motors brand: black / white / gray, Signal Red as the only accent, Montserrat + JetBrains Mono, square corners.
      Layout modeled on modern shop software: dark sidebar, light work area, job board columns, repair order with totals rail. */
@@ -1421,6 +1421,110 @@
   @media (max-width:760px){.bs-cols{grid-template-columns:1fr}.bs-strip .btn{margin-left:0}}
   .ph-bar{height:6px;background:var(--sub);margin-top:10px}.ph-bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
   .pay-line.refund>span:first-child{color:var(--red)}.pay-line .pay-ref{padding:2px 8px;font-size:11.5px;margin-left:6px}.pay-line>span:last-child{white-space:nowrap}
+
+  /* ===== 2026 brand skin ===== */
+/* Citea Motors team portal - 2026 brand skin (approved from the design demo, Dec 12 2026).
+     Direction: the shop's new light brand applied to a work tool. White and ink, three grays,
+     Signal Red only as the bar (the menu marker, the board's "now" lines, the loader), Archivo for
+     words, JetBrains Mono only for numbers. Square corners, hairlines instead of shadows.
+     Motion (bold, but never in the way): the red bar travels to where you are in the menu, pages
+     settle in, board columns deal their cards once, numbers count up the first time you land,
+     the work order's status bar wipes to the current step. Background refreshes never replay it. */
+  :root{
+    --ink:#0B0B0C;--graphite:#26272B;--steel:#5E6166;--hairline:#E3E4E6;--paper:#F4F4F2;--surface:#FFFFFF;--black:#0B0B0C;--sub:#EEEFF0;
+    --red:#C8201F;--red-dk:#A51A19;--green:#1F7A4D;--green-tint:#E7F2EC;--wait:#8F5E00;
+    --sans:Archivo,"Helvetica Neue",Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+    --ease:cubic-bezier(.16,1,.3,1);--side:248px;--top:64px;--on-ink:#fff
+  }
+  html,body{font:15px/1.5 var(--sans);font-variant-numeric:tabular-nums;background:var(--paper)}
+  ::selection{background:var(--ink);color:#fff}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  h1,h2,h3{font-family:var(--sans);font-stretch:108%;letter-spacing:-.01em}
+  
+  /* login */
+  .login-hero{background:var(--ink)}
+  .login-hero::after{background:var(--red);height:10px;right:auto;width:120px}
+  .login-card h1{font:600 34px/1.05 var(--sans);font-stretch:125%;letter-spacing:-.02em;text-transform:none}
+  .login-hero .tag{letter-spacing:.02em;text-transform:none;font-size:20px;font-weight:500;color:#fff}
+  
+  /* shell: light sidebar */
+  .sidebar{background:var(--surface);color:var(--ink);border-right:1px solid var(--hairline)}
+  .side-logo{border-bottom:1px solid var(--hairline);padding:22px 20px}
+  html:not([data-theme="dark"]) .side-logo img{content:url(logo-dark.svg);max-width:180px}
+  .nav{position:relative}
+  .nav .sect{color:var(--steel);letter-spacing:.06em;font-size:11px;font-weight:600;text-transform:none}
+  .nav button{color:var(--graphite);font-size:14px;font-weight:500;min-height:42px;padding:10px 20px 10px 22px}
+  .nav button:hover{background:var(--paper);color:var(--ink)}
+  .nav button.on{background:var(--paper);color:var(--ink);font-weight:600}
+  .nav button::before{display:none}
+  .nav .count{background:var(--ink);color:#fff}
+  .nav-bar{position:absolute;left:0;top:0;width:4px;height:42px;background:var(--red);transform:translateY(var(--y,0));transition:transform .55s var(--ease),height .55s var(--ease),opacity .2s;pointer-events:none;z-index:2}
+  .side-foot{border-top:1px solid var(--hairline)}
+  .side-user b{color:var(--ink)} .avatar{background:var(--ink);color:#fff}
+  .side-foot .services{color:var(--steel)}
+  .side-foot .btn.ghost,.side-foot button{color:var(--ink)}
+  .topbar{height:var(--top);background:var(--surface);border-bottom:1px solid var(--hairline)}
+  .topbar h1{font-size:22px;font-weight:600;font-stretch:115%;letter-spacing:-.015em}
+  
+  /* controls */
+  .btn{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600;min-height:40px;padding:9px 18px;letter-spacing:0}
+  .btn:hover{background:var(--graphite);border-color:var(--graphite)}
+  .btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--hairline)}
+  .btn.ghost:hover{border-color:var(--ink)}
+  .btn.red,.btn.danger{background:var(--red);border-color:var(--red)}
+  input,select,textarea{border-radius:0;border-color:#D5D6D9;min-height:40px}
+  input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(11,11,12,.08)}
+  label{letter-spacing:.04em;text-transform:none;font-size:12px;color:var(--steel)}
+  
+  /* surfaces */
+  .card h2,.totals .t-head,.set-sh,.ws-group{font:600 16px/1.2 var(--sans);font-stretch:110%;letter-spacing:-.005em;text-transform:none}
+  .totals .t-head{font-size:15px;background:var(--ink)}
+  .stepper button{text-transform:none;letter-spacing:.01em;font-size:13px;font-weight:500}
+  .side-user #logoutBtn{color:var(--ink)!important;border-color:var(--hairline)!important;background:var(--surface)!important}
+  .side-user .gear{color:var(--ink)!important;border-color:var(--hairline)!important}
+  .card{border-color:var(--hairline)}
+  .stats{border-color:var(--hairline)}
+  .stat{padding:18px 20px}
+  .stat b{font:500 30px/1.1 var(--mono);letter-spacing:-.02em}
+  .stat span{text-transform:none;letter-spacing:.01em;font-size:12.5px;font-weight:500}
+  th{text-transform:none;letter-spacing:.01em;font-size:12px;background:var(--surface)}
+  .pill{border-radius:0;text-transform:none;letter-spacing:.01em;font-size:11.5px;padding:3px 8px}
+  .pill.work{background:var(--ink);border-color:var(--ink);animation:none;position:relative;padding-left:18px}
+  .pill.work::before{content:"";position:absolute;left:7px;top:50%;width:6px;height:6px;margin-top:-3px;background:#3DDC84;animation:demoLive 1.6s ease-in-out infinite}
+  .chip{text-transform:none}
+  
+  /* board */
+  .kcol{background:transparent}
+  .khead{border:0;border-top:3px solid var(--ink);background:transparent;padding:12px 2px 10px;font-size:13px;letter-spacing:.01em;text-transform:none}
+  .khead .n{background:var(--ink);color:#fff}
+  .kbody{padding:4px 0}
+  .wocard{border-color:var(--hairline);padding:14px 14px 12px;margin-bottom:8px;transition:border-color .2s,box-shadow .25s var(--ease),transform .25s var(--ease)}
+  .wocard:hover{border-color:var(--ink);box-shadow:0 10px 24px -14px rgba(11,11,12,.35)}
+  .wocard .who{font-size:14.5px;font-weight:600}
+  .wocard.urgent{box-shadow:none;border-top:3px solid var(--red)}
+  
+  /* work order status steps */
+  .stepper button{transition:background-color .3s,color .3s}
+  
+  /* motion */
+  .d-count{font-variant-numeric:tabular-nums}
+  @media (prefers-reduced-motion:no-preference){
+    .btn:active:not(:disabled){transform:scale(.97)}
+    html.d-deal .kcol .wocard{animation:demoDeal .55s var(--ease) both;animation-delay:calc(var(--k,0) * 45ms + var(--c,0) * 70ms)}
+    html.d-deal .khead{animation:demoHead .5s var(--ease) both;animation-delay:calc(var(--c,0) * 70ms)}
+    .stepper.d-wipe button.cur{animation:demoWipe .6s var(--ease) both}
+    #loader .ld-bar{animation:demoLoad 1.1s var(--ease) infinite!important;background:var(--red)!important}
+  }
+  @keyframes demoDeal{from{opacity:0;transform:translateY(16px) scale(.98);filter:blur(4px)}}
+  @keyframes demoHead{from{opacity:0;clip-path:inset(0 100% 0 0)}}
+  @keyframes demoWipe{from{clip-path:inset(0 100% 0 0)}}
+  @keyframes demoLive{50%{opacity:.35}}
+  @keyframes demoLoad{0%{transform:scaleX(0);transform-origin:left}49%{transform:scaleX(1);transform-origin:left}51%{transform:scaleX(1);transform-origin:right}100%{transform:scaleX(0);transform-origin:right}}
+  @media (prefers-reduced-motion:reduce){.nav-bar{transition:opacity .2s}.pill.work::before{animation:none}}
+  
+  html[data-theme="dark"] .btn:not(.ghost):not(.red):not(.danger),html[data-theme="dark"] .nav .count:not(.red),html[data-theme="dark"] .khead .n,html[data-theme="dark"] .avatar,html[data-theme="dark"] .totals .t-head{color:#0B0B0C}
+  html[data-theme="dark"] .btn:not(.ghost):not(.red):not(.danger):hover{background:#fff;border-color:#fff}
+  .nav .count.red{background:var(--red);color:#fff}
 </style>
 </head>
 <body>
@@ -9208,6 +9312,34 @@
   function tickTo(el,txt){ if(!el||el.textContent===txt) return; el.textContent=txt; el.classList.remove("tick-up"); void el.offsetWidth; el.classList.add("tick-up"); }
 
   (async()=>{ try{ const {data}=await sb.auth.getSession(); if(data&&data.session) await enter(data.session.user.id); }catch(e){} finally{ hideLoader(); } })();
+})();
+</script>
+<script>
+/* Design demo motion: the red bar follows you in the menu; the board deals its cards and counts its numbers
+   the first time you land on it; the work order status wipes to the current step. Never on background refresh. */
+(()=>{
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+  // menu bar
+  let bar=null;
+  const moveBar=()=>{ const nav=document.querySelector(".sidebar .nav"); if(!nav) return; const on=nav.querySelector("button.on");
+    if(!bar||!nav.contains(bar)){ bar=document.createElement("i"); bar.className="nav-bar"; nav.appendChild(bar); }
+    if(!on){ bar.style.opacity="0"; return; } bar.style.opacity="1"; bar.style.setProperty("--y",on.offsetTop+"px"); bar.style.height=on.offsetHeight+"px"; };
+  // count numbers up
+  const countUp=root=>{ if(reduce.matches) return; root.querySelectorAll(".stat b").forEach(el=>{ const t=el.textContent.trim(); const m=t.match(/^(\$?)([\d,]+(?:\.\d+)?)(.*)$/); if(!m) return;
+      const end=parseFloat(m[2].replace(/,/g,"")), dec=(m[2].split(".")[1]||"").length; if(!(end>0)) return; const t0=performance.now(), D=700;
+      const step=now=>{ const p=Math.min(1,(now-t0)/D), e=1-Math.pow(1-p,4), v=end*e; el.textContent=m[1]+v.toLocaleString(undefined,{minimumFractionDigits:dec,maximumFractionDigits:dec})+m[3]; if(p<1) requestAnimationFrame(step); else el.textContent=t; };
+      requestAnimationFrame(step); }); };
+  // deal the board's cards once per visit
+  const deal=v=>{ const cols=v.querySelectorAll(".kanban>.kcol"); if(!cols.length) return; cols.forEach((c,ci)=>{ c.style.setProperty("--c",Math.min(ci,6)); const h=c.querySelector(".khead"); if(h) h.style.setProperty("--c",Math.min(ci,6));
+      c.querySelectorAll(".wocard").forEach((w,k)=>w.style.setProperty("--k",Math.min(k,8))); });
+    document.documentElement.classList.add("d-deal"); clearTimeout(deal.t); deal.t=setTimeout(()=>document.documentElement.classList.remove("d-deal"),1400); };
+  let lastRoute=null;
+  const onChange=()=>{ moveBar(); const v=document.getElementById("view"); if(!v) return; const r=location.hash.split("/")[0];
+    if(r!==lastRoute){ lastRoute=r; requestAnimationFrame(()=>{ deal(v); countUp(v); const st=v.querySelector(".stepper"); if(st){ st.classList.remove("d-wipe"); void st.offsetWidth; st.classList.add("d-wipe"); } }); } };
+  window.addEventListener("hashchange",onChange);
+  new MutationObserver(()=>{ clearTimeout(onChange.t); onChange.t=setTimeout(moveBar,30); }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["class"]});
+  window.addEventListener("resize",moveBar);
+  setInterval(()=>{ const r=location.hash.split("/")[0]; if(r!==lastRoute) onChange(); },400);
 })();
 </script>
 </body>
