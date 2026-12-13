@@ -34,7 +34,7 @@
   var hs = $(".hero-scroll"), cv = hs && $(".hs-canvas", hs), cx = cv && cv.getContext && cv.getContext("2d");
   if (hs && cx && !still){
     var N = 95, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), cue = $(".hs-cue", hs), end = $(".hs-end", hs), bar = $(".hs-prog i", hs);
-    var set = (Math.min(innerWidth, 1600) * (window.devicePixelRatio || 1) > 1300) ? "d" : "m";
+    var set = (Math.min(innerWidth, 1600) * (window.devicePixelRatio || 1) > 1000) ? "d" : "m";
     var imgs = [], ready = [];
     var load = function(i){ var im = new Image(); im.decoding = "async"; im.onload = function(){ ready[i] = true; if (Math.abs(i - frame) < 2) draw(); }; im.src = "assets/hero-sti/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im; };
     var clamp = function(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }, ease = function(v){ return v * v * (3 - 2 * v); };
@@ -52,7 +52,7 @@
     var paint = function(im, alpha, objY, grow){
       var iw = im.naturalWidth, ih = im.naturalHeight, ch = cv.height;
       var portrait = W / H < 1.25;
-      var s = portrait ? (W / iw) * (1.2 + 0.9 * grow) : Math.max(W / iw, H / ih);
+      var s = portrait ? (W / iw) * (0.96 + 1.14 * grow) : Math.max(W / iw, H / ih);
       var dw = iw * s, dh = ih * s;
       var x = (W - dw) / 2, y = portrait ? (ch - dh) * (0.62 - 0.12 * grow) : (ch - dh) * objY;
       cx.globalAlpha = alpha; cx.drawImage(im, x, y, dw, dh);
