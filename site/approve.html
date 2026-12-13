@@ -397,7 +397,7 @@
 (()=>{
   const sb=window.supabase.createClient("https://asobgojrhatjpazgwnjp.supabase.co","sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9",{auth:{persistSession:false}});
   // 2026 brand redesign of this page. Off for customers until it is approved; the demo copy turns it on.
-  const V2=!!window.__CITEA_V2; if(V2) document.body.classList.add("v2");
+  const V2=window.__CITEA_V2!==false; if(V2) document.body.classList.add("v2");
   document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("#v2Jump")){ const t=document.getElementById("signH")||document.getElementById("agreeBox"); if(t) t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}); } });
   const rawHash=(location.hash||"").replace(/^#/,"").trim();
   const hashParts=rawHash.split("&"), firstPart=hashParts[0];
