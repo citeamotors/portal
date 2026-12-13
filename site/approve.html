@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;600;700&family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <style>
   :root{--ink:#111;--graphite:#3D3D3D;--steel:#686868;--hairline:#DADAD7;--paper:#F5F5F3;--surface:#fff;--black:#000;--sub:#EDEDEA;--red:#C8201F;--green:#1E7F4F;
@@ -317,6 +317,56 @@
     body.enter .done .eyebrow{animation-delay:.35s}body.enter .done h1{animation-delay:.42s}body.enter .done>p{animation-delay:.5s}
     body.enter .done .rec{animation:rise .7s var(--ease) .6s both}
   }
+
+  /* ---------- 2026 brand (body.v2): light, Archivo, ink buttons, Signal Red only as the progress marker ---------- */
+  body.v2{--ink:#0B0B0C;--graphite:#26272B;--steel:#5E6166;--hairline:#E3E4E6;--paper:#F4F4F2;--sub:#EEEFF0;--green:#1F7A4D;--sans:Archivo,"Helvetica Neue",Arial,sans-serif;font-size:16px}
+  body.v2 header{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--hairline);padding-bottom:18px}
+  body.v2 header img{content:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NjYgMTUwIj48ZyBmaWxsPSIjMDAwIj48cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yNy40NSA0OC44MCBDMTYuNjQgNDguMDEgOS4yMCAzOS44NyA5LjIwIDI4Ljg0IEM5LjIwIDE2LjU5IDE4LjUxIDguMDcgMzAuODkgOC45OSBDMzguOTkgOS42MCA0NS41NCAxNC40MiA0OC4xNCAyMS42OCBDNDguNjEgMjIuOTkgNDguNjEgMjMuNDQgNDguMTEgMjMuNzggQzQ3Ljc2IDI0LjAxIDQ3Ljc2IDI0LjAxIDQ0LjA1IDIzLjk4IEMzOS41NyAyMy45NCAzOS45NSAyNC4wOSAzOC43OSAyMi4wNSBDMzguMDMgMjAuNzMgMzUuOTEgMTguOTIgMzQuMzIgMTguMjQgQzMxLjEzIDE2Ljg4IDI3LjMyIDE2LjkyIDI0LjQzIDE4LjM1IEMyMS42OSAxOS43MCAxOS41NiAyMi4yMSAxOC43NSAyNS4wNSBDMTYuMTEgMzQuMjcgMjMuMDQgNDIuMTggMzIuMDUgNDAuMjEgQzM1LjA0IDM5LjU2IDM3LjUyIDM3LjgzIDM5LjA4IDM1LjMwIEM0MC4zMCAzMy4zMSA0MC4wMyAzMy40MCA0NC40OCAzMy40MCBDNDguMjQgMzMuNDAgNDguNDUgMzMuNDIgNDguNzAgMzMuODkgQzQ4Ljg2IDM0LjIxIDQ4LjgyIDM0Ljk1IDQ4LjU5IDM1LjUyIEM0OC40NyAzNS44MSA0OC4yNSAzNi40MyA0OC4wOCAzNi44OSBDNDcuNDUgMzguNjYgNDUuOTcgNDAuOTYgNDQuMzYgNDIuNjggQzQwLjI4IDQ2Ljk5IDMzLjk3IDQ5LjI4IDI3LjQ1IDQ4LjgwIFogTTM3OS4yNSAxMDAuMTEgQzM3OC43NCAxMDAuMDIgMzc4LjQ0IDk5Ljg1IDM3OC4yNSA5OS41NiBDMzc4LjA0IDk5LjI0IDM3OC4wMSA2Mi45NSAzNzguMjIgNjIuNTMgQzM3OC41OCA2MS44MSAzNzguMDIgNjEuODUgMzg2LjczIDYxLjgyIEMzOTcuMDggNjEuNzggMzk4LjAwIDYxLjg0IDQwMC42NSA2Mi43NiBDNDA2LjY0IDY0Ljg0IDQwOS42MiA2OS45NSA0MDguOTEgNzYuOTUgQzQwOC41MyA4MC42NiA0MDYuNTggODMuODIgNDAzLjMzIDg1Ljk1IEM0MDIuNDIgODYuNTUgNDAyLjE1IDg2LjkzIDQwMi4yMyA4Ny40NSBDNDAyLjI2IDg3LjYzIDQwMy43OSA5MC4zMCA0MDUuNjQgOTMuMzcgQzQwOS4yMCA5OS4zMCA0MDkuMjYgOTkuNDMgNDA4LjgxIDk5Ljg0IEM0MDguNDggMTAwLjE0IDQwNy4zMiAxMDAuMjIgNDAzLjcwIDEwMC4xOCBDMzk5LjI4IDEwMC4xMyAzOTkuNTUgMTAwLjI1IDM5OC4xOCA5Ny44NSBDMzk3Ljc3IDk3LjE0IDM5Ny4xNyA5Ni4xMCAzOTYuODUgOTUuNTUgQzM5Ni41MyA5NS4wMCAzOTUuNjYgOTMuNDkgMzk0LjkyIDkyLjIwIEMzOTMuMDggODguOTggMzkyLjc5IDg4LjU5IDM5Mi4wOCA4OC4zMyBDMzkxLjU0IDg4LjE0IDM4OC4yMCA4OC4xNiAzODcuNzAgODguMzYgQzM4Ni45MyA4OC42NyAzODYuOTYgODguNTAgMzg2LjkwIDk0LjI1IEMzODYuODUgOTkuNzkgMzg2Ljg2IDk5LjY1IDM4Ni4yNyA5OS45NyBDMzg1LjkzIDEwMC4xNiAzODAuMTYgMTAwLjI3IDM3OS4yNSAxMDAuMTEgWiBNMzk1LjYyIDgwLjYyIEMzOTguNjQgNzkuODEgNDAwLjA1IDc4LjAyIDQwMC4wNCA3NS4wMCBDNDAwLjAzIDcxLjkyIDM5OC40NiA3MC4xMSAzOTUuMjAgNjkuNDQgQzM5My45MiA2OS4xOCAzODguMDAgNjkuMTcgMzg3LjUzIDY5LjQzIEMzODYuODUgNjkuODAgMzg2Ljg1IDY5Ljc1IDM4Ni44MiA3NC43NSBDMzg2Ljc4IDgwLjM1IDM4Ni44MSA4MC41MSAzODcuNzMgODAuODAgQzM4OC4zOCA4MS4wMCAzOTQuNzQgODAuODUgMzk1LjYyIDgwLjYyIFogTTQzOS43MiAxMDAuOTAgQzQzMy4xNSAxMDAuMzYgNDI4LjQ2IDk3LjI2IDQyNi43NSA5Mi4zMiBDNDI2LjE0IDkwLjU2IDQyNS45NSA4OS4xOCA0MjYuMjUgODguNjAgQzQyNi41OCA4Ny45NyA0MjYuNzAgODcuOTUgNDMwLjM1IDg3Ljk1IEM0MzQuNTIgODcuOTUgNDM0LjUxIDg3Ljk1IDQzNC45NSA4OS42MyBDNDM1LjU2IDkxLjk2IDQzNy45NSA5My41NiA0NDEuMDAgOTMuNjggQzQ0NC45OSA5My44MyA0NDcuNDYgOTIuMjggNDQ3LjQ0IDg5LjY1IEM0NDcuNDIgODYuOTkgNDQ0LjkxIDg1LjQxIDQzOC41MCA4NC4wMCBDNDMzLjk0IDgzLjAwIDQyOS44OCA4MC43MiA0MjguMTEgNzguMTYgQzQyNS4zNiA3NC4xOCA0MjUuOTAgNjguMzYgNDI5LjMzIDY0Ljk2IEM0MzEuOTkgNjIuMzIgNDM1LjYyIDYxLjA4IDQ0MC43NSA2MS4wNiBDNDQ4LjMzIDYxLjAzIDQ1My44MSA2NC40OSA0NTUuMzAgNzAuMjUgQzQ1NS44NSA3Mi4zNSA0NTUuODEgNzMuMDAgNDU1LjExIDczLjQ3IEM0NTQuNzcgNzMuNzAgNDU0LjczIDczLjcwIDQ1MS41OSA3My43MCBDNDQ3LjYyIDczLjcwIDQ0Ny41MSA3My42NiA0NDcuMDkgNzIuMjUgQzQ0Ni4zMiA2OS42OCA0NDQuMTEgNjguMjAgNDQxLjA1IDY4LjIwIEM0MzcuNTcgNjguMjAgNDM1LjE3IDY5LjY5IDQzNS4wMiA3MS45NSBDNDM0Ljg4IDc0LjE3IDQzNy4wMyA3NS44OCA0NDEuMzkgNzcuMDEgQzQ0Mi4wMyA3Ny4xNyA0NDIuOTEgNzcuNDIgNDQzLjM1IDc3LjU1IEM0NDMuNzkgNzcuNjggNDQ0LjUyIDc3Ljg4IDQ0NC45NyA3Ny45OSBDNDQ5LjE3IDc5LjA2IDQ1My4wMiA4MS4yNyA0NTQuNjUgODMuNTUgQzQ1Ni45OCA4Ni44MSA0NTcuMDIgOTEuODkgNDU0Ljc0IDk1LjQyIEM0NTIuMjYgOTkuMjggNDQ2LjMyIDEwMS40NCA0MzkuNzIgMTAwLjkwIFogTTIxMi45MCA4MS4wMCBBMjAuNiAyMC4wIDAgMSAwIDI1NC4xMCA4MS4wMCBBMjAuNiAyMC4wIDAgMSAwIDIxMi45MCA4MS4wMCBaIE0yMjEuOTAgODEuMDAgQTExLjU1IDExLjcgMCAxIDAgMjQ1LjAwIDgxLjAwIEExMS41NSAxMS43IDAgMSAwIDIyMS45MCA4MS4wMCBaIE0zMTguNTAgODEuMDAgQTIwLjY1IDIwLjAgMCAxIDAgMzU5LjgwIDgxLjAwIEEyMC42NSAyMC4wIDAgMSAwIDMxOC41MCA4MS4wMCBaIE0zMjcuNTAgODEuMDAgQTExLjYgMTEuNyAwIDEgMCAzNTAuNzAgODEuMDAgQTExLjYgMTEuNyAwIDEgMCAzMjcuNTAgODEuMDAgWiIvPjxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTIwMC4yMCA5LjcwIEwyMTAuMDAgOS43MCBMMjI0Ljk4IDQ4LjEwIEwyMTUuMzAgNDguMTAgTDIxMi42OSA0MS40MCBMMTk3LjUxIDQxLjQwIEwxOTQuOTAgNDguMTAgTDE4NS4yMiA0OC4xMCBaIE0yMDUuMTAgMjEuNjAgTDIxMC4xNyAzNC42MCBMMjAwLjAzIDM0LjYwIFoiLz48cGF0aCBkPSJNNjcuNDAgOS43MCBMNzYuMjAgOS43MCBMNzYuMjAgNDguMTAgTDY3LjQwIDQ4LjEwIFoiLz48cGF0aCBkPSJNOTQuMDAgOS43MCBMMTI3LjIwIDkuNzAgTDEyNy4yMCAxNy45MCBMOTQuMDAgMTcuOTAgWiIvPjxwYXRoIGQ9Ik0xMDYuMjAgOS43MCBMMTE1LjAwIDkuNzAgTDExNS4wMCA0OC4xMCBMMTA2LjIwIDQ4LjEwIFoiLz48cGF0aCBkPSJNMTQ0LjkwIDkuNzAgTDE3MC40MCA5LjcwIEwxNzAuNDAgMTcuMDAgTDE1My43MCAxNy4wMCBMMTUzLjcwIDI1LjAwIEwxNjguODAgMjUuMDAgTDE2OC44MCAzMi4zMCBMMTUzLjcwIDMyLjMwIEwxNTMuNzAgNDAuNzAgTDE3MC45MCA0MC43MCBMMTcwLjkwIDQ4LjEwIEwxNDQuOTAgNDguMTAgWiIvPjxwYXRoIGQ9Ik0xNTIuNDAgMTAwLjEwIEwxNTIuNDAgNjEuODAgTDE2MC41MCA2MS44MCBMMTczLjYwIDgwLjgwIEwxODYuNzAgNjEuODAgTDE5NC44MCA2MS44MCBMMTk0LjgwIDEwMC4xMCBMMTg2LjAwIDEwMC4xMCBMMTg2LjAwIDc3LjEwIEwxNzYuNTAgOTAuODAgTDE3MC43MCA5MC44MCBMMTYxLjIwIDc3LjEwIEwxNjEuMjAgMTAwLjEwIFoiLz48cGF0aCBkPSJNMjY5LjkwIDYxLjgwIEwzMDMuMjAgNjEuODAgTDMwMy4yMCA3MC4wMCBMMjY5LjkwIDcwLjAwIFoiLz48cGF0aCBkPSJNMjgyLjEwIDYxLjgwIEwyOTEuMDAgNjEuODAgTDI5MS4wMCAxMDAuMTAgTDI4Mi4xMCAxMDAuMTAgWiIvPjxwYXRoIGQ9Ik0zNzguMDAgNjEuODAgTDM4Ni45MCA2MS44MCBMMzg2LjkwIDEwMC4xMCBMMzc4LjAwIDEwMC4xMCBaIi8+PC9nPjxyZWN0IHg9IjIzMSIgeT0iMjMiIHdpZHRoPSIyMjAiIGhlaWdodD0iMTQiIGZpbGw9IiNDODIwMUYiLz48cmVjdCB4PSIxNCIgeT0iNzIiIHdpZHRoPSIxMjgiIGhlaWdodD0iMTQiIGZpbGw9IiMwMDAiLz48cGF0aCBmaWxsPSIjMDAwIiBkPSJNMjAuOSAxNDAuNzVRMTguODUgMTQwLjc1IDE2Ljk3IDE0MC4xNlExNS4xIDEzOS41NyAxNC4wIDEzOC42NUwxNS4xMiAxMzYuMTJRMTYuMTcgMTM2Ljk1IDE3LjcyIDEzNy41UTE5LjI3IDEzOC4wNSAyMC45IDEzOC4wNVEyMi4yNyAxMzguMDUgMjMuMTIgMTM3Ljc1UTIzLjk3IDEzNy40NSAyNC4zNyAxMzYuOTNRMjQuNzcgMTM2LjQyIDI0Ljc3IDEzNS43N1EyNC43NyAxMzQuOTcgMjQuMiAxMzQuNDhRMjMuNjIgMTM0LjAgMjIuNzEgMTMzLjcxUTIxLjggMTMzLjQyIDIwLjY4IDEzMy4xN1ExOS41NyAxMzIuOTIgMTguNDYgMTMyLjU4UTE3LjM1IDEzMi4yNSAxNi40MyAxMzEuNzFRMTUuNTIgMTMxLjE3IDE0Ljk1IDEzMC4yN1ExNC4zNyAxMjkuMzcgMTQuMzcgMTI3Ljk3UTE0LjM3IDEyNi41NSAxNS4xMyAxMjUuMzZRMTUuOSAxMjQuMTcgMTcuNDYgMTIzLjQ2UTE5LjAyIDEyMi43NSAyMS40MiAxMjIuNzVRMjMuMCAxMjIuNzUgMjQuNTUgMTIzLjE1UTI2LjEgMTIzLjU1IDI3LjI1IDEyNC4zTDI2LjIyIDEyNi44MlEyNS4wNSAxMjYuMTIgMjMuOCAxMjUuNzhRMjIuNTUgMTI1LjQ1IDIxLjQgMTI1LjQ1UTIwLjA1IDEyNS40NSAxOS4yMSAxMjUuNzdRMTguMzcgMTI2LjEgMTcuOTggMTI2LjYyUTE3LjYgMTI3LjE1IDE3LjYgMTI3LjgyUTE3LjYgMTI4LjYyIDE4LjE2IDEyOS4xMVExOC43MiAxMjkuNiAxOS42MyAxMjkuODdRMjAuNTUgMTMwLjE1IDIxLjY3IDEzMC40MVEyMi44IDEzMC42NyAyMy45MSAxMzEuMFEyNS4wMiAxMzEuMzIgMjUuOTMgMTMxLjg1UTI2Ljg1IDEzMi4zNyAyNy40MSAxMzMuMjdRMjcuOTcgMTM0LjE3IDI3Ljk3IDEzNS41NVEyNy45NyAxMzYuOTUgMjcuMjEgMTM4LjEzUTI2LjQ1IDEzOS4zMiAyNC44NyAxNDAuMDNRMjMuMyAxNDAuNzUgMjAuOSAxNDAuNzVaIE0zMy43OSAxNDAuNVYxMjMuMEg0Ni41N1YxMjUuNzJIMzcuMDRWMTMwLjI3SDQ1LjQ5VjEzMi45NUgzNy4wNFYxMzcuNzdINDYuOTJWMTQwLjVaIE01My4xNCAxNDAuNVYxMjMuMEg2MC4zMVE2My44MSAxMjMuMCA2NS44MCAxMjQuNjVRNjcuNzkgMTI2LjMgNjcuNzkgMTI5LjIyUTY3Ljc5IDEzMS4xNSA2Ni44OSAxMzIuNTNRNjUuOTkgMTMzLjkyIDY0LjM0IDEzNC42NVE2NC4yMSAxMzQuNzIgNjQuMDYgMTM0Ljc3TDY4LjA5IDE0MC41SDY0LjU5TDYxLjAxIDEzNS4zN1E2MC42OSAxMzUuNCA2MC4zNCAxMzUuNEg1Ni4zOVYxNDAuNVpNNTYuMzkgMTMyLjcySDYwLjE5UTYyLjM0IDEzMi43MiA2My40MyAxMzEuOFE2NC41MSAxMzAuODcgNjQuNTEgMTI5LjIyUTY0LjUxIDEyNy41NSA2My40MyAxMjYuNjVRNjIuMzQgMTI1Ljc1IDYwLjE5IDEyNS43NUg1Ni4zOVogTTc5LjE5IDE0MC41IDcxLjU0IDEyMy4wSDc1LjA2TDgwLjg5IDEzNi41TDg2Ljc2IDEyMy4wSDkwLjAxTDgyLjM5IDE0MC41WiBNOTQuODMgMTQwLjVWMTIzLjBIOTguMDhWMTQwLjVaIE0xMTMuNTEgMTQwLjc1UTExMS41MSAxNDAuNzUgMTA5Ljc5IDE0MC4wOFExMDguMDggMTM5LjQyIDEwNi44MiAxMzguMjFRMTA1LjU2IDEzNy4wIDEwNC44NiAxMzUuMzVRMTA0LjE2IDEzMy43IDEwNC4xNiAxMzEuNzVRMTA0LjE2IDEyOS44IDEwNC44NiAxMjguMTVRMTA1LjU2IDEyNi41IDEwNi44MyAxMjUuMjhRMTA4LjExIDEyNC4wNyAxMDkuODEgMTIzLjQxUTExMS41MSAxMjIuNzUgMTEzLjUzIDEyMi43NVExMTUuNjggMTIyLjc1IDExNy40NiAxMjMuNDhRMTE5LjIzIDEyNC4yMiAxMjAuNDYgMTI1LjY3TDExOC4zNiAxMjcuNjVRMTE3LjQxIDEyNi42MiAxMTYuMjMgMTI2LjExUTExNS4wNiAxMjUuNiAxMTMuNjggMTI1LjZRMTEyLjMxIDEyNS42IDExMS4xNyAxMjYuMDVRMTEwLjAzIDEyNi41IDEwOS4xOSAxMjcuMzJRMTA4LjM2IDEyOC4xNSAxMDcuODkgMTI5LjI3UTEwNy40MyAxMzAuNCAxMDcuNDMgMTMxLjc1UTEwNy40MyAxMzMuMSAxMDcuODkgMTM0LjIyUTEwOC4zNiAxMzUuMzUgMTA5LjE5IDEzNi4xN1ExMTAuMDMgMTM3LjAgMTExLjE3IDEzNy40NVExMTIuMzEgMTM3LjkgMTEzLjY4IDEzNy45UTExNS4wNiAxMzcuOSAxMTYuMjMgMTM3LjM4UTExNy40MSAxMzYuODcgMTE4LjM2IDEzNS44MkwxMjAuNDYgMTM3LjgyUTExOS4yMyAxMzkuMjUgMTE3LjQ2IDE0MC4wUTExNS42OCAxNDAuNzUgMTEzLjUxIDE0MC43NVogTTEyNS45NSAxNDAuNVYxMjMuMEgxMzguNzNWMTI1LjcySDEyOS4yMFYxMzAuMjdIMTM3LjY1VjEzMi45NUgxMjkuMjBWMTM3Ljc3SDEzOS4wOFYxNDAuNVogTTE3Ni42MyAxNDAuNzVRMTc0LjU4IDE0MC43NSAxNzIuNzAgMTQwLjE2UTE3MC44MyAxMzkuNTcgMTY5LjczIDEzOC42NUwxNzAuODUgMTM2LjEyUTE3MS45MCAxMzYuOTUgMTczLjQ1IDEzNy41UTE3NS4wMCAxMzguMDUgMTc2LjYzIDEzOC4wNVExNzguMDAgMTM4LjA1IDE3OC44NSAxMzcuNzVRMTc5LjcwIDEzNy40NSAxODAuMTAgMTM2LjkzUTE4MC41MCAxMzYuNDIgMTgwLjUwIDEzNS43N1ExODAuNTAgMTM0Ljk3IDE3OS45MyAxMzQuNDhRMTc5LjM1IDEzNC4wIDE3OC40NCAxMzMuNzFRMTc3LjUzIDEzMy40MiAxNzYuNDIgMTMzLjE3UTE3NS4zMCAxMzIuOTIgMTc0LjE5IDEzMi41OFExNzMuMDggMTMyLjI1IDE3Mi4xNyAxMzEuNzFRMTcxLjI1IDEzMS4xNyAxNzAuNjggMTMwLjI3UTE3MC4xMCAxMjkuMzcgMTcwLjEwIDEyNy45N1ExNzAuMTAgMTI2LjU1IDE3MC44NyAxMjUuMzZRMTcxLjYzIDEyNC4xNyAxNzMuMTkgMTIzLjQ2UTE3NC43NSAxMjIuNzUgMTc3LjE1IDEyMi43NVExNzguNzMgMTIyLjc1IDE4MC4yOCAxMjMuMTVRMTgxLjgzIDEyMy41NSAxODIuOTggMTI0LjNMMTgxLjk1IDEyNi44MlExODAuNzggMTI2LjEyIDE3OS41MyAxMjUuNzhRMTc4LjI4IDEyNS40NSAxNzcuMTMgMTI1LjQ1UTE3NS43OCAxMjUuNDUgMTc0Ljk0IDEyNS43N1ExNzQuMTAgMTI2LjEgMTczLjcyIDEyNi42MlExNzMuMzMgMTI3LjE1IDE3My4zMyAxMjcuODJRMTczLjMzIDEyOC42MiAxNzMuODkgMTI5LjExUTE3NC40NSAxMjkuNiAxNzUuMzcgMTI5Ljg3UTE3Ni4yOCAxMzAuMTUgMTc3LjQwIDEzMC40MVExNzguNTMgMTMwLjY3IDE3OS42NCAxMzEuMFExODAuNzUgMTMxLjMyIDE4MS42NyAxMzEuODVRMTgyLjU4IDEzMi4zNyAxODMuMTQgMTMzLjI3UTE4My43MCAxMzQuMTcgMTgzLjcwIDEzNS41NVExODMuNzAgMTM2Ljk1IDE4Mi45NCAxMzguMTNRMTgyLjE4IDEzOS4zMiAxODAuNjAgMTQwLjAzUTE3OS4wMyAxNDAuNzUgMTc2LjYzIDE0MC43NVogTTE4Ny4wNSAxNDAuNSAxOTQuOTMgMTIzLjBIMTk4LjEzTDIwNi4wMyAxNDAuNUgyMDIuNjNMMjAwLjg4IDEzNi40NUgxOTIuMTNMMTkwLjQwIDE0MC41Wk0xOTkuODAgMTMzLjkgMTk2LjUwIDEyNi4yNSAxOTMuMjMgMTMzLjlaIE0yMTAuODUgMTQwLjVWMTIzLjBIMjE0LjEwVjEzNy43NUgyMjMuMjVWMTQwLjVaIE0yMjguNDIgMTQwLjVWMTIzLjBIMjQxLjIwVjEyNS43MkgyMzEuNjdWMTMwLjI3SDI0MC4xMlYxMzIuOTVIMjMxLjY3VjEzNy43N0gyNDEuNTVWMTQwLjVaIE0yNTMuMTkgMTQwLjc1UTI1MS4xNCAxNDAuNzUgMjQ5LjI3IDE0MC4xNlEyNDcuMzkgMTM5LjU3IDI0Ni4yOSAxMzguNjVMMjQ3LjQyIDEzNi4xMlEyNDguNDcgMTM2Ljk1IDI1MC4wMiAxMzcuNVEyNTEuNTcgMTM4LjA1IDI1My4xOSAxMzguMDVRMjU0LjU3IDEzOC4wNSAyNTUuNDIgMTM3Ljc1UTI1Ni4yNyAxMzcuNDUgMjU2LjY3IDEzNi45M1EyNTcuMDcgMTM2LjQyIDI1Ny4wNyAxMzUuNzdRMjU3LjA3IDEzNC45NyAyNTYuNDkgMTM0LjQ4UTI1NS45MiAxMzQuMCAyNTUuMDAgMTMzLjcxUTI1NC4wOSAxMzMuNDIgMjUyLjk4IDEzMy4xN1EyNTEuODcgMTMyLjkyIDI1MC43NSAxMzIuNThRMjQ5LjY0IDEzMi4yNSAyNDguNzMgMTMxLjcxUTI0Ny44MiAxMzEuMTcgMjQ3LjI0IDEzMC4yN1EyNDYuNjcgMTI5LjM3IDI0Ni42NyAxMjcuOTdRMjQ2LjY3IDEyNi41NSAyNDcuNDMgMTI1LjM2UTI0OC4xOSAxMjQuMTcgMjQ5Ljc1IDEyMy40NlEyNTEuMzIgMTIyLjc1IDI1My43MiAxMjIuNzVRMjU1LjI5IDEyMi43NSAyNTYuODQgMTIzLjE1UTI1OC4zOSAxMjMuNTUgMjU5LjU0IDEyNC4zTDI1OC41MiAxMjYuODJRMjU3LjM0IDEyNi4xMiAyNTYuMDkgMTI1Ljc4UTI1NC44NCAxMjUuNDUgMjUzLjY5IDEyNS40NVEyNTIuMzQgMTI1LjQ1IDI1MS41MCAxMjUuNzdRMjUwLjY3IDEyNi4xIDI1MC4yOCAxMjYuNjJRMjQ5Ljg5IDEyNy4xNSAyNDkuODkgMTI3LjgyUTI0OS44OSAxMjguNjIgMjUwLjQ1IDEyOS4xMVEyNTEuMDIgMTI5LjYgMjUxLjkzIDEyOS44N1EyNTIuODQgMTMwLjE1IDI1My45NyAxMzAuNDFRMjU1LjA5IDEzMC42NyAyNTYuMjAgMTMxLjBRMjU3LjMyIDEzMS4zMiAyNTguMjMgMTMxLjg1UTI1OS4xNCAxMzIuMzcgMjU5LjcwIDEzMy4yN1EyNjAuMjcgMTM0LjE3IDI2MC4yNyAxMzUuNTVRMjYwLjI3IDEzNi45NSAyNTkuNTAgMTM4LjEzUTI1OC43NCAxMzkuMzIgMjU3LjE3IDE0MC4wM1EyNTUuNTkgMTQwLjc1IDI1My4xOSAxNDAuNzVaIE0zMDAuMDkgMTQwLjc1UTI5OC4wOSAxNDAuNzUgMjk2LjM4IDE0MC4wOFEyOTQuNjcgMTM5LjQyIDI5My40MCAxMzguMjFRMjkyLjE0IDEzNy4wIDI5MS40NCAxMzUuMzVRMjkwLjc0IDEzMy43IDI5MC43NCAxMzEuNzVRMjkwLjc0IDEyOS44IDI5MS40NCAxMjguMTVRMjkyLjE0IDEyNi41IDI5My40MiAxMjUuMjhRMjk0LjY5IDEyNC4wNyAyOTYuMzkgMTIzLjQxUTI5OC4wOSAxMjIuNzUgMzAwLjEyIDEyMi43NVEzMDIuMjcgMTIyLjc1IDMwNC4wNCAxMjMuNDhRMzA1LjgyIDEyNC4yMiAzMDcuMDQgMTI1LjY3TDMwNC45NCAxMjcuNjVRMzAzLjk5IDEyNi42MiAzMDIuODIgMTI2LjExUTMwMS42NCAxMjUuNiAzMDAuMjcgMTI1LjZRMjk4Ljg5IDEyNS42IDI5Ny43NSAxMjYuMDVRMjk2LjYyIDEyNi41IDI5NS43OCAxMjcuMzJRMjk0Ljk0IDEyOC4xNSAyOTQuNDggMTI5LjI3UTI5NC4wMiAxMzAuNCAyOTQuMDIgMTMxLjc1UTI5NC4wMiAxMzMuMSAyOTQuNDggMTM0LjIyUTI5NC45NCAxMzUuMzUgMjk1Ljc4IDEzNi4xN1EyOTYuNjIgMTM3LjAgMjk3Ljc1IDEzNy40NVEyOTguODkgMTM3LjkgMzAwLjI3IDEzNy45UTMwMS42NCAxMzcuOSAzMDIuODIgMTM3LjM4UTMwMy45OSAxMzYuODcgMzA0Ljk0IDEzNS44MkwzMDcuMDQgMTM3LjgyUTMwNS44MiAxMzkuMjUgMzA0LjA0IDE0MC4wUTMwMi4yNyAxNDAuNzUgMzAwLjA5IDE0MC43NVogTTMyMC43NCAxNDAuNzVRMzE4LjY5IDE0MC43NSAzMTYuOTYgMTQwLjA3UTMxNS4yNCAxMzkuNCAzMTMuOTYgMTM4LjE4UTMxMi42OSAxMzYuOTcgMzExLjk5IDEzNS4zM1EzMTEuMjkgMTMzLjcgMzExLjI5IDEzMS43NVEzMTEuMjkgMTI5LjggMzExLjk5IDEyOC4xNlEzMTIuNjkgMTI2LjUyIDMxMy45NiAxMjUuMzFRMzE1LjI0IDEyNC4xIDMxNi45NiAxMjMuNDJRMzE4LjY5IDEyMi43NSAzMjAuNzEgMTIyLjc1UTMyMi43NiAxMjIuNzUgMzI0LjQ4IDEyMy40MlEzMjYuMTkgMTI0LjEgMzI3LjQ2IDEyNS4zMVEzMjguNzQgMTI2LjUyIDMyOS40NCAxMjguMTZRMzMwLjE0IDEyOS44IDMzMC4xNCAxMzEuNzVRMzMwLjE0IDEzMy43IDMyOS40NCAxMzUuMzVRMzI4Ljc0IDEzNy4wIDMyNy40NiAxMzguMlEzMjYuMTkgMTM5LjQgMzI0LjQ4IDE0MC4wN1EzMjIuNzYgMTQwLjc1IDMyMC43NCAxNDAuNzVaTTMyMC43MSAxMzcuOVEzMjIuMDQgMTM3LjkgMzIzLjE2IDEzNy40NVEzMjQuMjkgMTM3LjAgMzI1LjExIDEzNi4xNlEzMjUuOTQgMTM1LjMyIDMyNi40MCAxMzQuMjFRMzI2Ljg2IDEzMy4xIDMyNi44NiAxMzEuNzVRMzI2Ljg2IDEzMC40IDMyNi40MCAxMjkuMjhRMzI1Ljk0IDEyOC4xNyAzMjUuMTEgMTI3LjMzUTMyNC4yOSAxMjYuNSAzMjMuMTYgMTI2LjA1UTMyMi4wNCAxMjUuNiAzMjAuNzEgMTI1LjZRMzE5LjM5IDEyNS42IDMxOC4yOCAxMjYuMDVRMzE3LjE2IDEyNi41IDMxNi4zMyAxMjcuMzNRMzE1LjQ5IDEyOC4xNyAzMTUuMDMgMTI5LjI4UTMxNC41NiAxMzAuNCAzMTQuNTYgMTMxLjc1UTMxNC41NiAxMzMuMDcgMzE1LjAzIDEzNC4yUTMxNS40OSAxMzUuMzIgMzE2LjMxIDEzNi4xNlEzMTcuMTQgMTM3LjAgMzE4LjI2IDEzNy40NVEzMTkuMzkgMTM3LjkgMzIwLjcxIDEzNy45WiBNMzM2LjE5IDE0MC41VjEyMy4wSDMzOS40NFYxMzcuNzVIMzQ4LjU5VjE0MC41WiBNMzUzLjc2IDE0MC41VjEyMy4wSDM1Ny4wMVYxMzcuNzVIMzY2LjE2VjE0MC41WiBNMzcxLjMzIDE0MC41VjEyMy4wSDM3NC41OFYxNDAuNVogTTM4Ny4zMyAxNDAuNzVRMzg1LjI4IDE0MC43NSAzODMuNDAgMTQwLjE2UTM4MS41MyAxMzkuNTcgMzgwLjQzIDEzOC42NUwzODEuNTUgMTM2LjEyUTM4Mi42MCAxMzYuOTUgMzg0LjE1IDEzNy41UTM4NS43MCAxMzguMDUgMzg3LjMzIDEzOC4wNVEzODguNzAgMTM4LjA1IDM4OS41NSAxMzcuNzVRMzkwLjQwIDEzNy40NSAzOTAuODAgMTM2LjkzUTM5MS4yMCAxMzYuNDIgMzkxLjIwIDEzNS43N1EzOTEuMjAgMTM0Ljk3IDM5MC42MyAxMzQuNDhRMzkwLjA1IDEzNC4wIDM4OS4xNCAxMzMuNzFRMzg4LjIzIDEzMy40MiAzODcuMTIgMTMzLjE3UTM4Ni4wMCAxMzIuOTIgMzg0Ljg5IDEzMi41OFEzODMuNzggMTMyLjI1IDM4Mi44NyAxMzEuNzFRMzgxLjk1IDEzMS4xNyAzODEuMzggMTMwLjI3UTM4MC44MCAxMjkuMzcgMzgwLjgwIDEyNy45N1EzODAuODAgMTI2LjU1IDM4MS41NyAxMjUuMzZRMzgyLjMzIDEyNC4xNyAzODMuODkgMTIzLjQ2UTM4NS40NSAxMjIuNzUgMzg3Ljg1IDEyMi43NVEzODkuNDMgMTIyLjc1IDM5MC45OCAxMjMuMTVRMzkyLjUzIDEyMy41NSAzOTMuNjggMTI0LjNMMzkyLjY1IDEyNi44MlEzOTEuNDggMTI2LjEyIDM5MC4yMyAxMjUuNzhRMzg4Ljk4IDEyNS40NSAzODcuODMgMTI1LjQ1UTM4Ni40OCAxMjUuNDUgMzg1LjY0IDEyNS43N1EzODQuODAgMTI2LjEgMzg0LjQyIDEyNi42MlEzODQuMDMgMTI3LjE1IDM4NC4wMyAxMjcuODJRMzg0LjAzIDEyOC42MiAzODQuNTkgMTI5LjExUTM4NS4xNSAxMjkuNiAzODYuMDcgMTI5Ljg3UTM4Ni45OCAxMzAuMTUgMzg4LjEwIDEzMC40MVEzODkuMjMgMTMwLjY3IDM5MC4zNCAxMzEuMFEzOTEuNDUgMTMxLjMyIDM5Mi4zNyAxMzEuODVRMzkzLjI4IDEzMi4zNyAzOTMuODQgMTMzLjI3UTM5NC40MCAxMzQuMTcgMzk0LjQwIDEzNS41NVEzOTQuNDAgMTM2Ljk1IDM5My42NCAxMzguMTNRMzkyLjg4IDEzOS4zMiAzOTEuMzAgMTQwLjAzUTM4OS43MyAxNDAuNzUgMzg3LjMzIDE0MC43NVogTTQwMC4yMyAxNDAuNVYxMjMuMEg0MDMuNDhWMTQwLjVaIE00MTkuMDAgMTQwLjc1UTQxNi45NSAxNDAuNzUgNDE1LjIyIDE0MC4wN1E0MTMuNTAgMTM5LjQgNDEyLjIyIDEzOC4xOFE0MTAuOTUgMTM2Ljk3IDQxMC4yNSAxMzUuMzNRNDA5LjU1IDEzMy43IDQwOS41NSAxMzEuNzVRNDA5LjU1IDEyOS44IDQxMC4yNSAxMjguMTZRNDEwLjk1IDEyNi41MiA0MTIuMjIgMTI1LjMxUTQxMy41MCAxMjQuMSA0MTUuMjIgMTIzLjQyUTQxNi45NSAxMjIuNzUgNDE4Ljk3IDEyMi43NVE0MjEuMDIgMTIyLjc1IDQyMi43NCAxMjMuNDJRNDI0LjQ1IDEyNC4xIDQyNS43MiAxMjUuMzFRNDI3LjAwIDEyNi41MiA0MjcuNzAgMTI4LjE2UTQyOC40MCAxMjkuOCA0MjguNDAgMTMxLjc1UTQyOC40MCAxMzMuNyA0MjcuNzAgMTM1LjM1UTQyNy4wMCAxMzcuMCA0MjUuNzIgMTM4LjJRNDI0LjQ1IDEzOS40IDQyMi43NCAxNDAuMDdRNDIxLjAyIDE0MC43NSA0MTkuMDAgMTQwLjc1Wk00MTguOTcgMTM3LjlRNDIwLjMwIDEzNy45IDQyMS40MiAxMzcuNDVRNDIyLjU1IDEzNy4wIDQyMy4zNyAxMzYuMTZRNDI0LjIwIDEzNS4zMiA0MjQuNjYgMTM0LjIxUTQyNS4xMiAxMzMuMSA0MjUuMTIgMTMxLjc1UTQyNS4xMiAxMzAuNCA0MjQuNjYgMTI5LjI4UTQyNC4yMCAxMjguMTcgNDIzLjM3IDEyNy4zM1E0MjIuNTUgMTI2LjUgNDIxLjQyIDEyNi4wNVE0MjAuMzAgMTI1LjYgNDE4Ljk3IDEyNS42UTQxNy42NSAxMjUuNiA0MTYuNTQgMTI2LjA1UTQxNS40MiAxMjYuNSA0MTQuNTkgMTI3LjMzUTQxMy43NSAxMjguMTcgNDEzLjI5IDEyOS4yOFE0MTIuODIgMTMwLjQgNDEyLjgyIDEzMS43NVE0MTIuODIgMTMzLjA3IDQxMy4yOSAxMzQuMlE0MTMuNzUgMTM1LjMyIDQxNC41NyAxMzYuMTZRNDE1LjQwIDEzNy4wIDQxNi41MiAxMzcuNDVRNDE3LjY1IDEzNy45IDQxOC45NyAxMzcuOVogTTQzNC40NCAxNDAuNVYxMjMuMEg0MzcuMTJMNDQ2Ljc3IDEzNC44NVYxMjMuMEg0NDkuOTlWMTQwLjVINDQ3LjMyTDQzNy42NyAxMjguNjVWMTQwLjVaIi8+PHJlY3QgeD0iMTUzLjg2IiB5PSIxMTkuMTUiIHdpZHRoPSIxLjUiIGhlaWdodD0iMjUuMjAiIGZpbGw9IiMwMDAiLz48cmVjdCB4PSIyNzQuNjUiIHk9IjExOS4xNSIgd2lkdGg9IjEuNSIgaGVpZ2h0PSIyNS4yMCIgZmlsbD0iIzAwMCIvPjwvc3ZnPg==");height:52px}
+  body.v2 header .shop{color:var(--steel);font-size:13px}
+  body.v2 header .bar{display:none}
+  body.v2 .hello{padding:26px 16px 4px}
+  body.v2 h1{font:600 30px/1.1 var(--sans);font-stretch:112%;letter-spacing:-.02em;text-transform:none;margin:0 0 8px;text-wrap:balance}
+  body.v2 .hello .muted{font-size:15px!important;line-height:1.5}
+  body.v2 h2{font:600 19px/1.2 var(--sans);font-stretch:108%;letter-spacing:-.01em;text-transform:none;border-bottom:0;padding-bottom:0;margin:34px 16px 0}
+  body.v2 .eyebrow{display:none}
+  body.v2 .veh b,body.v2 .facts b{font-size:12.5px;letter-spacing:0;text-transform:none;font-weight:500}
+  body.v2 .veh,body.v2 .facts{font-size:15px}
+  body.v2 .now{display:none}
+  body.v2 .v2-facts .facts{margin-top:0}
+  body.v2 .note{border-left:1px solid var(--hairline);background:var(--sub)}
+  body.v2 .job h3{font-size:18px;font-stretch:105%}
+  body.v2 summary{font-size:14px;padding:13px 16px}
+  body.v2 .btn{background:var(--ink);letter-spacing:0;text-transform:none;font-size:15.5px;font-weight:600;min-height:52px}
+  body.v2 .btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--ink)}
+  body.v2 .cta{background:var(--surface);color:var(--ink);border-top:1px solid var(--hairline);box-shadow:0 -10px 30px -18px rgba(11,11,12,.35)}
+  body.v2 .cta small{color:var(--steel);letter-spacing:0;text-transform:none;font-size:12.5px}
+  body.v2 .cta b{font-family:var(--mono)}
+  body.v2 .stepnames,body.v2 .steps{display:none}
+  .trk{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .trk li{min-width:0}
+  .trk i{display:block;height:6px;background:var(--sub);transform-origin:left}
+  .trk li.on i{background:var(--ink)} .trk li.cur i{background:var(--red)}
+  .trk span{display:block;margin-top:8px;font-size:12px;line-height:1.25;color:var(--steel);overflow-wrap:anywhere}
+  .trk li.on span{color:var(--graphite)} .trk li.cur span{color:var(--ink);font-weight:700}
+  .v2-total{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .v2-total span{display:block;font-size:13px;color:var(--steel)}
+  .v2-total b{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:2px 0 4px}
+  .v2-total small{display:block;font-size:13px;color:var(--steel)}
+  .v2-total .btn{flex:0 0 auto;padding-left:22px;padding-right:22px}
+  body.v2 .choice button,body.v2 label,body.v2 .jnotes b,body.v2 .copyrow button,body.v2 .methods button,body.v2 .pay-amt button,body.v2 .readterms,body.v2 .decline,body.v2 .clear{text-transform:none;letter-spacing:0}
+  body.v2 .choice button{font-size:15px;font-weight:600;min-height:50px}
+  body.v2 label,body.v2 .jnotes b{font-size:13px;font-weight:600;color:var(--steel)}
+  body.v2 .job.approved,body.v2 .job.prior{box-shadow:none}
+  body.v2 .job.approved{border-color:var(--ink)}
+  body.v2 .was-ok,body.v2 .is-new{text-transform:none;letter-spacing:0;font-size:12px}
+  body.v2 .job>.muted{padding:0 16px 12px}
+  body.v2 .req-tag{text-transform:none;letter-spacing:0}
+  body.v2 .task{font-size:15px}
+  body.v2 .gal{gap:6px}
+  @media (prefers-reduced-motion:no-preference){
+    body.enter .trk li.on i,body.enter .trk li.cur i{animation:stepFill .45s var(--ease) both;animation-delay:calc(.15s + var(--i,0) * .08s)}
+    body.enter .v2-total b{animation:tickUp .5s var(--ease) .2s both}
+  }
   @keyframes fadeIn{from{opacity:0}}
   @keyframes sheetUp{from{opacity:0;transform:translateY(28px) scale(.985);filter:blur(3px)}}
   @keyframes ctaUp{from{transform:translateY(100%)}}
@@ -346,6 +396,9 @@
 <script>
 (()=>{
   const sb=window.supabase.createClient("https://asobgojrhatjpazgwnjp.supabase.co","sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9",{auth:{persistSession:false}});
+  // 2026 brand redesign of this page. Off for customers until it is approved; the demo copy turns it on.
+  const V2=!!window.__CITEA_V2; if(V2) document.body.classList.add("v2");
+  document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("#v2Jump")){ const t=document.getElementById("signH")||document.getElementById("agreeBox"); if(t) t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}); } });
   const rawHash=(location.hash||"").replace(/^#/,"").trim();
   const hashParts=rawHash.split("&"), firstPart=hashParts[0];
   let autoPrint=hashParts.includes("print=1");
@@ -388,10 +441,11 @@
     const real=jobs.filter(x=>!x.fee), fresh=real.filter(x=>!prior.has(x.key)), syncFees=()=>{ const any=real.some(x=>pick[x.key]); jobs.filter(x=>x.fee).forEach(x=>pick[x.key]=any); };
     const line=(d,sub,amt)=>`<div class="ln"><span>${esc(d)}<small>${sub}</small></span><span>${amt}</span></div>`;
     $("#main").innerHTML=`
-      ${sm?stepsHTML("estimate"):""}
-      <div class="hello"><div class="eyebrow">${sm&&sm.updated?"Updated estimate":"Estimate for approval"}</div><h1>Hi ${esc(s.first||"there")}</h1>
+      ${sm&&!V2?stepsHTML("estimate"):""}
+      <div class="hello">${V2?`<h1>${sm&&sm.updated?"Your updated estimate":"Your estimate"}${s.first?", "+esc(s.first):""}</h1>`:`<div class="eyebrow">${sm&&sm.updated?"Updated estimate":"Estimate for approval"}</div><h1>Hi ${esc(s.first||"there")}</h1>`}
         ${sm&&sm.note?`<div class="card note" style="margin:10px 0 8px">${sm.note}</div>`:""}
         <div class="muted" style="font-size:14px">${hasPrior?"Work you already approved stays approved. You only need to decide on the new work below.":legacy||real.length<2?"Review the work below. If it looks right, approve and sign at the bottom.":"Each job below can be approved or declined on its own. Then sign at the bottom."}</div></div>
+      ${V2?`${sm?stepsHTML("estimate"):""}<section><div class="card v2-total"><div><span>Estimate total</span><b class="mono">${money(s.total||0)}</b><small>${real.length} job${real.length===1?"":"s"} \u00b7 parts, labor and tax included</small></div><button class="btn" id="v2Jump" type="button">Review and sign</button></div></section>`:""}
       <section><div class="card veh">
         <div><b>Vehicle</b>${esc(s.vehicle||"")}</div><div><b>Mileage</b><span class="mono">${esc(s.mileage||"\u2014")}</span></div>
         <div><b>VIN</b><span class="mono">${esc(s.vin||"\u2014")}</span></div><div><b>Estimate date</b>${esc(s.date?new Date(s.date+"T12:00").toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}):"")}</div>
@@ -400,7 +454,7 @@
       <section>${jobs.map(x=>`<div class="card job approved${prior.has(x.key)?" prior":""}" data-job="${esc(x.key)}"><div class="job-top"><h3>${esc(x.title)}${prior.has(x.key)?'<span class="was-ok">Already approved</span>':hasPrior&&!x.fee?'<span class="is-new">New</span>':""}</h3>
         <div class="jt"><span>${x.tax?"Incl. tax":"Total"}</span><b>${money(x.total)}</b></div></div>
         ${x.notes?`<div class="jnotes"><b>Notes</b>${esc(x.notes)}</div>`:""}
-        <details${prior.has(x.key)?"":" open"}><summary>Parts &amp; labor</summary><div class="lines">
+        <details${prior.has(x.key)||(V2&&real.length>2)?"":" open"}><summary>Parts &amp; labor</summary><div class="lines">
           ${shownLabor(x).map(l=>line(l.desc,"Labor"+(l.flat?"":` \u00b7 ${Number(l.hours).toFixed(1)} hr`),money(l.amount))).join("")}
           ${(x.parts||[]).map(p=>line(p.desc,"Part \u00b7 qty "+p.qty,money(p.amount))).join("")}
           ${x.tax?line("Sales tax","On parts",money(x.tax)):""}
@@ -533,7 +587,9 @@
   const fmtWhen=v=>{ if(!v) return ""; const d=new Date(typeof v==="number"?v:v); return isNaN(d)?String(v):d.toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}); };
   const fmtDay=v=>{ if(!v) return ""; const d=new Date(/^\d{4}-\d\d-\d\d$/.test(v)?v+"T12:00":v); return isNaN(d)?String(v):`${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}/${d.getFullYear()}`; };
   let st=null, payAmt=null, payMethod="cashzelle", stTimer=null, justDecided="";
-  const stepsHTML=status=>{ const cur=STEP_OF[status]??0; return `<section><div class="card" style="margin-top:14px">
+  const stepsHTML=status=>{ const cur=STEP_OF[status]??0;
+    if(V2) return `<section><ol class="trk" aria-label="Repair progress">${STEPS.map((x,i)=>`<li class="${i<cur?"on":i===cur?"cur":""}" style="--i:${i}"${i===cur?' aria-current="step"':""}><i></i><span>${x[1]}</span></li>`).join("")}</ol></section>`;
+    return `<section><div class="card" style="margin-top:14px">
       <div class="steps">${STEPS.map((x,i)=>`<div class="${i<cur?"on":i===cur?"cur":""}" style="--i:${i}"></div>`).join("")}</div>
       <div class="stepnames">${STEPS.map((x,i)=>`<span class="${i===cur?"cur":""}">${x[1]}</span>`).join("")}</div></div></section>`; };
   const paidOf=pays=>r2(pays.reduce((a,p)=>a+(p.kind==="refund"?-1:1)*(Number(p.amount||0)+Number(p.discount||0)),0));
@@ -717,7 +773,7 @@
   function statusHTML(d){
     const s=d.snapshot||{}, jobs=jobsOf(s), done=d.done_lines||{}, pays=d.payments||[];
     const total=r2(s.total||0), bal=Math.max(0,r2(total-paidOf(pays)));
-    const lines=jobs.flatMap(x=>shownLabor(x).map(l=>({...l,job:x.title,jobKey:x.key}))), jw=d.job_work||{};
+    const lines=jobs.filter(x=>!(V2&&x.fee)).flatMap(x=>shownLabor(x).map(l=>({...l,job:x.title,jobKey:x.key}))), jw=d.job_work||{};
     // what the technician is doing on each job right now (started / working now)
     const workNote=l=>{ const w=jw[l.jobKey]; if(!w||!w.started) return "Not started yet"; return w.active?"Technician is working on this now":`Started ${esc(fmtWhen(Number(w.started)))} \u00b7 paused`; };
     const doneN=lines.filter(l=>l.id&&done[l.id]).length;
@@ -729,33 +785,39 @@
           <div>${esc(l.desc)}<small>${ok?"Done":invoice?"Not done":workNote(l)}${jobs.length>1&&l.job!==l.desc?" \u00b7 "+esc(l.job):""}</small></div></div>`; }).join("")}
       </div></section>`:"";
     if(invoice) return `
-      ${stepsHTML(d.status)}
-      <div class="hello"><div class="eyebrow">${picked?"Picked up":"Ready for pickup"}</div><h1>${picked?"Thank you":"Your car is ready"}${s.first?", "+esc(s.first):""}</h1>
+      ${V2?"":stepsHTML(d.status)}
+      <div class="hello">${V2?"":`<div class="eyebrow">${picked?"Picked up":"Ready for pickup"}</div>`}<h1>${picked?"Thank you":"Your car is ready"}${s.first?", "+esc(s.first):""}</h1>
         <div class="muted" style="font-size:14px">${picked?"Here's your final invoice for your records.":`Your ${esc(s.vehicle||"vehicle")} is ready for pickup.${bal>0.004?" Your final invoice and payment options are below.":""}`}</div></div>
+      ${V2?`${stepsHTML(d.status)}<section><div class="card v2-total"><div><span>${bal>0.004?"Balance due":"Balance"}</span><b class="mono">${money(bal)}</b><small>${bal>0.004?`Invoice total ${money(total)}`:"Paid in full. Thank you."}</small></div></div></section>`:""}
       ${bal>0.004?`<h2>Pay</h2>${payHTML(d,bal)}`:""}
       <h2>Final invoice</h2>
       <section><div class="card" style="padding:0;overflow:hidden">${invoiceHTML(d)}</div>
         <button class="btn ghost printbtn" id="printInv" type="button">Save receipt as PDF or print</button></section>
-      ${bal<=0.004?payHTML(d,bal):""}
+      ${bal<=0.004&&!V2?payHTML(d,bal):""}
       ${preCardHTML(d)}${inspHTML(d)}
       ${photosHTML(d)}
 
       ${footer}`;
     // repair in progress (approved)
+    const nowTxt=d.status==="waiting_parts"?(d.wait_reason==="customer"?"Waiting on you \u2014 we'll reach out":d.wait_reason==="parts"?"Waiting for parts":"Your repair is in progress"):(NOW_TEXT[d.status]||"In the shop");
+    const crew=(d.crew||[]).filter(Boolean);
     return `
-      ${stepsHTML(d.status)}
-      <div class="hello"><div class="eyebrow">Your repair</div><h1>Hi ${esc(s.first||"there")}</h1>
+      ${V2?"":stepsHTML(d.status)}
+      <div class="hello">${V2?`<h1>${esc(nowTxt)}</h1>`:`<div class="eyebrow">Your repair</div><h1>Hi ${esc(s.first||"there")}</h1>`}
         <div class="muted" style="font-size:14px">${esc(s.vehicle||"Your vehicle")}${s.vin?`<div class="mono" style="font-size:13px;margin-top:2px;letter-spacing:.04em;word-break:break-all">VIN ${esc(String(s.vin))}</div>`:""}</div></div>
       ${justDecided==="approved"?`<section><div class="card seal"><div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div style="font-size:14px;line-height:1.5"><b>Thank you \u2014 we have your approval.</b><br><span class="muted">You'll get a text when your car is ready.</span></div></div></section>`:""}
-      <section><div class="card">
+      ${V2?stepsHTML(d.status):""}
+      <section><div class="card${V2?" v2-facts":""}">
         <div class="now">${esc(d.status==="waiting_parts"?(d.wait_reason==="customer"?"Waiting on you \u2014 we'll reach out":d.wait_reason==="parts"?"Waiting for parts":"Your repair is in progress"):(NOW_TEXT[d.status]||"In the shop"))}</div>
         <div class="facts">
           <div><b>Repair started</b>${d.started_ms?esc(fmtWhen(Number(d.started_ms))):"Not started yet"}</div>
           ${ap?`<div><b>Approved</b>${esc(fmtWhen(ap.at))}${ap.signer?" by "+esc(ap.signer):""}</div>`:""}
+          ${V2&&crew.length?`<div><b>Technician${crew.length>1?"s":""}</b>${esc(crew.join(", "))}</div>`:""}
+          ${V2&&d.updated_at?`<div><b>Last update</b>${esc(fmtWhen(d.updated_at))}</div>`:""}
         </div></div></section>
-      ${workHTML}
+      ${workHTML}${V2?photosHTML(d):""}
       ${notesHTML(d)}${preCardHTML(d)}${inspHTML(d)}
-      ${photosHTML(d)}
+      ${V2?"":photosHTML(d)}
       <h2>Approved estimate</h2>
       <section><button class="btn ghost printbtn" id="printInv" type="button" style="margin-top:0">Save a copy as PDF or print</button></section>
       <section>${jobs.map(x=>`<div class="card job"><div class="job-top"><h3>${esc(x.title)}</h3>
