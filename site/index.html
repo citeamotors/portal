@@ -1525,6 +1525,63 @@
   html[data-theme="dark"] .btn:not(.ghost):not(.red):not(.danger),html[data-theme="dark"] .nav .count:not(.red),html[data-theme="dark"] .khead .n,html[data-theme="dark"] .avatar,html[data-theme="dark"] .totals .t-head{color:#0B0B0C}
   html[data-theme="dark"] .btn:not(.ghost):not(.red):not(.danger):hover{background:#fff;border-color:#fff}
   .nav .count.red{background:var(--red);color:#fff}
+
+  /* ---------- Today ---------- */
+  .td-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:18px}
+  .td-date{font:600 clamp(26px,3.2vw,38px)/1.05 var(--sans);font-stretch:118%;letter-spacing:-.02em;text-wrap:balance}
+  .td-sum{margin:8px 0 0;color:var(--steel);font-size:15px}
+  .td-acts{display:flex;gap:8px;flex-wrap:wrap}
+  .td-pipe{grid-template-columns:repeat(5,1fr);margin-top:0}
+  .td-pipe .stat{background:var(--surface);border:0;border-left:1px solid var(--hairline);text-align:left;font:inherit;color:inherit;cursor:pointer;transition:background-color .16s}
+  .td-pipe .stat:first-child{border-left:0}
+  .td-pipe .stat{display:flex;flex-direction:column;justify-content:flex-start}
+  .td-pipe .stat:hover{background:var(--paper)}
+  .td-cap{margin:14px 0 20px}
+  .td-capbar{position:relative;height:8px;background:var(--sub)}
+  .td-capbar i{position:absolute;left:0;top:0;bottom:0;background:var(--green);transform-origin:left}
+  .td-cap.yellow .td-capbar i{background:#E0A100} .td-cap.red .td-capbar i{background:var(--red)}
+  .td-capbar s{position:absolute;top:-3px;width:2px;height:14px;background:var(--steel)}
+  .td-capline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--steel)}
+  .td-capline b{color:var(--ink);font-size:14px}
+  .td-cap.red .td-capline span:last-child{color:var(--red);font-weight:600}
+  .td-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:20px;align-items:start}
+  .td-side{display:grid;gap:20px}
+  .td-row{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--hairline)}
+  .card-head+.td-row{border-top:0;padding-top:2px}
+  .td-mark{align-self:stretch;background:var(--hairline)}
+  .td-row.red .td-mark{background:var(--red)} .td-row.green .td-mark{background:var(--green)} .td-row.ink .td-mark{background:var(--ink)}
+  .td-txt{display:flex;flex-direction:column;min-width:0;text-align:left}
+  .td-txt b{font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
+  .td-txt span{color:var(--steel);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+  .td-row .btn{min-width:124px}
+  .td-more{display:block;margin:12px 0 0;min-height:40px}
+  .td-appt,.td-tech{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:56px;padding:10px 0;background:none;border:0;border-top:1px solid var(--hairline);font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .card-head+.td-appt,.card-head+.td-tech{border-top:0}
+  .td-appt:hover .td-txt b,.td-tech:hover .td-txt b{text-decoration:underline;text-underline-offset:3px}
+  .td-time{font-size:13px;font-weight:600;min-width:74px}
+  .td-appt.past{opacity:.55}
+  .td-appt.next .td-time{box-shadow:inset 3px 0 0 var(--red);padding-left:10px;margin-left:-13px}
+  .td-foot{border-top:1px solid var(--hairline);padding-top:12px;margin-top:4px;color:var(--steel);font-size:13px}
+  .td-dot{width:10px;height:10px;background:var(--hairline)}
+  .td-tech.k0 .td-dot{background:var(--red)} .td-tech.k1 .td-dot{background:var(--green)}
+  .td-tech.k2 .td-txt b{color:var(--steel)}
+  .td-n{color:var(--steel);font-size:13px;white-space:nowrap} .td-n b{color:var(--ink);font-size:15px}
+  .td-money{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:11px 0;border-top:1px solid var(--hairline)}
+  .card-head+.td-money{border-top:0}
+  .td-money span{color:var(--steel)} .td-money b{font-size:16px}
+  @media (max-width:1000px){ .td-grid{grid-template-columns:1fr} }
+  @media (max-width:700px){
+    .td-pipe{grid-template-columns:repeat(5,1fr)!important} .td-pipe .stat{padding:12px 8px;min-width:0}
+    .td-pipe .stat b{font-size:22px} .td-pipe .stat span{font-size:11px;line-height:1.25;display:block}
+    .td-acts{width:100%} .td-acts .btn{flex:1 1 0;padding-left:8px;padding-right:8px}
+    .td-row{gap:10px} .td-row .btn{min-width:0;padding-left:12px;padding-right:12px}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    #view.view-in .td-row,#view.view-in .td-appt,#view.view-in .td-tech{animation:pRise .5s var(--ease) both;animation-delay:calc(.12s + var(--k,0) * 45ms)}
+    #view.view-in .td-capbar i{animation:tdGrow .9s var(--ease) .15s both}
+    .td-tech.k0 .td-dot{animation:demoLive 1.6s ease-in-out infinite}
+  }
+  @keyframes tdGrow{from{transform:scaleX(0)}}
 </style>
 </head>
 <body>
@@ -2042,7 +2099,7 @@
     if(me&&hiddenAt&&Date.now()-hiddenAt>15000) resync(); hiddenAt=0; });
   addEventListener("online",()=>{ if(me){ queuePush(); resync(); } });
   addEventListener("pageshow",e=>{ if(e.persisted&&me) resync(); });
-  const LIVE_TABS=new Set(["wip","calendar","board","customers","inventory","reports","timesheets","clock","jobs","training","team","earnings"]);
+  const LIVE_TABS=new Set(["today","wip","calendar","board","customers","inventory","reports","timesheets","clock","jobs","training","team","earnings"]);
   // background updates must not jump the screen: remember when someone last touched it, and keep scroll spots and open sections when it redraws
   let lastTouch=0; ["pointerdown","keydown","input","wheel","touchmove"].forEach(ev=>addEventListener(ev,e=>{ if(e.target&&e.target.closest&&e.target.closest("#view")) lastTouch=Date.now(); },{passive:true,capture:true}));
   const touchedRecently=(ms=8000)=>Date.now()-lastTouch<ms;
@@ -2062,7 +2119,7 @@
       if(!me) return; updateChrome();
       const busy=$("#modalRoot").children.length || (document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#view")&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
       if(busy||!LIVE_TABS.has(tab)||touchedRecently()) { renderTimer=setTimeout(scheduleRender,2000); return; }
-      keepView(()=>{ if(tab==="jobs"&&viewJobs.open) viewJobs(); else show(tab); });
+      keepView(()=>{ show.bg=true; try{ if(tab==="jobs"&&viewJobs.open) viewJobs(); else show(tab); } finally{ show.bg=false; } });
     },350);
   }
   // pull down at the very top of the page to refresh (saves your changes first)
@@ -2439,9 +2496,10 @@
   })();
   document.querySelector(".side-user").addEventListener("click", e=>{ if(e.target.closest("#logoutBtn")) return; $("#app").classList.remove("nav-open"); show("settings"); });
   $("#logoutBtn").addEventListener("click", logout);
-  document.querySelector(".side-logo img").addEventListener("click", ()=>{ if(!me) return; $("#app").classList.remove("nav-open"); show(me.role==="manager"?"wip":homeTab()); });
+  document.querySelector(".side-logo img").addEventListener("click", ()=>{ if(!me) return; $("#app").classList.remove("nav-open"); show(me.role==="manager"?"today":homeTab()); });
 
   const ICONS = {
+    today:'<path d="M3 11.5 12 4l9 7.5V20H3z"/><path d="M9.5 20v-6h5v6"/>',
     parts:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
     wip:'<path d="M3 4h5v16H3zM10 4h5v10h-5zM17 4h4v13h-4z"/>',
     board:'<path d="M4 5h16M4 12h16M4 19h10"/><circle cx="19" cy="19" r="2"/>',
@@ -2464,7 +2522,7 @@
     earnings:'<rect x="2" y="6" width="20" height="13"/><circle cx="12" cy="12.5" r="3"/><path d="M6 9.5v6M18 9.5v6"/>'
   };
   const SHORT_TITLES = {wip:"In Progress",forsale:"For Sale",leads:"Leads",collision:"Collision",bodyjobs:"Body Jobs"};
-  const TITLES = {inbox:"Messages",settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",aiuse:"AI Activity",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Cars for Sale",leads:"Website Leads",team:"Team",earnings:"Earnings"};
+  const TITLES = {today:"Today",inbox:"Messages",settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",aiuse:"AI Activity",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Cars for Sale",leads:"Website Leads",team:"Team",earnings:"Earnings"};
   let chromeTick=null;
 
   const roleLabel=u=>{ const r=roleOfU(u); return r?r.name:u.dbRole==="owner"?"Owner":u.dbRole==="gm"?"Manager":"Technician"; };
@@ -2479,7 +2537,7 @@
     const mgr = me.role==="manager";
     TITLES.reports=me.finance?"Accounting":"Reports";
     const groups = (mgr
-      ? [["Shop",["wip","calendar","board","customers","inventory","parts",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),...(worksOnCars(me)&&me.dbRole!=="owner"?[["My work",["jobs"]]]:[]),["Website",["forsale","leads"]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[]),"aiuse"]]]
+      ? [["Shop",["today","wip","calendar","board","customers","inventory","parts",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),...(worksOnCars(me)&&me.dbRole!=="owner"?[["My work",["jobs"]]]:[]),["Website",["forsale","leads"]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[]),"aiuse"]]]
       : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","inbox","parts","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr&&(canPage("team")||canPage("timesheets"))||k==="logins"||k==="aiuse"&&mgr&&canPage("team")||(k!=="team"&&k!=="aiuse"&&canPage(k)))]).filter(([g,keys])=>keys.length);
     $("#tabs").innerHTML = groups.map(([g,keys])=>`<div class="sect">${g}</div>`+keys.map(k=>
       `<button data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${TITLES[k]}</span>${k==="leads"?'<span class="count red hidden" id="leadCount"></span>':""}${k==="wip"?'<span class="count" id="wipCount"></span>':""}${k==="parts"?'<span class="count red hidden" id="partsCount"></span>':""}${k==="inbox"?'<span class="count red hidden" id="msgCount"></span>':""}</button>`).join("")).join("");
@@ -2510,7 +2568,7 @@
     else if(qm){ try{ history.replaceState(null,"",location.pathname); }catch(e){} show(mgr?"settings":homeTab());
       toast({connected:"QuickBooks connected",cancelled:"QuickBooks connection cancelled",expired:"That took too long \u2014 try Connect QuickBooks again"}[qm[1]]||"Couldn't connect QuickBooks \u2014 try again"); }
     else if(wm && db.jobs.some(j=>j.id===wm[1])) openWorksheet(wm[1]);
-    else { setRoute.first=true; if(!goRoute(location.hash)) show(mgr?"wip":homeTab()); setRoute.first=false; }
+    else { setRoute.first=true; if(!goRoute(location.hash)) show(mgr?"today":homeTab()); setRoute.first=false; }
     if(mgr){ setTimeout(()=>qboSync(null,true),4000); setInterval(()=>{ if(document.visibilityState==="visible") qboSync(null,true); },180000); }
   }
   function updateChrome(){
@@ -2536,14 +2594,14 @@
     const [ ,a,b]=m;
     if(a==="wo"&&b){ const x=decodeURIComponent(b); const j=db.jobs.find(j=>String(j.number)===x||j.id===x); if(j&&me.role==="manager"){ openWO(j.id); return true; } return false; }
     const t=tabOfSlug(a);
-    const known=["inbox","wip","calendar","board","customers","inventory","reports","collision","forsale","leads","team","clock","training","logins","aiuse","settings","timesheets","earnings","jobs","bodyjobs"];
+    const known=["today","inbox","wip","calendar","board","customers","inventory","reports","collision","forsale","leads","team","clock","training","logins","aiuse","settings","timesheets","earnings","jobs","bodyjobs"];
     if(!known.includes(t)) return false;
     if(me.role!=="manager"&&t!=="settings"&&!document.querySelector(`#tabs button[data-tab="${t}"]`)) return false;
     if(t==="reports"&&b&&REP_CATS.some(c=>c[0]===b)) viewReports.cat=b;
     if(t==="team") viewTeam.open=null;
     show(t); return true;
   }
-  window.addEventListener("popstate",()=>{ if(!me) return; closeModal(); routeQuiet=true; try{ if(!goRoute(location.hash)) show(me.role==="manager"?"wip":homeTab()); } finally{ routeQuiet=false; } });
+  window.addEventListener("popstate",()=>{ if(!me) return; closeModal(); routeQuiet=true; try{ if(!goRoute(location.hash)) show(me.role==="manager"?"today":homeTab()); } finally{ routeQuiet=false; } });
 
   window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); window.__installEvt=e; });
   function show(t){
@@ -2562,8 +2620,8 @@
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t||(b.dataset.tab==="team"&&(t==="timesheets"||t==="earnings"))));
     $("#pageTitle").textContent = (innerWidth<=480&&SHORT_TITLES[t])||TITLES[t]||"";
     document.querySelector(".topbar").classList.remove("search-open");
-    ({inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,aiuse:viewAiUse,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
-    updateChrome(); window.scrollTo(0,0); viewIn(); logAct("page",TITLES[t]||t);
+    ({today:viewToday,inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,aiuse:viewAiUse,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
+    updateChrome(); window.scrollTo(0,0); if(!show.bg){ viewIn(); logAct("page",TITLES[t]||t); }
     setRoute("#"+slugOf(t)+(t==="reports"&&viewReports.cat?"/"+viewReports.cat:""));
   }
 
@@ -4318,7 +4376,7 @@
   const bankStore=t=>(payeeName(t).toLowerCase().match(/^(amazon|ebay|walmart|apple cash|costco|sam's club|uber|copart)/)||[])[1]||"";
   // ---- Amazon Business order reports: show what each Amazon charge bought, instead of just "Amazon"
   const isAmz=t=>bankStore(t)==="amazon"||/amazon|amzn/i.test(String(t.name||"")+" "+String(t.merchant||""));
-  function csvRows(txt){ const out=[]; let row=[], f="", q=false; txt=String(txt||"").replace(/^﻿/,"");
+  function csvRows(txt){ const out=[]; let row=[], f="", q=false; txt=String(txt||"").replace(/^\ufeff/,"");
     for(let i=0;i<txt.length;i++){ const ch=txt[i];
       if(q){ if(ch==='"'){ if(txt[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=ch; continue; }
       if(ch==='"') q=true; else if(ch===","){ row.push(f); f=""; } else if(ch==="\n"||ch==="\r"){ if(ch==="\r"&&txt[i+1]==="\n") i++; row.push(f); f=""; if(row.some(x=>x.trim()!=="")) out.push(row); row=[]; } else f+=ch; }
@@ -4364,7 +4422,7 @@
     pass((t,a)=>{ for(const o of orders) for(const it of (o.items||[])){ const key=o.order_id+"|i|"+it.title+"|"+it.amount; if(!used.has(key)&&eq(it.amount,a)&&near(t.date,o.order_date,-1,30)) return {key,order:o,items:[it]}; } });
     return map;
   }
-  const amzText=m=>m?m.items.map(i=>(i.qty>1?i.qty+"× ":"")+i.title.replace(/\s+/g," ").slice(0,70)).join("; ").slice(0,200):"";
+  const amzText=m=>m?m.items.map(i=>(i.qty>1?i.qty+"\u00d7 ":"")+i.title.replace(/\s+/g," ").slice(0,70)).join("; ").slice(0,200):"";
   const amzFor=t=>(bank.amzMap&&bank.amzMap.get(t.id))||null;
   async function loadAmazon(){ const since=new Date(Date.now()-180*dayMs).toISOString().slice(0,10);
     const r=await sb.from("amazon_orders").select("*").gte("order_date",since).order("order_date",{ascending:false}).limit(3000); bank.amz=r.error?[]:(r.data||[]); amzMatchAll(); }
@@ -4378,15 +4436,15 @@
     const n=(bank.amz||[]).length, matched=bank.amzMap?bank.amzMap.size:0, last=(bank.amz||[]).reduce((m,o)=>o.updated_at>m?o.updated_at:m,"");
     modal(`<h2>Amazon orders</h2>
       <p class="muted" style="margin-top:0">Upload your Amazon Business report and every Amazon charge shows the items it paid for, instead of just "Amazon".</p>
-      <ol class="gp-steps"><li>In Amazon Business, open <b>Business Analytics</b> → <b>Reports</b></li><li>Pick the <b>Items</b> report (it lists each item) and a date range, like the last 3 months</li><li>Download it as a <b>CSV</b> file and choose it below</li></ol>
+      <ol class="gp-steps"><li>In Amazon Business, open <b>Business Analytics</b> \u2192 <b>Reports</b></li><li>Pick the <b>Items</b> report (it lists each item) and a date range, like the last 3 months</li><li>Download it as a <b>CSV</b> file and choose it below</li></ol>
       <label class="btn" style="cursor:pointer;display:inline-block;margin-top:6px">Choose report (.csv)<input type="file" id="amzF" accept=".csv,text/csv" hidden></label>
-      <div class="hint" id="amzM" style="margin-top:10px">${n?`${n} orders on file${last?" · last upload "+new Date(last).toLocaleDateString([],{month:"short",day:"numeric"}):""} · ${matched} charges matched. Upload again any time: orders already on file are just updated.`:"No orders uploaded yet."}</div>
+      <div class="hint" id="amzM" style="margin-top:10px">${n?`${n} orders on file${last?" \u00b7 last upload "+new Date(last).toLocaleDateString([],{month:"short",day:"numeric"}):""} \u00b7 ${matched} charges matched. Upload again any time: orders already on file are just updated.`:"No orders uploaded yet."}</div>
       <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn ghost" data-close type="button">Close</button></div>`, root=>{
       const f=root.querySelector("#amzF"), msg=root.querySelector("#amzM");
-      f.onchange=async()=>{ const file=f.files&&f.files[0]; if(!file) return; msg.textContent="Reading…";
+      f.onchange=async()=>{ const file=f.files&&f.files[0]; if(!file) return; msg.textContent="Reading\u2026";
         try{ const list=parseAmazon(await file.text()), now=new Date().toISOString();
           for(let i=0;i<list.length;i+=200){ const r=await sb.from("amazon_orders").upsert(list.slice(i,i+200).map(o=>({...o,updated_at:now})),{onConflict:"order_id"}); if(r.error) throw r.error; }
-          msg.textContent="Matching charges…"; await loadAmazon(); const filled=await amzBackfill();
+          msg.textContent="Matching charges\u2026"; await loadAmazon(); const filled=await amzBackfill();
           msg.textContent=`Uploaded ${list.length} order${list.length===1?"":"s"}. ${bank.amzMap.size} Amazon charge${bank.amzMap.size===1?"":"s"} matched${filled?`, ${filled} expense${filled===1?"":"s"} updated with the items`:""}.`;
           toast("Amazon orders uploaded"); if(tab==="reports") viewReports(); }
         catch(e){ msg.textContent=e.message||String(e); } f.value=""; };
@@ -6777,6 +6835,94 @@
   const inScope=j=>{ const sc=carScope(); return sc==="all"||!isWO(j)||(sc==="shop")===isOwnCar(j); };
   const scopeToggle=(after)=>`<div class="scope-tog" role="group" aria-label="Which cars">${[["all","All cars"],["cust","Customer cars"],["shop","Shop cars"]].map(([k,l])=>`<button type="button" data-scope="${k}" class="${carScope()===k?"on":""}" aria-pressed="${carScope()===k}">${l}</button>`).join("")}</div>`;
   const bindScope=redraw=>$("#view").querySelectorAll("[data-scope]").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("citea-car-scope",b.dataset.scope); }catch(e){} redraw(); });
+  /* Today: the front desk's home page. What needs doing next (one button each), who is arriving, where every
+     technician is, and how full the lot is. Everything is worked out from what the portal already knows. */
+  function viewToday(){
+    if(!me||me.role!=="manager"){ show(homeTab()); return; }
+    const now=Date.now(), td=todayStr(), nowMin=new Date().getHours()*60+new Date().getMinutes();
+    const open=db.jobs.filter(j=>isWO(j)&&j.status!=="picked_up");
+    const who=j=>`${esc((custOf(j)||{}).name||"Customer")} \u00b7 ${esc(vehOf(j)||"Vehicle")}`;
+    const daysIn=j=>j.date?Math.max(0,Math.floor((now-new Date(j.date+"T00:00").getTime())/864e5)):0;
+    const ago=ms=>{ const m=Math.max(1,Math.round((now-ms)/60000)); if(m<60) return m+" min ago"; if(m<1440){ const h=Math.round(m/60); return h+(h===1?" hour ago":" hours ago"); } const d=Math.round(m/1440); return d+(d===1?" day ago":" days ago"); };
+    const dur=ms=>{ const m=Math.max(0,Math.round(ms/60000)); return m<60?m+" min":Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m"; };
+    // ---- do next: every open item that needs a person, most pressing first
+    const Q=[]; const add=(p,tone,title,sub,btn,run,j)=>Q.push({p:j&&j.priority==="high"?p-1:p,tone:j&&j.priority==="high"?"red":tone,title,sub,btn,run,urgent:!!(j&&j.priority==="high")});
+    open.forEach(j=>{ const own=isOwnCar(j), go=()=>openWO(j.id), c=custOf(j)||{};
+      if(j.status==="qc") add(1,"ink","Final QC \u00b7 "+who(j),"Review the notes and the bill, then mark it ready for pickup","Review",go,j);
+      else if(j.status==="completed"){ if(own) return; const bal=r2(woTotals(j).total-paidOf(j)), owes=bal>0.005?` \u00b7 ${money(bal)} due`:" \u00b7 paid";
+        if(!j.readyTextAt) add(2,"green","Ready \u00b7 "+who(j),"Pickup text not sent yet"+owes,"Open",go,j);
+        else if(now-Number(j.readyTextAt)>=2*864e5) add(4,"green","Still here \u00b7 "+who(j),"Pickup text sent "+ago(Number(j.readyTextAt))+owes,"Open",go,j); }
+      else if(j.status==="estimate"){ if(own) return; const lines=(j.labor||[]).length+(j.parts||[]).length;
+        if(!j.custTextAt){ if(lines) add(2,"red","Send the estimate \u00b7 "+who(j),"Written up, but the customer hasn\u2019t been texted","Open",go,j); else add(4,"","Write the estimate \u00b7 "+who(j),esc(j.title||"No jobs on it yet"),"Write up",go,j); }
+        else if(!validApproval(j)){ const r=(db.estimates||[]).filter(x=>x.wo_id===j.id&&x.status==="sent").sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0];
+          const age=now-Number(j.custTextAt), canRemind=age>=4*3600000&&c.textOk&&!j.estReminderAt;
+          add(3,"","Waiting on the customer \u00b7 "+who(j),"Estimate texted "+ago(Number(j.custTextAt))+(r?(r.seen_at?" \u00b7 they opened it":" \u00b7 not opened yet"):""),canRemind?"Send reminder":"Open",canRemind?()=>sendEstimateReminder(j):go,j); } }
+      else if(j.status==="approved"&&!j.assignee&&!(j.techs||[]).length) add(2,"red","No technician \u00b7 "+who(j),"Approved and waiting for someone to start","Assign",go,j);
+      else if(j.status==="waiting_parts"&&daysIn(j)>=3) add(4,"","Waiting "+daysIn(j)+" days \u00b7 "+who(j),esc(waitLabel(j)),"Open",go,j);
+      else if(j.status==="in_progress"&&daysIn(j)>=7) add(5,"","In the shop "+daysIn(j)+" days \u00b7 "+who(j),esc(crewNames(j)),"Open",go,j);
+      else if(j.priority==="high"&&["approved","in_progress"].includes(j.status)) add(3,"red","Urgent \u00b7 "+who(j),esc(crewNames(j)),"Open",go,j); });
+    if(canPage("leads")&&web&&web.leads){ const nl=web.leads.filter(l=>l.status==="new"); if(nl.length) add(2,"red",`${nl.length} new website lead${nl.length>1?"s":""}`,esc(nl.slice(0,3).map(l=>l.name||"Someone").join(", "))+(nl.length>3?` +${nl.length-3} more`:""),"Open leads",()=>show("leads")); }
+    try{ ntfItems().filter(a=>a.kind!=="estimate").forEach(a=>add(a.cls==="bad"?1:a.kind==="review"?5:3,a.cls==="bad"?"red":a.cls==="good"?"green":"",a.title,a.text||"",a.act?a.act[0]:"",a.act?()=>ntfDo(a):null)); }catch(e){}
+    Q.sort((a,b)=>a.p-b.p);
+    const showAll=!!viewToday.all, shown=showAll?Q:Q.slice(0,8);
+    // ---- arriving today
+    const appts=(db.appointments||[]).filter(a=>a.date===td&&!["cancelled","no_show"].includes(a.status)).sort((a,b)=>toMin(a.start)-toMin(b.start));
+    const nextA=appts.find(a=>toMin(a.start)+Number(a.mins||30)>=nowMin);
+    const tmw=(()=>{ const d=new Date(); d.setDate(d.getDate()+1); const k=todayStr(d); return (db.appointments||[]).filter(a=>a.date===k&&!["cancelled","no_show"].includes(a.status)).length; })();
+    // ---- technicians right now
+    const stat=u=>{ const run=db.jobTime.filter(t=>t.userId===u.id&&!t.end).sort((a,b)=>a.start-b.start)[0], j=run&&db.jobs.find(x=>x.id===run.jobId);
+      if(run) return {k:0,txt:(isClean(run)?"Cleaning the shop":j?(vehOf(j)||j.title||"A job"):"A job")+" \u00b7 "+dur(now-run.start)};
+      return openPunch(u.id)?{k:1,txt:"Available"}:{k:2,txt:"Not clocked in"}; };
+    const crew=db.users.filter(worksOnCars).map(u=>({u,s:stat(u),n:open.filter(j=>onCrew(j,u.id)).length})).sort((a,b)=>a.s.k-b.s.k||String(a.u.name).localeCompare(String(b.u.name)));
+    // ---- the lot and the pipeline
+    const CAP=60, n=open.length, capTone=n>=CAP?"red":n>=40?"yellow":"green";
+    const pipe=[["Estimates",["estimate"]],["Waiting",["waiting_parts"]],["In progress",["approved","in_progress"]],["Final QC",["qc"]],["Ready for pickup",["completed"]]];
+    const cnt=sts=>open.filter(j=>sts.includes(j.status)).length;
+    const paidToday=isFin()?r2((db.payments||[]).filter(p=>!p.voided_at&&todayStr(new Date(p.created_at))===td).reduce((t,p)=>t+paySign(p)*Number(p.amount||0),0)):0;
+    const dueReady=isFin()?r2(open.filter(j=>j.status==="completed"&&!isOwnCar(j)).reduce((t,j)=>t+Math.max(0,woTotals(j).total-paidOf(j)),0)):0;
+    const head=new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"});
+    $("#view").innerHTML=`
+      <div class="td-head">
+        <div><h2 class="td-date">${esc(head)}</h2>
+          <p class="td-sum">${n} car${n===1?"":"s"} in the shop \u00b7 ${appts.length} arriving today \u00b7 ${cnt(["completed"])} ready for pickup</p></div>
+        <div class="td-acts">${can("create")?'<button class="btn" type="button" id="tdNew">+ Work order</button><button class="btn ghost" type="button" id="tdQe">Quick estimate</button>':""}${canPage("calendar")?'<button class="btn ghost" type="button" id="tdAppt">+ Appointment</button>':""}</div>
+      </div>
+      <div class="stats td-pipe">${pipe.map(([l,sts],i)=>`<button type="button" class="stat" data-tdcol="${i}"><b>${cnt(sts)}</b><span>${l}</span></button>`).join("")}</div>
+      <div class="td-cap ${capTone}" role="img" aria-label="${n} of ${CAP} parking spots used">
+        <div class="td-capbar"><i style="width:${Math.min(100,n/CAP*100)}%"></i><s style="left:${40/CAP*100}%"></s></div>
+        <div class="td-capline"><span><b class="mono">${n}</b> of ${CAP} spots</span><span>${n>=CAP?"Lot is full. No new customers until it clears.":n>=40?`Getting full \u00b7 room for ${CAP-n} more`:`Room for ${CAP-n} more`}</span></div>
+      </div>
+      <div class="td-grid">
+        <section class="card td-next" aria-labelledby="tdNextH">
+          <div class="card-head"><h2 id="tdNextH">Do next</h2><span class="count-chip">${Q.length}</span></div>
+          ${Q.length?shown.map((x,i)=>`<div class="td-row ${x.tone||""}" style="--k:${Math.min(i,10)}"><i class="td-mark"></i>
+              <div class="td-txt"><b>${x.title}</b>${x.sub?`<span>${x.sub}</span>`:""}</div>
+              ${x.btn&&x.run?`<button class="btn ${i===0?"":"ghost"} sm" type="button" data-tdq="${i}">${esc(x.btn)}</button>`:""}</div>`).join("")
+              +(Q.length>8?`<button type="button" class="linkish td-more" id="tdMore">${showAll?"Show fewer":`Show all ${Q.length}`}</button>`:"")
+            :'<div class="empty">Nothing is waiting on you right now.</div>'}
+        </section>
+        <div class="td-side">
+          ${canPage("calendar")?`<section class="card" aria-labelledby="tdSchH"><div class="card-head"><h2 id="tdSchH">Arriving today</h2><span class="spacer"></span><button class="linkish" type="button" id="tdCal">Calendar</button></div>
+            ${appts.length?appts.map(a=>{ const c=apptCust(a)||{}, past=toMin(a.start)+Number(a.mins||30)<nowMin; return `<button type="button" class="td-appt ${a===nextA?"next":""} ${past?"past":""}" data-tda="${a.id}"><span class="mono td-time">${fmtT(a.start)}</span><span class="td-txt"><b>${esc(c.name||a.name||"Walk-in")}</b><span>${esc([apptVeh(a),a.concern].filter(Boolean).join(" \u00b7 "))}</span></span>${a===nextA?'<span class="pill sched">Next</span>':a.type==="waiting"?'<span class="pill">Waiting</span>':""}</button>`; }).join("")
+              :'<div class="empty">No appointments today.</div>'}
+            <div class="td-foot">Tomorrow: ${tmw} appointment${tmw===1?"":"s"}</div></section>`:""}
+          ${crew.length?`<section class="card" aria-labelledby="tdCrewH"><div class="card-head"><h2 id="tdCrewH">Technicians</h2><span class="spacer"></span>${canPage("board")?'<button class="linkish" type="button" id="tdBoard">Tech Board</button>':""}</div>
+            ${crew.map(({u,s,n})=>`<button type="button" class="td-tech k${s.k}" data-tdu="${u.id}"><i class="td-dot"></i><span class="td-txt"><b>${esc(u.name)}</b><span>${esc(s.txt)}</span></span><span class="td-n"><b class="mono">${n}</b> car${n===1?"":"s"}</span></button>`).join("")}</section>`:""}
+          ${isFin()?`<section class="card" aria-labelledby="tdMoneyH"><div class="card-head"><h2 id="tdMoneyH">Money</h2></div>
+            <div class="td-money"><span>Collected today</span><b class="mono">${money(paidToday)}</b></div>
+            <div class="td-money"><span>Due on cars ready for pickup</span><b class="mono">${money(dueReady)}</b></div>
+            <div class="td-money"><span>Open work</span><b class="mono">${money(open.reduce((t,j)=>t+woTotals(j).total,0))}</b></div></section>`:""}
+        </div>
+      </div>`;
+    const V=$("#view"), on=(sel,fn)=>{ const e=V.querySelector(sel); if(e) e.onclick=fn; };
+    on("#tdNew",()=>$("#topNew").click()); on("#tdQe",()=>qeEditor()); on("#tdAppt",()=>apptModal(null)); on("#tdCal",()=>show("calendar")); on("#tdBoard",()=>show("board"));
+    on("#tdMore",()=>{ viewToday.all=!viewToday.all; viewToday(); });
+    V.querySelectorAll("[data-tdq]").forEach(b=>b.onclick=()=>{ const x=shown[+b.dataset.tdq]; if(x&&x.run) x.run(); });
+    V.querySelectorAll("[data-tdcol]").forEach(b=>b.onclick=()=>{ viewWip.mcol=+b.dataset.tdcol; viewWip.f="all"; viewWip.fifo=false; show("wip"); });
+    V.querySelectorAll("[data-tda]").forEach(b=>b.onclick=()=>{ const a=(db.appointments||[]).find(x=>x.id===b.dataset.tda); if(a) apptModal(a); });
+    V.querySelectorAll("[data-tdu]").forEach(b=>b.onclick=()=>{ viewWip.f="u:"+b.dataset.tdu; viewWip.fifo=false; show("wip"); });
+    clearInterval(tick); tick=setInterval(()=>{ if(tab==="today"&&!$("#modalRoot").children.length&&!touchedRecently()) keepView(()=>{ show.bg=true; try{ viewToday(); } finally{ show.bg=false; } }); },60000);
+  }
   function viewWip(){
     // a price change after approval sends the work order back to Estimates until the customer approves again
     const stale=db.jobs.filter(j=>isWO(j)&&!["estimate","picked_up"].includes(j.status)&&lastApproval(j)&&!validApproval(j));
@@ -8795,16 +8941,16 @@
     // one row per part: name, part # / shelf / vendor, how much is on hand against the reorder point, price, actions
     const row=p=>{ const url=safeUrl(p.orderUrl), qty=Number(p.qty)||0, min=Number(p.min)||0, lw=invLow(p), out=qty<=0&&min>0;
       const scale=Math.max(min*2,qty,1), fill=Math.min(100,qty/scale*100), tick=Math.min(100,min/scale*100), tone=out?"out":lw?"low":qty>0?"ok":"none";
-      const c=invCatOf(p), meta=[p.partNo?`<span class="mono">#${esc(p.partNo)}</span>`:"",p.location?esc(p.location):"",p.vendor?esc(p.vendor):"",(!cat&&c)?esc(c.name):""].filter(Boolean).join(" · ");
+      const c=invCatOf(p), meta=[p.partNo?`<span class="mono">#${esc(p.partNo)}</span>`:"",p.location?esc(p.location):"",p.vendor?esc(p.vendor):"",(!cat&&c)?esc(c.name):""].filter(Boolean).join(" \u00b7 ");
       return `<div class="iv-row ${tone}">
         <div class="iv-name"><b>${esc(p.desc)}</b>${meta?`<div class="iv-meta">${meta}</div>`:""}${invOrdered(p)?`<span class="pill blue" title="Marked ordered">Ordered ${esc(new Date(p.reorderedAt).toLocaleDateString([],{month:"short",day:"numeric"}))}</span>`:""}</div>
         <div class="iv-stock">
-          <div class="iv-qtyline">${mgr?`<button type="button" class="qbtn" data-iq="${p.id}" data-d="-1" aria-label="One less">−</button>`:""}<span class="iv-q"><b>${p.qty}</b> on hand${p.unit?" ("+esc(p.unit)+")":""}</span>${mgr?`<button type="button" class="qbtn" data-iq="${p.id}" data-d="1" aria-label="One more">+</button>`:""}</div>
+          <div class="iv-qtyline">${mgr?`<button type="button" class="qbtn" data-iq="${p.id}" data-d="-1" aria-label="One less">\u2212</button>`:""}<span class="iv-q"><b>${p.qty}</b> on hand${p.unit?" ("+esc(p.unit)+")":""}</span>${mgr?`<button type="button" class="qbtn" data-iq="${p.id}" data-d="1" aria-label="One more">+</button>`:""}</div>
           <div class="iv-bar" role="img" aria-label="${p.qty} on hand, reorder at ${min}"><i style="width:${fill}%"></i>${min>0||qty>0?`<s style="left:${tick}%"></s>`:""}</div>
           <div class="iv-sub">${min>0?`reorder at ${p.min}`:"no reorder point"}</div>
         </div>
-        <div class="iv-price">${invForJobs(p)?`<b class="mono">${money(p.price||0)}</b>`:'<b class="muted">–</b>'}${canCost()?`<div class="iv-sub mono">cost ${money(p.cost||0)}</div>`:""}</div>
-        <div class="iv-act">${mgr?`${reord(p)?`<button class="btn sm" type="button" data-iord="${p.id}">${url?"Order ↗":"Order"}</button>`:url&&!lw?`<button class="btn ghost sm" type="button" data-iord="${p.id}">Order ↗</button>`:""}<button class="btn ghost sm" type="button" data-recv="${p.id}">Receive</button><button class="btn ghost sm" type="button" data-ei="${p.id}">Edit</button>`:""}</div>
+        <div class="iv-price">${invForJobs(p)?`<b class="mono">${money(p.price||0)}</b>`:'<b class="muted">\u2013</b>'}${canCost()?`<div class="iv-sub mono">cost ${money(p.cost||0)}</div>`:""}</div>
+        <div class="iv-act">${mgr?`${reord(p)?`<button class="btn sm" type="button" data-iord="${p.id}">${url?"Order \u2197":"Order"}</button>`:url&&!lw?`<button class="btn ghost sm" type="button" data-iord="${p.id}">Order \u2197</button>`:""}<button class="btn ghost sm" type="button" data-recv="${p.id}">Receive</button><button class="btn ghost sm" type="button" data-ei="${p.id}">Edit</button>`:""}</div>
       </div>`; };
     const tab=(id,label)=>`<button type="button" class="iv-tab ${mode===id?"on":""}" data-imode="${id}">${label}</button>`;
     $("#view").innerHTML=`
@@ -8814,9 +8960,9 @@
         ${canCost()?`<div class="stat"><b>${money(value)}</b><span>Stock value (cost)</span></div>`:""}
       </div>
       <div class="iv-tools">
-        <div class="iv-tabs" role="tablist">${tab("all","All parts")}${tab("low",`Low stock · ${lowAll.length}`)}${tab("reorder",`Reorder list${reAll.length?" · "+reAll.length:""}`)}</div>
-        <div class="iv-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="iQ" placeholder="Search part #, name, shelf, vendor…" value="${esc(viewInventory.q||"")}" aria-label="Search parts"></div>
-        <select id="iCat" aria-label="Category" class="iv-cat"><option value="">All categories</option>${cats.map(c=>`<option value="${c.id}" ${cat===c.id?"selected":""}>${esc(c.name)} (${db.inventory.filter(p=>p.category===c.id).length})</option>`).join("")}${unsorted?`<option value="none" ${cat==="none"?"selected":""}>Not sorted (${unsorted})</option>`:""}${mgr?'<option value="__new">+ New category…</option>':""}</select>
+        <div class="iv-tabs" role="tablist">${tab("all","All parts")}${tab("low",`Low stock \u00b7 ${lowAll.length}`)}${tab("reorder",`Reorder list${reAll.length?" \u00b7 "+reAll.length:""}`)}</div>
+        <div class="iv-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="iQ" placeholder="Search part #, name, shelf, vendor\u2026" value="${esc(viewInventory.q||"")}" aria-label="Search parts"></div>
+        <select id="iCat" aria-label="Category" class="iv-cat"><option value="">All categories</option>${cats.map(c=>`<option value="${c.id}" ${cat===c.id?"selected":""}>${esc(c.name)} (${db.inventory.filter(p=>p.category===c.id).length})</option>`).join("")}${unsorted?`<option value="none" ${cat==="none"?"selected":""}>Not sorted (${unsorted})</option>`:""}${mgr?'<option value="__new">+ New category\u2026</option>':""}</select>
         ${mgr&&cat&&cat!=="none"?'<button class="linkish" id="iEditCat" type="button">Edit category</button>':""}
         <span class="spacer"></span>
         ${mgr?'<button class="btn red" id="addInv" type="button">+ Part</button>':""}
@@ -9001,7 +9147,7 @@
     if(/^(help|what can (i|you) say|commands?)$/.test(s)){ vShowHelp(); return [true,"Here's what you can say."]; }
 
     // ---- navigation ----
-    const NAV=[["calendar","calendar"],["schedule","calendar"],["tech board","board"],["board","board"],["customers","customers"],["inventory","inventory"],["parts list","inventory"],["reports","reports"],["timesheets","timesheets"],["time clock","clock"],["team","team"],["training","training"],["settings","settings"],["work in progress","wip"],["in progress","wip"],["wip","wip"],["home","wip"],["dashboard","wip"]];
+    const NAV=[["today","today"],["home","today"],["calendar","calendar"],["schedule","calendar"],["tech board","board"],["board","board"],["customers","customers"],["inventory","inventory"],["parts list","inventory"],["reports","reports"],["timesheets","timesheets"],["time clock","clock"],["team","team"],["training","training"],["settings","settings"],["work in progress","wip"],["in progress","wip"],["wip","wip"],["home","wip"],["dashboard","wip"]];
     if((m=s.match(/^(?:go to|open|show(?: me)?|take me to|back to|switch to)\s+(?:the\s+)?(.+?)(?:\s+page|\s+tab|\s+screen)?$/))){
       const n=NAV.find(([k])=>m[1]===k); if(n){ show(n[1]); return [true,"Opened "+(TITLES[n[1]]||n[1])+"."]; }
     }
@@ -9196,7 +9342,7 @@
     const n=x=>Number(x||0).toLocaleString("en-US"), d=x=>"$"+Number(x||0).toFixed(Number(x||0)<1?3:2);
     const low=Number(r.left)<2;
     el.innerHTML=`<span>${n(r.tokens)} tokens used</span><span class="spacer"></span><b class="${low?"red":""}">${Number(r.left||0).toFixed(2)}% credits remaining</b><button class="linkbtn" id="vCredit" type="button">Double check credit amount</button>`;
-    el.title=`Since ${new Date(r.since).toLocaleDateString()} · ${n(r.requests)} AI requests · this month ${n(r.month_tokens)} tokens (${d(r.month_cost)}). Check the real balance at platform.claude.com.`;
+    el.title=`Since ${new Date(r.since).toLocaleDateString()} \u00b7 ${n(r.requests)} AI requests \u00b7 this month ${n(r.month_tokens)} tokens (${d(r.month_cost)}). Check the real balance at platform.claude.com.`;
     el.classList.remove("hidden");
     el.querySelector("#vCredit").onclick=()=>{
       modal(`<h2>Double check credit amount</h2><p class="muted" style="margin-top:0">The portal shows <b>${Number(r.left||0).toFixed(2)}%</b> credits remaining. Open the Claude Console to see the real balance, then enter it here. The count starts again from there.</p>
