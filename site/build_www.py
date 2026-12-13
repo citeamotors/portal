@@ -99,7 +99,7 @@ home = f'''
 <section class="hero-scroll" aria-label="Citea Motors">
 <div class="hs-stage">
 <div class="hs-media">
-<img class="hs-still" src="assets/hero-sti/d/01.webp" srcset="assets/hero-sti/m/01.webp 900w, assets/hero-sti/d/01.webp 1600w" sizes="100vw" alt="A white 2006 Subaru WRX STI with gold wheels in a white studio" width="1600" height="900" fetchpriority="high">
+<img class="hs-still" src="assets/hero-sti/d/01.webp" srcset="assets/hero-sti/m/01.webp 1000w, assets/hero-sti/t/01.webp 1800w, assets/hero-sti/d/01.webp 2560w" sizes="100vw" alt="A white 2006 Subaru WRX STI with gold wheels in a white studio" width="2560" height="1440" fetchpriority="high">
 <canvas class="hs-canvas" aria-hidden="true"></canvas>
 </div>
 <div class="hs-intro">
