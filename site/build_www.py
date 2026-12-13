@@ -51,7 +51,7 @@ def page(fname, title, desc, body, ld=False):
 <link rel="stylesheet" href="assets/site.css">
 <script>document.documentElement.classList.add("js")</script>
 {ldtag}</head>
-<body>
+<body{' class="home"' if fname == 'index.html' else ''}>
 <header class="top"><div class="wrap">
 <a class="logo" href="index.html" aria-label="Citea Motors home"><img src="assets/logo-compact.svg" alt="Citea Motors" width="163" height="36"></a>
 <nav id="nav" aria-label="Main">{nav}<a class="btn nav-cta" href="schedule.html">Schedule repair</a></nav>
@@ -96,12 +96,20 @@ CLOSE = '''<section class="section ink close"><div class="wrap">
 BRAKE = '<svg viewBox="0 0 200 120" aria-hidden="true" fill="none" stroke="#111111" stroke-width="2"><circle cx="100" cy="60" r="46"/><circle cx="100" cy="60" r="16"/><circle cx="100" cy="60" r="30" stroke="#B9BBBF" stroke-dasharray="3 6"/><path d="M136 26 h34 v68 h-34" stroke-width="3"/><path d="M146 34 v52" stroke="#B9BBBF"/><path d="M60 104 h80" stroke="#B9BBBF"/><text x="60" y="117" font-family="JetBrains Mono, monospace" font-size="9" fill="#63666B" stroke="none">2 MM</text></svg>'
 
 home = f'''
-<section class="hero"><div class="wrap">
+<section class="hero-photo">
+<img class="hp-img" src="assets/hero.jpg" alt="A dark blue Porsche Macan parked outside the Citea Motors shop in Las Vegas" width="720" height="960" fetchpriority="high">
+<div class="hp-top">
+<h1 class="hp-h">Your car, taken care of.</h1>
+<p class="hp-sub">Service and repair for owners who expect more.</p>
+</div>
+<div class="hp-btns"><a class="btn" href="schedule.html">Schedule pickup</a><a class="btn light" href="#how">See how it works</a></div>
+</section>
+
+<section class="section approve-demo"><div class="wrap">
 <div>
 <div class="bar"></div>
-<h1 class="display hero-h">Your car,<br>taken care of.</h1>
-<p class="lead">Service and repair for owners who expect more. We pick up your vehicle, show you exactly what it needs, and bring it back clean.</p>
-<div class="btns"><a class="btn" href="schedule.html">Schedule pickup</a><a class="btn line" href="#how">See how it works</a></div>
+<h2 class="display">You approve every item.</h2>
+<p class="lead">We pick up your vehicle, show you exactly what it needs, and bring it back clean. You get the findings with a price for each item. Approve what you want from your phone.</p>
 </div>
 <figure class="update" aria-label="Example of an inspection update sent to a customer" style="margin:0">
 <div class="u-top"><b>Inspection update</b><span>Example · try it</span></div>

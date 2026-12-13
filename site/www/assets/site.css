@@ -237,3 +237,25 @@ footer .tagline{color:var(--white);font-size:18px;font-weight:500;margin-top:20p
   .report .r-head{flex-direction:column;gap:2px}
   .report li{grid-template-columns:minmax(0,1fr)}
 }
+
+/* ---------- home: one full-screen photo, headline on top, two buttons at the bottom ---------- */
+.home .top{position:fixed;left:0;right:0}
+.hero-photo{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden;color:var(--white);display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;background:var(--ink)}
+.hero-photo .hp-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 72%;animation:hpIn 1.4s cubic-bezier(.2,.7,.2,1) both}
+.hero-photo::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(17,17,17,.55) 0%,rgba(17,17,17,.18) 38%,rgba(17,17,17,0) 55%,rgba(17,17,17,.35) 100%)}
+.hp-top,.hp-btns{position:relative;z-index:2;padding:0 var(--pad,24px)}
+.hp-top{padding-top:calc(76px + clamp(48px,11vh,120px))}
+.hp-h{margin:0;font-size:clamp(36px,5.2vw,64px);font-weight:600;letter-spacing:-.03em;line-height:1.05;text-shadow:0 1px 24px rgba(0,0,0,.25)}
+.hp-sub{margin:14px 0 0;font-size:clamp(15px,1.4vw,18px);font-weight:500;opacity:.92}
+.hp-btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;width:100%;box-sizing:border-box;padding-bottom:clamp(48px,9vh,96px)}
+.hp-btns .btn{min-width:min(264px,100%);justify-content:center;min-height:48px;font-size:15px}
+.btn.light{background:rgba(255,255,255,.88);color:var(--ink);border-color:transparent;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.btn.light:hover{background:var(--white);color:var(--ink);border-color:transparent}
+.hp-top,.hp-btns{animation:hpUp .9s .25s cubic-bezier(.2,.7,.2,1) both}
+@keyframes hpIn{from{transform:scale(1.06)}}
+@keyframes hpUp{from{opacity:0;transform:translateY(14px)}}
+@media (max-width:520px){.hp-top{padding-top:calc(66px + 48px)}.hp-btns{flex-direction:column;align-items:stretch;width:100%}.hp-btns .btn{min-width:0}}
+@media (prefers-reduced-motion:reduce){.hero-photo .hp-img,.hp-top,.hp-btns{animation:none}}
+.approve-demo .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(40px,6vw,96px);align-items:center}
+.approve-demo .lead{margin:24px 0 0}
+@media (max-width:900px){.approve-demo .wrap{grid-template-columns:minmax(0,1fr)}}
