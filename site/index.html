@@ -1587,6 +1587,100 @@
   }
   @keyframes tdGrow{from{transform:scaleX(0)}}
 </style>
+<style id="signal-electric-layer">
+/* ================= Signal Electric (demo): your brand colors, Clean Electric's flat solid structure ================= */
+:root{
+  --red:#C8201F; --red-dk:#A81B1A;
+  --urgent:#C8201F; --green:#1E7F4F;
+  --ink:#111111; --graphite:#3D3D3D; --steel:#686868; --hairline:#E3E3E0;
+  --surface:#FFFFFF; --paper:#F5F5F3; --sub:#F5F5F3;
+  --g-fill:rgba(255,255,255,.78); --g-fill-strong:rgba(255,255,255,.92); --g-edge:rgba(17,17,17,.08);
+  --g-blur:blur(20px) saturate(1.6); --g-spec:inset 0 1px 0 rgba(255,255,255,.6);
+  --g-shadow:0 1px 2px rgba(0,0,0,.04);
+  --g-shadow-lg:0 12px 32px -16px rgba(0,0,0,.22);
+  --r-xl:2px; --r-lg:2px; --r-md:2px; --r-sm:2px;
+  --spring:cubic-bezier(.2,.8,.2,1);
+}
+html[data-theme="dark"]{
+  --ink:#F2F2F0; --graphite:#C8C8C6; --steel:#9A9A98; --hairline:#2A2A2A;
+  --surface:#161616; --paper:#0B0B0B; --sub:#1A1A1A;
+  --g-fill:rgba(22,22,22,.72); --g-fill-strong:rgba(26,26,26,.88); --g-edge:rgba(255,255,255,.1);
+  --g-spec:inset 0 1px 0 rgba(255,255,255,.07);
+  --g-shadow:0 1px 2px rgba(0,0,0,.4); --g-shadow-lg:0 14px 36px -16px rgba(0,0,0,.85);
+}
+html,body{letter-spacing:0}
+body::before{display:none!important}
+.card::before,.wocard::before,.job::before,.stats::before,.ro-top::before,.totals::before,.vid::before,.agenda::before,.modal::before,.nav-ind::before{display:none!important}
+h1,h2,h3,.page-head h2{font-weight:600!important;letter-spacing:-.005em}
+
+/* mostly solid, square corners — a touch of liquid glass only on the chrome that floats over content */
+.card,.ro-top,.stats,.cal,.vid,.job,.agenda,.vehrow,.wocard,.khead,.totals,.now-job,.labor,.job-block,.veh-photo,.sidebar,.appt,.ag-item{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.topbar,.tabbar,.wo-bar,.m-savebar,#pal .pal-box,.modal{
+  background:var(--g-fill)!important;
+  -webkit-backdrop-filter:var(--g-blur)!important;backdrop-filter:var(--g-blur)!important;
+  border:1px solid var(--g-edge)!important;box-shadow:var(--g-shadow-lg),var(--g-spec)!important;border-radius:0!important
+}
+#pal .pal-box{border-radius:4px!important}
+.modal{border-radius:4px!important}
+.sidebar{background:var(--surface)!important;box-shadow:none!important;border:1px solid var(--g-edge)!important;border-radius:0!important}
+.card,.ro-top,.stats,.cal,.vid,.job,.agenda,.vehrow,.wocard,.khead,.totals,.now-job,.labor,.job-block,.veh-photo{border-radius:0!important}
+
+/* sidebar: black logo bar, quiet icons, solid selected row */
+.side-logo .bar{background:var(--ink)!important;border-radius:0}
+.nav button svg{stroke:currentColor!important;opacity:.8}
+.nav button.on{background:var(--paper)!important}
+.nav-ind{background:var(--paper)!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+.nav .count{background:var(--red)!important}
+.avatar{background:var(--paper)!important;color:var(--ink)!important;box-shadow:none!important;font-weight:600;border-radius:0!important}
+
+/* buttons: flat, square, Signal Red primary, light grey secondary */
+.btn,.td-act.primary,.clock-btn.out{background:var(--red)!important;color:#fff!important;border-radius:0!important;box-shadow:none!important;font-weight:600!important;border:0!important}
+.btn.ghost,.btn.light{background:var(--paper)!important;color:var(--ink)!important}
+.btn.dark,.btn.finish{background:var(--ink)!important;color:#fff!important}
+.btn.start{background:var(--green)!important}
+.btn:hover{transform:none!important;filter:brightness(.92)}
+.btn:active{transform:scale(.98)!important}
+.chip,.seg,.pill,.wo-adv,.dnav,.ds-day.on b,.tabbar button.on{border-radius:0!important}
+.seg{background:var(--paper)!important;box-shadow:none!important;border:0!important}
+.chip.on{background:var(--surface)!important;box-shadow:0 1px 2px rgba(0,0,0,.08)!important;color:var(--ink)!important}
+input,select,textarea{border-radius:0!important;background:var(--surface)!important;border:1px solid #D4D4D1!important;box-shadow:none!important}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{border-color:#333!important}
+
+/* red is your real brand accent, used only for what needs attention */
+.pill.red,.inv-oq{background:rgba(200,32,31,.10)!important;color:var(--red-dk)!important}
+.wocard.urgent,.tb-card.urgent{border-color:rgba(200,32,31,.55)!important;background:#FDF4F4!important;box-shadow:var(--g-shadow)!important}
+html[data-theme="dark"] .wocard.urgent,html[data-theme="dark"] .tb-card.urgent{background:#201313!important}
+.wocard.urgent::after{display:none!important}
+.td-dot.red,.td-tile.red::after,.inv-stock.red .inv-bar i{background:var(--red)!important}
+.inv-stock.red b,#woDel{color:var(--red)!important}
+.wo-meter i.over{background:var(--red)!important}
+/* no side stripes: full outlines and tints instead */
+.appt,.ag-item,.cal-side .ag-item{border-left-width:1px!important;border-left-color:var(--g-edge)!important;border-radius:0!important}
+.appt.ty-waiting{border-color:rgba(200,32,31,.5)!important}
+.appt.st-arrived,.ag-item.st-arrived{background:#F2FAF5!important}
+.td-appt.now,.ag-item.now{box-shadow:none!important;background:rgba(200,32,31,.06)!important}
+tr.click:hover td:first-child{box-shadow:none!important}
+::selection{background:rgba(200,32,31,.16)}
+html{accent-color:var(--red);caret-color:var(--red)}
+.toast::before{background:var(--green)!important}
+.stat::after{background:var(--ink)!important}
+.page-head .eyebrow::before{background:var(--ink)!important}
+#pm-badge i{background:var(--red)!important;animation:none!important}
+.ds-day.on b{box-shadow:none!important;border-radius:0!important}
+.wocard:hover,.tb-card:hover,.cust-card:hover,.card:hover{transform:none!important}
+
+/* impeccable detector fixes */
+::placeholder{color:#6B6D70!important;opacity:1}
+html[data-theme="dark"] ::placeholder{color:#9A9A98!important}
+.side-foot .services{font-size:11px!important;color:var(--steel)!important;letter-spacing:.18em!important}
+.clock-time{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:var(--ink)!important}
+.cal-now::before{animation:none!important}
+.wocard.urgent::after{animation:none!important;box-shadow:none!important}
+.cal-now,.clock-btn.out,.btn:not(.ghost):not(.pause):hover{box-shadow:none!important}
+input:focus,select:focus,textarea:focus{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(200,32,31,.16)!important}
+.nav button.on{background:var(--paper)!important}
+.avatar{background:linear-gradient(135deg,#1A1A1A,#000)!important;color:#fff!important}
+</style>
 </head>
 <body>
 
