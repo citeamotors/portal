@@ -97,7 +97,7 @@ BRAKE = '<svg viewBox="0 0 200 120" aria-hidden="true" fill="none" stroke="#1111
 
 home = f'''
 <section class="hero-photo">
-<img class="hp-img" src="assets/hero.jpg" alt="A dark blue Porsche Macan parked outside the Citea Motors shop in Las Vegas" width="720" height="960" fetchpriority="high">
+<picture><source media="(max-width:700px)" srcset="assets/hero-tall.jpg" width="1080" height="1920"><img class="hp-img" src="assets/hero-wide.jpg" alt="A dark blue Porsche Macan in a white studio" width="2400" height="1350" fetchpriority="high"></picture>
 <div class="hp-top">
 <h1 class="hp-h">Your car, taken care of.</h1>
 <p class="hp-sub">Service and repair for owners who expect more.</p>
