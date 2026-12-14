@@ -255,7 +255,7 @@
   // ---- outside apps are simulated: nothing is texted, nothing is charged ----
   function note(title, text, btn, then){
     var d = document.createElement("div"); d.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Montserrat,Arial,sans-serif";
-    d.innerHTML = '<div style="background:#fff;max-width:420px;width:100%;border-top:8px solid #C8201F;padding:20px"><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:#C8201F">PRACTICE</div><h2 style="margin:6px 0 8px;font-size:19px"></h2><p style="margin:0 0 16px;font-size:14.5px;line-height:1.5;color:#3D3D3D"></p><button type="button" style="width:100%;padding:12px;background:#111;color:#fff;border:0;font:600 15px Montserrat,Arial,sans-serif;cursor:pointer"></button></div>';
+    d.innerHTML = '<div style="background:#fff;max-width:420px;width:100%;border-top:8px solid #E31937;padding:20px"><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:#E31937">PRACTICE</div><h2 style="margin:6px 0 8px;font-size:19px"></h2><p style="margin:0 0 16px;font-size:14.5px;line-height:1.5;color:#3D3D3D"></p><button type="button" style="width:100%;padding:12px;background:#111;color:#fff;border:0;font:600 15px Montserrat,Arial,sans-serif;cursor:pointer"></button></div>';
     d.querySelector("h2").textContent = title; d.querySelector("p").textContent = text; var b = d.querySelector("button"); b.textContent = btn || "OK";
     b.onclick = function(){ d.remove(); then && then(); }; document.body.appendChild(d); b.focus();
   }

@@ -92,24 +92,24 @@
 
   // ---------- panel ----------
   var css = document.createElement("style");
-  css.textContent = ".v-panel{z-index:10030!important}#pc{position:fixed;right:14px;bottom:14px;z-index:10020;width:340px;max-width:calc(100vw - 28px);font:14px/1.45 Montserrat,Arial,sans-serif;color:#111;background:#fff;border:1px solid #111;border-top:8px solid #C8201F;box-shadow:0 8px 28px rgba(0,0,0,.28)}"
+  css.textContent = ".v-panel{z-index:10030!important}#pc{position:fixed;right:14px;bottom:14px;z-index:10020;width:340px;max-width:calc(100vw - 28px);font:14px/1.45 Montserrat,Arial,sans-serif;color:#111;background:#fff;border:1px solid #111;border-top:8px solid #E31937;box-shadow:0 8px 28px rgba(0,0,0,.28)}"
     + "#pc header{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #DADAD7;cursor:pointer}#pc header b{font-size:11px;letter-spacing:.14em;text-transform:uppercase}#pc header span{margin-left:auto;font-size:12px;color:#686868}"
-    + "#pc .mini{display:none;padding:8px 12px;font-weight:600;font-size:13.5px;cursor:pointer}#pc.min .mini{display:block}#pc.min.alert .mini{background:#C8201F;color:#fff}"
+    + "#pc .mini{display:none;padding:8px 12px;font-weight:600;font-size:13.5px;cursor:pointer}#pc.min .mini{display:block}#pc.min.alert .mini{background:#E31937;color:#fff}"
     + "#pc .bd{padding:12px;max-height:min(58vh,520px);overflow:auto}#pc.min .bd{display:none}#pc.min header{border-bottom:0}"
     + "#pc .now{font-weight:600;font-size:15px;margin:0 0 8px}#pc .say{border-left:5px solid #111;padding:2px 0 2px 10px;color:#3D3D3D;margin:0 0 10px}#pc p{margin:0 0 8px}"
     + "#pc ol{list-style:none;margin:0;padding:0}#pc li{display:flex;gap:8px;padding:4px 0;color:#686868}#pc li.ok{color:#1E7F4F}#pc li.cur{color:#111;font-weight:600}"
     + "#pc li i{flex:none;width:18px;height:18px;border:2px solid currentColor;font-style:normal;font-size:12px;line-height:14px;text-align:center}"
-    + "#pc .warn{background:#C8201F;color:#fff;padding:8px 10px;margin:0 0 10px;font-weight:600}"
+    + "#pc .warn{background:#E31937;color:#fff;padding:8px 10px;margin:0 0 10px;font-weight:600}"
     + "#pc button.sim{width:100%;margin-top:10px;padding:11px;border:0;background:#111;color:#fff;font:600 14px Montserrat,Arial,sans-serif;cursor:pointer}"
     + "#pc .ft{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DADAD7;margin-top:12px;padding-top:8px;font-size:12px;color:#686868}#pc .ft button{background:none;border:0;text-decoration:underline;font:inherit;color:#686868;cursor:pointer;padding:0}"
     + "#pc .stg{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#686868;margin:0 0 4px}"
-    + "@media(max-width:700px){#pc{left:0;right:0;top:0;bottom:auto;width:auto;max-width:none;border:0;border-bottom:3px solid #C8201F;box-shadow:0 2px 10px rgba(0,0,0,.3)}#pc .bd{max-height:62vh}"
+    + "@media(max-width:700px){#pc{left:0;right:0;top:0;bottom:auto;width:auto;max-width:none;border:0;border-bottom:3px solid #E31937;box-shadow:0 2px 10px rgba(0,0,0,.3)}#pc .bd{max-height:62vh}"
     + "#pc.min header{display:none}#pc.min .mini{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:36px;line-height:20px;background:#111;color:#fff;font-size:13px}"
     + "#pc.min .mini::before{content:'COACH';color:#FF8A80;letter-spacing:.12em;font-size:10.5px;margin-right:8px}"
     + "body{padding-top:36px!important}.topbar{top:36px!important}.mtabs{top:calc(var(--topbar-h,60px) + 36px)!important}}";
   document.head.appendChild(css);
   var pc = document.createElement("section"); pc.id = "pc"; pc.setAttribute("aria-label", "Practice coach");
-  pc.innerHTML = '<header><b style="color:#C8201F">Practice</b><b>Coach</b><span id="pcStage"></span></header><div class="mini" id="pcMini"></div><div class="bd" id="pcBody"></div>';
+  pc.innerHTML = '<header><b style="color:#E31937">Practice</b><b>Coach</b><span id="pcStage"></span></header><div class="mini" id="pcMini"></div><div class="bd" id="pcBody"></div>';
   function mount(){ if(!document.body) return setTimeout(mount, 50); document.body.appendChild(pc);
     $("header", pc).onclick = $("#pcMini").onclick = function(){ st.open = !st.open; keep(); draw(true); }; draw(true); setInterval(draw, 900); }
 
