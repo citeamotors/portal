@@ -5,11 +5,36 @@
   var $ = function(s, r){ return (r || document).querySelector(s); }, $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); };
 
-  // menu
-  var mb = $(".menu"), nav = $(".top nav");
-  if (mb) mb.onclick = function(){ var o = nav.classList.toggle("open"); mb.setAttribute("aria-expanded", o); };
+  // header menu: Service, Tesla and EV, More open panels (hover or click on desktop); the menu button opens the phone sheet
+  var top = $(".top"), mb = $(".menu"), sheet = $("#msheet"), nvs = $$(".top .nv"), timer = 0;
   var here = location.pathname.split("/").pop() || "index.html";
-  $$(".top nav a").forEach(function(a){ if (a.getAttribute("href") === here) a.setAttribute("aria-current", "page"); });
+  var hov = function(){ return matchMedia("(hover:hover)").matches; };
+  var openP = function(btn){
+    nvs.forEach(function(b){ var on = b === btn; b.setAttribute("aria-expanded", on); document.getElementById(b.getAttribute("aria-controls")).hidden = !on; });
+    if (top) top.classList.toggle("open", !!btn);
+  };
+  var closeSheet = function(){ if (sheet && mb){ sheet.hidden = true; mb.setAttribute("aria-expanded", "false"); } };
+  nvs.forEach(function(b){
+    var p = document.getElementById(b.getAttribute("aria-controls"));
+    if ($$("a", p).some(function(a){ return a.getAttribute("href") === here; })) b.classList.add("here");
+    b.onclick = function(){ openP(b.getAttribute("aria-expanded") === "true" ? null : b); };
+    b.addEventListener("mouseenter", function(){ if (!hov()) return; clearTimeout(timer); timer = setTimeout(function(){ openP(b); }, 90); });
+  });
+  if (top){
+    var tin = $(".t-in", top);
+    tin.addEventListener("mouseleave", function(){ clearTimeout(timer); if (hov()) timer = setTimeout(function(){ openP(null); }, 180); });
+    tin.addEventListener("mouseenter", function(){ clearTimeout(timer); });
+    [$(".logo", top), $(".hdr-act", top)].forEach(function(el){ el.addEventListener("mouseenter", function(){ if (hov()){ clearTimeout(timer); openP(null); } }); });
+    document.addEventListener("click", function(e){ if (!top.contains(e.target)){ openP(null); closeSheet(); top.classList.remove("open"); } });
+  }
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape") return;
+    var b = nvs.filter(function(x){ return x.getAttribute("aria-expanded") === "true"; })[0];
+    openP(null); if (b) b.focus();
+    if (sheet && !sheet.hidden){ closeSheet(); mb.focus(); }
+  });
+  $$(".top .mega a, .msheet a").forEach(function(a){ a.addEventListener("click", function(){ openP(null); closeSheet(); }); });
+  if (mb) mb.onclick = function(){ var o = sheet.hidden; sheet.hidden = !o; mb.setAttribute("aria-expanded", o); top.classList.toggle("open", o); };
   $$("[data-year]").forEach(function(e){ e.textContent = new Date().getFullYear(); });
 
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -33,7 +58,7 @@
   // home hero: scrolling turns the Subaru a full circle, opens the hood and moves in on the engine bay
   var hs = $(".hero-scroll"), cv = hs && $(".hs-canvas", hs), cx = cv && cv.getContext && cv.getContext("2d");
   if (hs && cx && !still){
-    var N = 95, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), cue = $(".hs-cue", hs), end = $(".hs-end", hs), card = $(".hs-card", hs), bar = $(".hs-prog i", hs);
+    var N = 95, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), end = $(".hs-end", hs), card = $(".hs-card", hs), bar = $(".hs-prog i", hs);
     var px = Math.min(innerWidth, 2560) * (window.devicePixelRatio || 1), set = px > 1900 ? "d" : px > 1000 ? "t" : "m";
     var imgs = [], ready = [];
     var load = function(i){ var im = new Image(); im.decoding = "async"; im.onload = function(){ ready[i] = true; if (Math.abs(i - frame) < 2) draw(); }; im.src = "assets/hero-sti/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im; };
@@ -75,7 +100,6 @@
       media.style.setProperty("--hs-h", ((wide ? 70 : 62) + (wide ? 30 : 38) * grow).toFixed(2) + "%");
       media.style.setProperty("--hs-m", ((wide ? 8 : 18) * (1 - grow)).toFixed(1) + "%");
       intro.style.opacity = (1 - intro_).toFixed(3); intro.style.transform = "translateY(" + Math.round(-40 * intro_) + "px)"; intro.style.visibility = intro_ >= 1 ? "hidden" : "visible";
-      if (cue) cue.style.opacity = (1 - intro_).toFixed(3);
       if (card){ card.style.opacity = (1 - intro_).toFixed(3); card.style.visibility = intro_ >= 1 ? "hidden" : "visible"; }
       end.style.opacity = end_.toFixed(3); end.style.transform = "translateY(" + Math.round(24 * (1 - end_)) + "px)"; end.style.visibility = end_ <= 0 ? "hidden" : "visible";
       bar.style.width = (p * 100).toFixed(1) + "%";

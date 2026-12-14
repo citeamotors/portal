@@ -21,6 +21,45 @@ def ico(k, size=30): return f'<svg class="ico" width="{size}" height="{size}" vi
 
 NAV = [("auto-repair.html", "Service"), ("tesla-repair.html", "Tesla and EV"), ("index.html#how", "How it works"), ("about.html", "About"), ("careers.html", "Careers"), ("contact.html", "Contact")]
 
+# Header menu: each item opens a panel of cards (photo, title, links) and a list of links on the right.
+# Photos marked None show a placeholder tile until we have the right picture.
+MEGA = [
+    ("service", "Service", [
+        ("assets/hero-sti/m/01.webp", "Maintenance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
+        ("assets/hero-sti/m/60.webp", "Diagnostics and repair", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
+        ("assets/hero-sti/m/95.webp", "Engine and performance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
+    ], [("How it works", "index.html#how"), ("Pickup and delivery", "schedule.html"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
+    ("ev", "Tesla and EV", [
+        (None, "Tesla repair", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
+        (None, "Battery and charging", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
+        (None, "Hybrid service", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
+    ], [("Tesla and EV service", "tesla-repair.html"), ("How it works", "index.html#how"), ("Schedule pickup", "schedule.html")]),
+    ("more", "More", [
+        (None, "About Citea Motors", [("Learn", "about.html")]),
+        (None, "Careers", [("Open roles", "careers.html")]),
+        (None, "Contact", [("Get in touch", "contact.html")]),
+    ], [("How it works", "index.html#how"), ("Terms", "terms.html"), ("Service terms", "service-terms.html")]),
+]
+
+def mega_html():
+    btns, panels, sheet = [], [], []
+    for key, label, cards, links in MEGA:
+        btns.append(f'<button class="nv" type="button" aria-expanded="false" aria-controls="mg-{key}">{label}</button>')
+        cs = []
+        for img, title, ls in cards:
+            pic = f'<img src="{img}" alt="" loading="lazy" width="1000" height="563">' if img else '<span class="mg-ph" aria-hidden="true">Photo</span>'
+            cs.append(f'<div class="mg-card">{pic}<h3>{title}</h3><p>' + "".join(f'<a href="{h}">{t}</a>' for t, h in ls) + '</p></div>')
+        side = "".join(f'<a href="{h}">{t}</a>' for t, h in links)
+        panels.append(f'<div class="mega" id="mg-{key}" hidden><div class="mg-cards">{"".join(cs)}</div><div class="mg-list">{side}</div></div>')
+        seen, rows = set(), []
+        for _, title, ls in cards:
+            if ls[0][1] not in seen: seen.add(ls[0][1]); rows.append(f'<a href="{ls[0][1]}">{title}</a>')
+        for t, h in links:
+            if h not in seen: seen.add(h); rows.append(f'<a href="{h}">{t}</a>')
+        sheet.append(f'<div class="ms-group"><p class="ms-h">{label}</p>{"".join(rows)}</div>')
+    return "".join(btns), "".join(panels), "".join(sheet)
+
+
 HOURS_ROWS = '<tr><td>Monday – Friday</td><td>7:00 AM – 5:00 PM</td></tr><tr><td>Saturday</td><td>By appointment</td></tr><tr><td>Sunday</td><td>By appointment</td></tr>'
 
 LD = {"@context": "https://schema.org", "@type": "AutoRepair", "name": "Citea Motors", "url": "https://citeamotors.com/", "telephone": "+1-702-907-2107", "email": "service@citeamotors.com",
@@ -29,7 +68,7 @@ LD = {"@context": "https://schema.org", "@type": "AutoRepair", "name": "Citea Mo
       "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "07:00", "closes": "17:00"}]}
 
 def page(fname, title, desc, body, ld=False):
-    nav = "".join(f'<a href="{h}">{t}</a>' for h, t in NAV)
+    nav, panels, sheet = mega_html()
     ldtag = f'<script type="application/ld+json">{json.dumps(LD, separators=(",", ":"))}</script>\n' if ld else ""
     html = f'''<!doctype html>
 <html lang="en">
@@ -52,15 +91,19 @@ def page(fname, title, desc, body, ld=False):
 <script>document.documentElement.classList.add("js")</script>
 {ldtag}</head>
 <body{' class="home"' if fname == 'index.html' else ''}>
-<header class="top"><div class="wrap">
+<header class="top"><div class="t-in">
+<div class="hbar">
 <a class="logo" href="index.html" aria-label="Citea Motors home"><img src="assets/logo-compact.svg" alt="Citea Motors" width="163" height="36"></a>
-<nav id="nav" aria-label="Main">{nav}<a class="btn nav-cta" href="schedule.html">Schedule repair</a></nav>
+<nav id="nav" aria-label="Main">{nav}</nav>
 <div class="hdr-act">
 <a class="btn act" href="tel:+17029072107" aria-label="Call Citea Motors at (702) 907-2107"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg><span>Call</span></a>
 <a class="btn act" href="sms:+17029072107" aria-label="Text Citea Motors at (702) 907-2107"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3z"/><path d="M7 9h10M7 12.5h6"/></svg><span>Text</span></a>
 <a class="btn cta" href="schedule.html">Schedule repair</a>
 </div>
-<button class="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false"><i></i><i></i><i></i></button>
+<button class="menu" aria-label="Menu" aria-controls="msheet" aria-expanded="false"><i></i><i></i><i></i></button>
+</div>
+{panels}
+<div class="msheet" id="msheet" hidden>{sheet}<a class="btn" href="schedule.html">Schedule repair</a></div>
 </div></header>
 <main>
 {body.strip()}
@@ -109,7 +152,6 @@ home = f'''
 <div class="hp-btns"><a class="btn dark" href="schedule.html">Schedule pickup</a><a class="btn line" href="#how">See how it works</a></div>
 </div>
 <a class="hs-card" href="#how"><span class="hs-tag">In the shop</span><span class="hs-car">2006 Subaru WRX STI</span><span class="hs-spec">EJ257 · 6-speed · Inspected</span></a>
-<p class="hs-cue" aria-hidden="true"><i></i>Scroll to open the hood</p>
 <div class="hs-end">
 <i class="hs-bar" aria-hidden="true"></i>
 <p class="hs-kicker">EJ257 · 2.5L turbo flat-four</p>
