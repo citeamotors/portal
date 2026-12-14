@@ -47,7 +47,7 @@ def page(fname, title, desc, body, ld=False):
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
 <script>document.documentElement.classList.add("js")</script>
 {ldtag}</head>
@@ -103,16 +103,19 @@ home = f'''
 <canvas class="hs-canvas" aria-hidden="true"></canvas>
 </div>
 <div class="hs-intro">
+<p class="hp-kick">Las Vegas, Nevada</p>
 <h1 class="hp-h">Your car, taken care of.</h1>
-<p class="hp-sub">Service and repair for owners who expect more.</p>
-<div class="hp-btns"><a class="btn" href="schedule.html">Schedule pickup</a><a class="btn line" href="#how">See how it works</a></div>
+<p class="hp-sub">Service and repair, inspected and documented by the same team members who work on your car.</p>
+<div class="hp-btns"><a class="btn dark" href="schedule.html">Schedule pickup</a><a class="btn line" href="#how">See how it works</a></div>
 </div>
+<a class="hs-card" href="#how"><span class="hs-tag">In the shop</span><span class="hs-car">2006 Subaru WRX STI</span><span class="hs-spec">EJ257 · 6-speed · Inspected</span></a>
 <p class="hs-cue" aria-hidden="true"><i></i>Scroll to open the hood</p>
 <div class="hs-end">
+<i class="hs-bar" aria-hidden="true"></i>
 <p class="hs-kicker">EJ257 · 2.5L turbo flat-four</p>
 <h2>We see what you can't.</h2>
 <p>Every vehicle gets a full inspection before we touch it, documented in photos, with a price for each item.</p>
-<div class="btns"><a class="btn" href="schedule.html">Schedule pickup</a></div>
+<div class="btns"><a class="btn light" href="schedule.html">Schedule pickup</a><a class="btn line" href="#how">How it works</a></div>
 </div>
 <div class="hs-prog" aria-hidden="true"><i></i></div>
 </div>
