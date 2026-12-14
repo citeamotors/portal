@@ -243,13 +243,13 @@ p{margin:0 0 14px}
 .wg .wg-you{position:absolute;top:0;left:0;right:0;padding:7px 0;text-align:center;background:var(--red);color:var(--white);font-size:10px;font-weight:600;letter-spacing:3px;text-transform:uppercase}
 .wg .wg-div{display:flex;align-items:center;gap:18px;margin:0 0 6px;font-size:11px;font-weight:500;letter-spacing:4px;text-transform:uppercase;color:var(--steel)}
 .wg .wg-div::after{content:"";flex:1;height:1px;background:var(--mist)}
-.wg .wg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.wg .wg-grid > div{padding:24px 26px 8px 0;display:grid;gap:10px;align-content:start}
-.wg .wg-grid > div + div{padding-left:26px;border-left:1px solid var(--mist)}
+.wg .wg-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.wg .wg-grid > div{padding:24px 22px 8px 0;display:grid;gap:10px;align-content:start}
+.wg .wg-grid > div + div{padding-left:22px;border-left:1px solid var(--mist)}
 .wg .wg-grid svg{width:30px;height:30px}
 .wg .wg-grid p{margin:0;color:var(--graphite);font-size:15px}
 @media (max-width:1000px){.wg .wg-steps{grid-template-columns:minmax(0,1fr);border-top:0}.wg .wg-steps li,.wg .wg-steps li + li{grid-template-columns:64px minmax(0,1fr);column-gap:16px;padding:24px 0;border-left:0;border-top:1px solid var(--mist)}.wg .wg-sn{grid-row:span 2;font-size:44px}.wg .wg-steps li h3{align-self:end}.wg .wg-steps li.you{padding:44px 18px 24px;margin:6px 0;border-top:0}.wg .wg-steps li.you + li{border-top:0}}
-@media (max-width:900px){.wg .wg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wg .wg-grid > div:nth-child(3){padding-left:0;border-left:0}.wg .wg-grid > div:nth-child(n+3){border-top:1px solid var(--mist)}}
+@media (max-width:900px){.wg .wg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wg .wg-grid > div:nth-child(odd){padding-left:0;border-left:0}.wg .wg-grid > div:nth-child(n+3){border-top:1px solid var(--mist)}}
 @media (max-width:520px){.wg .wg-grid{grid-template-columns:minmax(0,1fr)}.wg .wg-grid > div,.wg .wg-grid > div + div{padding:22px 0 8px;border-left:0;border-top:1px solid var(--mist)}.wg .wg-grid > div:first-child{border-top:0}.wg .wg-div{letter-spacing:3px;font-size:10px}}
 
 /* process */
@@ -302,7 +302,7 @@ p{margin:0 0 14px}
 .hours{border-collapse:collapse;margin:24px 0;width:100%;max-width:420px}
 .hours td{padding:12px 0;border-bottom:1px solid var(--mist)}
 .hours td:last-child{text-align:right;font-family:var(--mono);font-size:15px}
-.map{width:100%;aspect-ratio:4/3;border:0;filter:grayscale(1) contrast(1.05)}
+.map{width:100%;aspect-ratio:4/3;border:0}
 
 /* simple lists on inner pages */
 .rows{border-top:2px solid var(--ink)}
@@ -376,6 +376,7 @@ footer .tagline{color:var(--white);font-size:18px;font-weight:500;margin-top:20p
 @media (max-aspect-ratio:5/4){.hs-still{object-fit:contain;object-position:center 60%}}
 .hero-scroll.anim .hs-canvas{display:block}
 .hs-intro{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(88px + clamp(28px,7vh,80px)) var(--pad) 0;will-change:opacity,transform}
+.hp-addr{margin:0 0 6px;font-size:11px;font-weight:500;letter-spacing:4px;text-transform:uppercase;color:var(--steel)}
 .hp-kick{margin:0 0 16px;font-size:12px;font-weight:500;letter-spacing:4px;text-transform:uppercase;color:var(--graphite)}
 .hp-h{margin:0;font-size:clamp(28px,4.4vw,56px);font-weight:300;letter-spacing:clamp(4px,.8vw,12px);line-height:1.1;text-transform:uppercase;color:var(--ink)}
 .hp-sub{margin:18px 0 0;max-width:560px;font-size:16px;line-height:1.65;font-weight:400;color:var(--graphite);text-wrap:balance}
