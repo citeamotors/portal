@@ -53,9 +53,10 @@ p{margin:0 0 14px}
 .top{position:sticky;top:0;z-index:20;padding:12px clamp(10px,2vw,24px) 0;pointer-events:none}
 .t-in{position:relative;margin:0 auto;pointer-events:auto}
 .top .hbar{position:relative;display:flex;align-items:center;gap:20px;height:76px;padding:0 clamp(14px,1.6vw,24px) 0 clamp(10px,1.2vw,18px)}
-.top .hbar::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border-top:1px solid rgba(17,17,17,.12);border-bottom:1px solid rgba(17,17,17,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.7);-webkit-mask-image:linear-gradient(90deg,transparent var(--ga,22%),#000 var(--gb,34%),#000 var(--gc,66%),transparent var(--gd,78%));mask-image:linear-gradient(90deg,transparent var(--ga,22%),#000 var(--gb,34%),#000 var(--gc,66%),transparent var(--gd,78%));transition:background-color .35s}
-.top.scrolled .hbar::before{background:rgba(255,255,255,.5)}
-.top.open .hbar::before{background:var(--white);-webkit-mask-image:none;mask-image:none;border-color:#DADAD7}
+.top .hbar::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.7);transition:background-color .35s,box-shadow .35s}
+.top .hbar::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-top:1px solid rgba(17,17,17,.16);border-bottom:1px solid rgba(17,17,17,.16);-webkit-mask-image:linear-gradient(90deg,transparent var(--ga,22%),#000 var(--gb,34%),#000 var(--gc,66%),transparent var(--gd,78%));mask-image:linear-gradient(90deg,transparent var(--ga,22%),#000 var(--gb,34%),#000 var(--gc,66%),transparent var(--gd,78%))}
+.top.scrolled .hbar::before{background:rgba(255,255,255,.52);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 12px 32px -18px rgba(17,17,17,.35)}
+.top.open .hbar::before{background:var(--white)}
 .top .logo{display:flex;flex:none}
 .top .logo img{height:56px;width:auto}
 .top nav{display:flex;gap:6px;margin:0 auto}
@@ -94,7 +95,7 @@ p{margin:0 0 14px}
 .msheet .btn{width:100%;margin-top:22px}
 @media (max-width:1240px){
   .top nav,.top .cta,.mega{display:none}
-  .top .hbar::before{-webkit-mask-image:none;mask-image:none;border:1px solid rgba(17,17,17,.10)}
+  .top .hbar::after{-webkit-mask-image:none;mask-image:none;border:1px solid rgba(17,17,17,.10)}
   .menu{display:block}
   .hdr-act{margin-left:auto;gap:2px}
 }
