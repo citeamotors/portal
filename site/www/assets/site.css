@@ -509,12 +509,12 @@ footer .tagline{color:var(--white);font-size:18px;font-weight:500;margin-top:20p
   .a-appr .tick{stroke-dasharray:16;animation:tick 4s var(--ease) infinite}
   .a-appr .tap{transform-box:fill-box;transform-origin:center;animation:tap 4s ease-out infinite}
   .a-appr .ok{animation:okFill 4s var(--ease) infinite}
-  .a-fix .wr{animation:wr 2.4s cubic-bezier(.65,0,.35,1) infinite}
+  .a-fix .wr{animation:wr 1.2s cubic-bezier(.65,0,.35,1) infinite}
 }
 @keyframes aFade{0%,88%{opacity:1}94%,100%{opacity:0}}
 @keyframes pTrk{0%{transform:translateX(90px)}8%{transform:translateX(90px)}30%,60%{transform:translateX(0)}88%,100%{transform:translateX(110px)}}
 @keyframes pCar{0%,34%{transform:translate(0,0)}52%,60%{transform:translate(46px,-12px)}88%,100%{transform:translate(156px,-12px)}}
-@keyframes dTrk{0%{transform:translateX(-120px)}6%{transform:translateX(-120px)}34%,100%{transform:translateX(0)}}
+@keyframes dTrk{0%{transform:translateX(-120px)}6%{transform:translateX(-120px)}34%,64%{transform:translateX(0)}86%,100%{transform:translateX(140px)}}
 @keyframes dCar{0%,6%{transform:translate(-134px,-12px)}34%,42%{transform:translate(-14px,-12px)}60%,100%{transform:translate(-48px,0)}}
 @keyframes dHeart{0%,60%{opacity:0;transform:translateY(6px)}68%,86%{opacity:1;transform:translateY(0)}92%,100%{opacity:0;transform:translateY(-4px)}}
 @keyframes mag{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(22px,-4px) rotate(8deg)}50%{transform:translate(46px,6px) rotate(0)}75%{transform:translate(20px,8px) rotate(-8deg)}}
@@ -523,7 +523,8 @@ footer .tagline{color:var(--white);font-size:18px;font-weight:500;margin-top:20p
 @keyframes tap{0%,20%{opacity:0;transform:scale(.4)}26%{opacity:.9}45%,100%{opacity:0;transform:scale(1.6)}}
 @keyframes okFill{0%,25%{fill:transparent}35%,85%{fill:rgba(212,0,0,.14)}95%,100%{fill:transparent}}
 @keyframes wr{0%,12%{transform:rotate(0)}42%,58%{transform:rotate(90deg)}88%,100%{transform:rotate(0)}}
-@media (max-width:1000px){.wg .wg-steps li .wg-ani{grid-column:2;max-width:170px}.wg .wg-steps li .wg-sn{grid-column:1;grid-row:1 / span 3}}
+@media (min-width:1001px){.wg .wg-steps li{grid-template-columns:auto minmax(0,1fr);column-gap:16px}.wg .wg-steps li .wg-sn{grid-column:1;grid-row:1}.wg .wg-steps li .wg-ani{grid-column:2;grid-row:1;align-self:end;max-width:118px;margin:0 0 2px}.wg .wg-steps li h3,.wg .wg-steps li p{grid-column:1 / -1}}
+@media (max-width:1000px){.wg .wg-steps li .wg-ani{grid-column:2;max-width:120px}.wg .wg-steps li .wg-sn{grid-column:1;grid-row:1 / span 3}}
 
 /* ---------- shop: numbered log rows, pager, glass detail */
 .shop-row{grid-template-columns:72px minmax(0,1fr) minmax(0,1.3fr);position:relative;transition:background-color .3s,padding .4s var(--ease)}
