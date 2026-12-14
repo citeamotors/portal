@@ -16,7 +16,7 @@
   var closeSheet = function(){ if (sheet && mb){ sheet.hidden = true; mb.setAttribute("aria-expanded", "false"); } };
   nvs.forEach(function(b){
     var p = document.getElementById(b.getAttribute("aria-controls"));
-    if ($$("a", p).some(function(a){ return a.getAttribute("href") === here; })) b.classList.add("here");
+    if (!$(".top .nv.here") && $$("a", p).some(function(a){ return a.getAttribute("href") === here; })) b.classList.add("here");
     b.onclick = function(){ openP(b.getAttribute("aria-expanded") === "true" ? null : b); };
     b.addEventListener("mouseenter", function(){ if (!hov()) return; clearTimeout(timer); timer = setTimeout(function(){ openP(b); }, 90); });
   });
@@ -34,6 +34,7 @@
     if (sheet && !sheet.hidden){ closeSheet(); mb.focus(); }
   });
   $$(".top .mega a, .msheet a").forEach(function(a){ a.addEventListener("click", function(){ openP(null); closeSheet(); }); });
+  if (top){ var onS = function(){ top.classList.toggle("scrolled", scrollY > 8); }; window.addEventListener("scroll", onS, {passive: true}); onS(); }
   if (mb) mb.onclick = function(){ var o = sheet.hidden; sheet.hidden = !o; mb.setAttribute("aria-expanded", o); top.classList.toggle("open", o); };
   $$("[data-year]").forEach(function(e){ e.textContent = new Date().getFullYear(); });
 
@@ -118,6 +119,40 @@
     window.addEventListener("scroll", onScroll, {passive: true});
     window.addEventListener("resize", function(){ onScroll(); draw(); });
     onScroll(); p = target; draw();
+  }
+
+  // What's in the shop: cars that were worked on and picked up (month, car, kind of work; never the owner)
+  var sr = $(".shop-rows");
+  if (sr){
+    var MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    var mname = function(m){ var p = m.split("-"); return MON[+p[1] - 1] + " " + p[0]; };
+    fetch("assets/shop.json", {cache: "no-cache"}).then(function(r){ return r.json(); }).then(function(d){
+      var cars = d.cars, mk = "All", job = "All";
+      var count = {}; cars.forEach(function(c){ count[c[2]] = (count[c[2]] || 0) + 1; });
+      var makes = Object.keys(count).sort(function(a, b){ return count[b] - count[a] || a.localeCompare(b); });
+      var jobsC = {}; cars.forEach(function(c){ c[4].forEach(function(x){ jobsC[x] = (jobsC[x] || 0) + 1; }); });
+      var jobs = Object.keys(jobsC).sort(function(a, b){ return jobsC[b] - jobsC[a]; });
+      $("[data-stat=cars]").textContent = cars.length;
+      $("[data-stat=makes]").textContent = makes.length;
+      $("[data-stat=since]").textContent = mname(cars[cars.length - 1][0]);
+      var chips = function(box, list, cur, set){
+        box.innerHTML = ["All"].concat(list).map(function(x){ return '<button type="button" class="chip" aria-pressed="' + (x === cur) + '">' + esc(x) + '</button>'; }).join("");
+        $$(".chip", box).forEach(function(b){ b.onclick = function(){ set(b.textContent); }; });
+      };
+      var render = function(){
+        chips($(".shop-filters"), makes.filter(function(x){ return count[x] > 1; }), mk, function(v){ mk = v; render(); });
+        chips($(".shop-jobs"), jobs, job, function(v){ job = v; render(); });
+        var list = cars.filter(function(c){ return (mk === "All" || c[2] === mk) && (job === "All" || c[4].indexOf(job) > -1); });
+        $(".shop-count").textContent = list.length + (list.length === 1 ? " car" : " cars");
+        var html = "", cur = "";
+        list.forEach(function(c){
+          if (c[0] !== cur){ cur = c[0]; html += '<h2 class="shop-month">' + mname(cur) + '</h2>'; }
+          html += '<div class="shop-row"><b><span>' + esc(c[1] || "") + '</span>' + esc(c[2] + " " + c[3]) + '</b><ul>' + c[4].map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div>';
+        });
+        sr.innerHTML = html || '<p class="muted">No cars match those filters yet.</p>';
+      };
+      render();
+    }).catch(function(){ sr.innerHTML = '<p class="muted">The list did not load. Please refresh the page.</p>'; });
   }
 
   // pickup vs drop-off: show the address field only for pickup
