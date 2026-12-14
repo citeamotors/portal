@@ -434,13 +434,14 @@ shop = '''
 <div class="shop-filters" role="group" aria-label="Filter by make"></div>
 <div class="shop-jobs" role="group" aria-label="Filter by work"></div>
 <p class="shop-count" aria-live="polite"></p>
-<p class="shop-tip">Tap any vehicle to see the work we did.</p>
+<p class="shop-tip">Select a vehicle to see the type of work we performed.</p>
 <div class="shop-rows"><p class="muted">Loading the list…</p></div>
 <nav class="shop-pager" aria-label="Pages"></nav>
 <dialog class="shop-glass" aria-labelledby="sgTitle"><div class="sg-card">
 <button type="button" class="sg-x" aria-label="Close">&times;</button>
-<p class="sg-meta"></p><h2 id="sgTitle" class="sg-h"></h2><p class="sg-sub">A general idea of the work we did</p>
+<p class="sg-meta"></p><h2 id="sgTitle" class="sg-h"></h2><p class="sg-sub">Type of work performed</p>
 <ul class="sg-work"></ul>
+<p class="sg-note">Descriptions show the kind of work each category covers, not a full repair record.</p>
 <div class="sg-foot"><a class="btn" href="schedule.html">Schedule a service</a></div>
 </div></dialog>
 <div class="btns shop-cta"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>

@@ -216,20 +216,20 @@
       countUp($("[data-stat=cars]"), cars.length);
       countUp($("[data-stat=makes]"), makes.length);
       var WORK = {
-        "Diagnostics": "Tracked down the cause with a road test and scan tools, so we fixed the problem instead of guessing.",
-        "Cooling": "Worked on the cooling system to keep the engine at the right temperature.",
-        "Maintenance": "Scheduled maintenance like fluids and filters, done to the maker's schedule.",
-        "Electrical": "Traced and repaired electrical faults in wiring, modules or components.",
-        "Suspension and alignment": "Suspension work and alignment for a planted, straight-tracking ride.",
-        "Engine": "Engine repair to restore smooth, reliable running.",
-        "A/C": "Air conditioning service and repair to bring back cold air.",
-        "Drivetrain": "Drivetrain work on the parts that send power to the wheels.",
-        "Brakes": "Brake service for confident, quiet stops.",
-        "12V battery": "Tested and replaced the 12V battery so it starts and powers up reliably.",
-        "General service": "General service and a once-over to keep it road ready.",
-        "Tires and wheels": "Tire and wheel work for grip, balance and even wear.",
-        "EV drivetrain": "Electric drivetrain diagnosis and repair on the motor and drive unit.",
-        "Body": "Body work to put panels and trim right again."
+        "Diagnostics": "Testing to find the cause of a problem before any repair is recommended.",
+        "Maintenance": "Routine maintenance, such as an oil change, fluids, filters or spark plugs.",
+        "Cooling": "Cooling system repairs, such as the radiator, water pump, thermostat or hoses.",
+        "Electrical": "Electrical repairs, such as wiring, sensors, switches or control modules.",
+        "Suspension and alignment": "Suspension or steering repairs, such as shocks, struts, control arms or links, and wheel alignment.",
+        "Engine": "Engine repairs, such as oil leaks, misfires, gaskets or timing components.",
+        "A/C": "Air conditioning repairs, such as leaks, the compressor or a refrigerant recharge.",
+        "Drivetrain": "Repairs to the parts that deliver power to the wheels, such as the transmission, axles or differential.",
+        "Brakes": "Brake repairs, such as pads, rotors, calipers or brake fluid.",
+        "12V battery": "Testing and replacing the 12V battery.",
+        "General service": "General repairs and service that don't fall under another category.",
+        "Tires and wheels": "Tire and wheel work, such as new tires, rotation, balancing or flat repair.",
+        "EV drivetrain": "Repairs to an electric vehicle's drive unit, motor or high-voltage system.",
+        "Body": "Body repairs, such as panels, bumpers, trim or glass."
       };
       var dlg = $(".shop-glass");
       var openCar = function(c){
