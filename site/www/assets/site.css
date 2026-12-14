@@ -525,12 +525,7 @@ footer .tagline{color:var(--white);font-size:18px;font-weight:500;margin-top:20p
 @keyframes wr{0%,12%{transform:rotate(0)}42%,58%{transform:rotate(90deg)}88%,100%{transform:rotate(0)}}
 @media (max-width:1000px){.wg .wg-steps li .wg-ani{grid-column:2;max-width:170px}.wg .wg-steps li .wg-sn{grid-column:1;grid-row:1 / span 3}}
 
-/* ---------- shop: marquee, numbered log rows, pager */
-.shop-marquee{overflow:hidden;border-top:1px solid var(--mist);border-bottom:1px solid var(--mist);margin:0 0 clamp(32px,4vw,48px);padding:14px 0;white-space:nowrap}
-.mq-track{display:inline-flex;gap:28px;font-size:clamp(22px,3vw,38px);font-weight:300;letter-spacing:6px;text-transform:uppercase;color:var(--ink)}
-.mq-track span{display:inline-flex;align-items:center;gap:28px}
-.mq-track span::after{content:"";width:8px;height:8px;background:var(--red);border-radius:50%}
-.mq-track span:nth-child(even){color:transparent;-webkit-text-stroke:1px var(--ink)}
+/* ---------- shop: numbered log rows, pager, glass detail */
 .shop-row{grid-template-columns:72px minmax(0,1fr) minmax(0,1.3fr);position:relative;transition:background-color .3s,padding .4s var(--ease)}
 .shop-row::before{content:"";position:absolute;left:0;top:0;bottom:-1px;width:3px;background:var(--red);transform:scaleY(0);transform-origin:bottom;transition:transform .4s var(--ease)}
 .shop-row:hover{background:var(--paper);padding-left:14px}
@@ -547,11 +542,48 @@ footer .tagline{color:var(--white);font-size:18px;font-weight:500;margin-top:20p
 .shop-pager .gap{padding:0 4px;color:var(--steel)}
 .shop-pager .pg-of{margin-left:auto;font-size:13px;color:var(--steel)}
 @media (prefers-reduced-motion:no-preference){
-  .mq-track{animation:mq 40s linear infinite}
-  .shop-marquee:hover .mq-track{animation-play-state:paused}
   .shop-rows .shop-row,.shop-rows .shop-month{animation:rowIn .7s var(--ease) both;animation-delay:calc(var(--i,0) * 28ms)}
   .shop-pager button:active:not(:disabled){transform:scale(.94)}
 }
-@keyframes mq{to{transform:translateX(-50%)}}
 @keyframes rowIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (max-width:700px){.shop-row{grid-template-columns:auto minmax(0,1fr)}.shop-row ul{grid-column:1 / -1}.shop-pager .pg-of{width:100%;margin:6px 0 0}}
+
+.shop-row{cursor:pointer}
+.shop-row:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.shop-tip{margin:0 0 4px;font-size:13px;color:var(--steel)}
+.shop-glass{border:0;padding:0;background:transparent;max-width:min(560px,calc(100vw - 32px));width:100%;overflow:visible;color:var(--ink)}
+.shop-glass::backdrop{background:radial-gradient(40% 50% at 25% 30%,rgba(212,0,0,.45),transparent 70%),radial-gradient(45% 55% at 78% 72%,rgba(40,44,52,.55),transparent 70%),rgba(18,18,22,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sg-card{position:relative;padding:clamp(26px,4vw,40px);border-radius:28px;overflow:hidden;
+  background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.28) 55%,rgba(255,255,255,.42));
+  backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);
+  border:1px solid rgba(255,255,255,.7);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.18),0 30px 80px -20px rgba(0,0,0,.45),0 8px 24px -8px rgba(0,0,0,.25)}
+.sg-card::before{content:"";position:absolute;inset:-40% -20% auto;height:70%;background:radial-gradient(60% 60% at 30% 40%,rgba(255,255,255,.75),transparent 70%);pointer-events:none;transform:rotate(-8deg)}
+.sg-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);background-size:250% 100%;background-position:120% 0;mix-blend-mode:soft-light}
+.sg-card > *{position:relative}
+.sg-x{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.45);font-size:22px;line-height:1;color:var(--ink);cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sg-x:hover{background:rgba(255,255,255,.8)}
+.sg-meta{margin:0 0 8px;font-family:var(--mono);font-size:12px;letter-spacing:1px;color:var(--red)}
+.sg-h{margin:0 40px 6px 0;font-size:clamp(22px,3vw,30px);font-weight:600;line-height:1.15}
+.sg-sub{margin:0 0 20px;font-size:13px;color:var(--graphite)}
+.sg-work{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sg-work li{display:grid;gap:4px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.sg-work b{font-size:14px;font-weight:600}
+.sg-work b::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;border-radius:50%;background:var(--red);vertical-align:1px}
+.sg-work span{font-size:14px;color:var(--graphite)}
+.sg-foot{margin-top:22px}
+.sg-foot .btn{border-radius:999px}
+@media (prefers-reduced-motion:no-preference){
+  .shop-glass[open] .sg-card{animation:sgIn .55s var(--ease) both}
+  .shop-glass[open]::backdrop{animation:sgFade .35s ease both}
+  .shop-glass[open] .sg-card::after{animation:sgShine 1.4s .2s var(--ease) both}
+  .shop-glass[open] .sg-work li{animation:rowIn .6s var(--ease) both;animation-delay:calc(120ms + var(--i,0) * 60ms)}
+  .shop-glass.out .sg-card{animation:sgOut .22s ease-in both}
+  .shop-glass.out::backdrop{animation:sgFade .22s ease-in reverse both}
+}
+@keyframes sgIn{from{opacity:0;transform:translateY(18px) scale(.94);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes sgOut{to{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes sgFade{from{opacity:0}to{opacity:1}}
+@keyframes sgShine{from{background-position:120% 0}to{background-position:-60% 0}}
+.sg-card{max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media (max-width:700px){.sg-card{border-radius:22px}.sg-work{gap:8px}.sg-work li{padding:11px 14px;border-radius:14px}.sg-work span{font-size:13px}.sg-sub{margin-bottom:14px}}
