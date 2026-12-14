@@ -143,6 +143,7 @@ p{margin:0 0 14px}
 @media (max-width:900px){.update{justify-self:start}}
 /* customer portal example: findings, approve or decline, sign, live progress */
 .portal{max-width:460px}
+.portal [hidden]{display:none!important}
 .portal .pt-cust{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px 0}
 .portal .pt-cust b{display:block;font-size:17px;font-weight:600}
 .portal .pt-cust span{font-size:13px;color:var(--steel)}
