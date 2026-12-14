@@ -33,7 +33,7 @@
   // home hero: scrolling turns the Subaru a full circle, opens the hood and moves in on the engine bay
   var hs = $(".hero-scroll"), cv = hs && $(".hs-canvas", hs), cx = cv && cv.getContext && cv.getContext("2d");
   if (hs && cx && !still){
-    var N = 95, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), cue = $(".hs-cue", hs), end = $(".hs-end", hs), bar = $(".hs-prog i", hs);
+    var N = 95, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), cue = $(".hs-cue", hs), end = $(".hs-end", hs), card = $(".hs-card", hs), bar = $(".hs-prog i", hs);
     var px = Math.min(innerWidth, 2560) * (window.devicePixelRatio || 1), set = px > 1900 ? "d" : px > 1000 ? "t" : "m";
     var imgs = [], ready = [];
     var load = function(i){ var im = new Image(); im.decoding = "async"; im.onload = function(){ ready[i] = true; if (Math.abs(i - frame) < 2) draw(); }; im.src = "assets/hero-sti/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im; };
@@ -49,23 +49,34 @@
       if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
     };
     var near = function(i){ for (var k = i; k >= 0; k--) if (ready[k]) return imgs[k]; for (k = i + 1; k < N; k++) if (ready[k]) return imgs[k]; return null; };
+    var feather = function(x, y, dw, dh, ch, a){
+      var f = Math.round(Math.min(dw, dh) * 0.06), g;
+      cx.globalAlpha = a;
+      if (x > -1){ g = cx.createLinearGradient(x, 0, x + f, 0); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.fillRect(x, y, f, dh); }
+      if (x + dw < W + 1){ g = cx.createLinearGradient(x + dw, 0, x + dw - f, 0); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.fillRect(x + dw - f, y, f, dh); }
+      if (y + dh < ch + 1){ g = cx.createLinearGradient(0, y + dh, 0, y + dh - f); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.fillRect(x, y + dh - f, dw, f); }
+    };
     var paint = function(im, alpha, objY, grow){
-      var iw = im.naturalWidth, ih = im.naturalHeight, ch = cv.height;
-      var portrait = W / H < 1.25;
-      var s = portrait ? (W / iw) * (0.96 + 1.14 * grow) : Math.max(W / iw, H / ih);
+      // the canvas is as tall as the screen; only its lower part (the media box) shows, so fit the photo to that part
+      var iw = im.naturalWidth, ih = im.naturalHeight, ch = cv.height, vh = Math.min(ch, media.clientHeight * (cv.width / Math.max(1, media.clientWidth)));
+      var portrait = W / vh < 1.25;
+      var cover = Math.max(W / iw, vh / ih), s = portrait ? (W / iw) * (1 + 1.1 * grow) : vh / ih + (cover - vh / ih) * grow;
       var dw = iw * s, dh = ih * s;
-      var x = (W - dw) / 2, y = portrait ? (ch - dh) * (0.62 - 0.12 * grow) : (ch - dh) * objY;
+      var x = (W - dw) / 2, y = portrait ? ch - vh + (vh - dh) * (1 - 0.5 * grow) : ch - vh + (vh - dh) * objY;
       cx.globalAlpha = alpha; cx.drawImage(im, x, y, dw, dh);
+      if (portrait || dw < W - 1) feather(x, y, dw, dh, ch, alpha);
     };
     var draw = function(){
       var fx = clamp((p - 0.06) / 0.80) * (N - 1), f0 = Math.floor(fx), mix = fx - f0;
       frame = f0;
       var grow = ease(clamp((p - 0.10) / 0.45)), zoom = 1 + 0.14 * ease(clamp((p - 0.80) / 0.20)), objY = 0.30 + 0.20 * grow;
       var intro_ = clamp(p / 0.10), end_ = clamp((p - 0.86) / 0.08);
-      media.style.setProperty("--hs-h", (62 + 38 * grow).toFixed(2) + "%");
-      media.style.setProperty("--hs-m", (18 * (1 - grow)).toFixed(1) + "%");
+      var wide = stage.clientWidth / stage.clientHeight >= 1.25;
+      media.style.setProperty("--hs-h", ((wide ? 70 : 62) + (wide ? 30 : 38) * grow).toFixed(2) + "%");
+      media.style.setProperty("--hs-m", ((wide ? 8 : 18) * (1 - grow)).toFixed(1) + "%");
       intro.style.opacity = (1 - intro_).toFixed(3); intro.style.transform = "translateY(" + Math.round(-40 * intro_) + "px)"; intro.style.visibility = intro_ >= 1 ? "hidden" : "visible";
       if (cue) cue.style.opacity = (1 - intro_).toFixed(3);
+      if (card){ card.style.opacity = (1 - intro_).toFixed(3); card.style.visibility = intro_ >= 1 ? "hidden" : "visible"; }
       end.style.opacity = end_.toFixed(3); end.style.transform = "translateY(" + Math.round(24 * (1 - end_)) + "px)"; end.style.visibility = end_ <= 0 ? "hidden" : "visible";
       bar.style.width = (p * 100).toFixed(1) + "%";
       size();
