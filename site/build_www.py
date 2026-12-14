@@ -210,11 +210,11 @@ home = f'''
 <p class="lead">Five steps, from and to your driveway.</p>
 </div>
 <ol class="wg-steps">
-<li><span class="wg-sn">1</span><h3>We collect it</h3><p>Choose a day and time. We arrive at your door, note your vehicle's condition and take it into our care.</p></li>
-<li><span class="wg-sn">2</span><h3>We inspect it</h3><p>A meticulous inspection and road test, documented with photos.</p></li>
+<li><span class="wg-sn">1</span><h3>We pick up</h3><p>Choose a day and time. We arrive at your door, note your vehicle's condition and take it into our care.</p></li>
+<li><span class="wg-sn">2</span><h3>We inspect</h3><p>A meticulous inspection and road test, documented with photos.</p></li>
 <li class="you"><span class="wg-you">Your one step</span><span class="wg-sn">3</span><h3>You approve</h3><p>Our findings arrive on your phone, each with its price. Approving takes a single tap.</p></li>
-<li><span class="wg-sn">4</span><h3>We perform the work</h3><p>We complete only the work you approved. Nothing more, nothing added.</p></li>
-<li><span class="wg-sn">5</span><h3>We return it</h3><p>Quality checked, washed and delivered back to you.</p></li>
+<li><span class="wg-sn">4</span><h3>We repair</h3><p>We complete only the work you approved. Nothing more, nothing added.</p></li>
+<li><span class="wg-sn">5</span><h3>We deliver</h3><p>Quality checked, washed and delivered back to you.</p></li>
 </ol>
 <p class="wg-div"><span>Your experience matters</span></p>
 <div class="wg-grid">
