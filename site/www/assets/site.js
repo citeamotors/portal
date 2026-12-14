@@ -97,7 +97,7 @@
       // the canvas is as tall as the screen; only its lower part (the media box) shows, so fit the photo to that part
       var iw = im.naturalWidth, ih = im.naturalHeight, ch = cv.height, vh = Math.min(ch, media.clientHeight * (cv.width / Math.max(1, media.clientWidth)));
       var portrait = W / vh < 1.25;
-      var cover = Math.max(W / iw, vh / ih), s = portrait ? (W / iw) * (1 + 1.1 * grow) : vh / ih + (cover - vh / ih) * grow;
+      var cover = Math.max(W / iw, vh / ih), s = portrait ? (W / iw) + (Math.max(cover, (W / iw) * 1.2) - W / iw) * grow : vh / ih + (cover - vh / ih) * grow;
       var dw = iw * s, dh = ih * s;
       var x = (W - dw) / 2, y = portrait ? ch - vh + (vh - dh) * (1 - 0.5 * grow) : ch - vh + (vh - dh) * objY;
       cx.globalAlpha = alpha; cx.drawImage(im, x, y, dw, dh);
