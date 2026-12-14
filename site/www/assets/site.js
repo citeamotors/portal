@@ -55,16 +55,73 @@
   if (up){
     var show = function(){ up.classList.add("in"); };
     if (document.readyState === "complete") show(); else window.addEventListener("load", show);
-    var st = $(".u-status b", up), after = $(".u-after", up), btns = $$(".u-act button", up);
     var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
-    btns.forEach(function(bn){ bn.setAttribute("aria-pressed", "false"); bn.onclick = function(){
-      var yes = bn.dataset.act === "yes";
-      btns.forEach(function(x){ x.setAttribute("aria-pressed", x === bn); x.innerHTML = x.dataset.act === "yes" ? "Approve" : "Not now"; });
-      if (yes) bn.innerHTML = CHECK + "Approved";
-      up.classList.toggle("yes", yes); up.classList.toggle("no", !yes);
-      st.textContent = yes ? "APPROVED · WORK STARTS TODAY" : "SAVED FOR LATER · NO CHARGE";
-      after.hidden = false;
-    }; });
+    // customer portal example: approve or decline each finding, sign, then watch the repair move along (demo only, nothing leaves the page)
+    var items = $$(".pt-item", up), totalEl = $("[data-total]", up), pad = $(".pt-pad", up), typed = $(".pt-type", up);
+    var submit = $(".pt-submit", up), hint = $(".pt-hint", up), track = $(".pt-track", up), sign = $(".pt-sign", up), steps = track ? $$("li", track) : [];
+    var inked = false, locked = false, timer = 0;
+    var signed = function(){ return inked || (typed && typed.value.trim().length >= 3); };
+    var refresh = function(){
+      var sum = 0, any = false;
+      items.forEach(function(it){ if (it.classList.contains("yes")){ sum += +it.dataset.price; any = true; } });
+      totalEl.textContent = "$" + sum.toLocaleString("en-US");
+      if (locked) return;
+      submit.disabled = !(any && signed());
+      hint.textContent = !any ? "Approve at least one item, then sign." : !signed() ? "Now sign in the box above." : "Ready. Tap Sign and approve.";
+    };
+    items.forEach(function(it){
+      var bs = $$(".pt-act button", it);
+      bs.forEach(function(bn){ bn.setAttribute("aria-pressed", "false"); bn.onclick = function(){
+        if (locked) return;
+        var yes = bn.dataset.act === "yes";
+        bs.forEach(function(x){ x.setAttribute("aria-pressed", x === bn); x.innerHTML = x.dataset.act === "yes" ? "Approve" : "Decline"; });
+        bn.innerHTML = yes ? CHECK + "Approved" : "Declined";
+        it.classList.toggle("yes", yes); it.classList.toggle("no", !yes);
+        refresh();
+      }; });
+    });
+    if (pad && pad.getContext){
+      var pc = pad.getContext("2d"), drawing = false, last = null;
+      // size the pad to its box; a resize (phone toolbars hiding while scrolling) keeps what was already signed
+      var fit = function(){
+        var r = pad.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(r.width * d), h = Math.round(r.height * d);
+        if (!w || (w === pad.width && h === pad.height)) return;
+        var keep = null;
+        if (inked && pad.width){ keep = document.createElement("canvas"); keep.width = pad.width; keep.height = pad.height; keep.getContext("2d").drawImage(pad, 0, 0); }
+        pad.width = w; pad.height = h;
+        if (keep){ pc.setTransform(1, 0, 0, 1, 0, 0); pc.drawImage(keep, 0, 0, w, h); }
+        pc.setTransform(d, 0, 0, d, 0, 0); pc.lineWidth = 2.2; pc.lineCap = "round"; pc.lineJoin = "round"; pc.strokeStyle = "#111111";
+      };
+      var pt = function(e){ var r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+      pad.addEventListener("pointerdown", function(e){ if (locked) return; drawing = true; last = pt(e); pad.setPointerCapture(e.pointerId); pc.beginPath(); pc.arc(last[0], last[1], 1.1, 0, 7); pc.fillStyle = "#111111"; pc.fill(); });
+      pad.addEventListener("pointermove", function(e){ if (!drawing) return; var p = pt(e); pc.beginPath(); pc.moveTo(last[0], last[1]); pc.lineTo(p[0], p[1]); pc.stroke(); last = p; if (!inked){ inked = true; refresh(); } });
+      var stop = function(){ drawing = false; };
+      pad.addEventListener("pointerup", stop); pad.addEventListener("pointercancel", stop);
+      fit(); window.addEventListener("resize", function(){ fit(); refresh(); });
+      $(".pt-clear", up).onclick = function(){ if (locked) return; pc.clearRect(0, 0, pad.width, pad.height); inked = false; if (typed) typed.value = ""; refresh(); };
+    }
+    if (typed) typed.addEventListener("input", refresh);
+    var stamp = function(li){ var t = document.createElement("time"); t.textContent = new Date().toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}); li.appendChild(t); };
+    var advance = function(i){
+      steps.forEach(function(li, k){ li.classList.toggle("done", k < i); li.classList.toggle("now", k === i); });
+      if (i < steps.length && !$("time", steps[i])) stamp(steps[i]);
+      if (i < steps.length - 1) timer = setTimeout(function(){ advance(i + 1); }, 2600);
+      else { steps[i].classList.remove("now"); steps[i].classList.add("done"); }
+    };
+    if (submit) submit.onclick = function(){
+      if (submit.disabled) return;
+      locked = true; submit.hidden = true; hint.hidden = true; sign.hidden = true;
+      $$(".pt-act button", up).forEach(function(b){ b.disabled = true; });
+      track.hidden = false; advance(0);
+    };
+    if (track) $(".pt-reset", track).onclick = function(){
+      clearTimeout(timer); locked = false;
+      items.forEach(function(it){ it.classList.remove("yes", "no"); $$(".pt-act button", it).forEach(function(b){ b.disabled = false; b.setAttribute("aria-pressed", "false"); b.innerHTML = b.dataset.act === "yes" ? "Approve" : "Decline"; }); });
+      steps.forEach(function(li){ li.classList.remove("done", "now"); var t = $("time", li); if (t) t.remove(); });
+      track.hidden = true; submit.hidden = false; hint.hidden = false; sign.hidden = false;
+      if (pad) $(".pt-clear", up).onclick(); refresh();
+    };
+    refresh();
   }
 
   // home hero: scrolling turns the Subaru a full circle, opens the hood and moves in on the engine bay

@@ -143,6 +143,9 @@ CLOSE = '''<section class="section ink close"><div class="wrap">
 # ---------------------------------------------------------------- home
 BRAKE = '<svg viewBox="0 0 200 120" aria-hidden="true" fill="none" stroke="#111111" stroke-width="2"><circle cx="100" cy="60" r="46"/><circle cx="100" cy="60" r="16"/><circle cx="100" cy="60" r="30" stroke="#B9BBBF" stroke-dasharray="3 6"/><path d="M136 26 h34 v68 h-34" stroke-width="3"/><path d="M146 34 v52" stroke="#B9BBBF"/><path d="M60 104 h80" stroke="#B9BBBF"/><text x="60" y="117" font-family="JetBrains Mono, monospace" font-size="9" fill="#63666B" stroke="none">2 MM</text></svg>'
 
+AIRF = '<svg viewBox="0 0 200 120" aria-hidden="true" fill="none" stroke="#111111" stroke-width="2"><rect x="40" y="22" width="120" height="76"/><path d="M52 30 l8 60 l8 -60 l8 60 l8 -60 l8 60 l8 -60 l8 60 l8 -60 l8 60 l8 -60 l8 60" stroke="#B9BBBF"/><path d="M60 52 h24 M110 70 h28" stroke="#63666B" stroke-width="4" stroke-linecap="round" opacity=".55"/></svg>'
+LINK = '<svg viewBox="0 0 200 120" aria-hidden="true" fill="none" stroke="#111111" stroke-width="2"><circle cx="54" cy="60" r="18"/><circle cx="146" cy="60" r="18"/><circle cx="54" cy="60" r="7" stroke="#B9BBBF"/><circle cx="146" cy="60" r="7" stroke="#B9BBBF" stroke-dasharray="3 4"/><path d="M72 54 h56 M72 66 h56"/><path d="M168 46 l10 -8 M168 74 l10 8" stroke="#B9BBBF"/></svg>'
+
 home = f'''
 <section class="hero-scroll" aria-label="Citea Motors">
 <div class="hs-stage">
@@ -169,20 +172,39 @@ home = f'''
 <section class="section approve-demo"><div class="wrap">
 <div>
 <div class="bar"></div>
-<h2 class="display">You approve every item.</h2>
-<p class="lead">We pick up your vehicle, show you exactly what it needs, and bring it back clean. You get the findings with a price for each item. Approve what you want from your phone.</p>
+<h2 class="display">You approve what we repair.</h2>
+<p class="lead">We go over your vehicle thoroughly, you get the findings, approve right from your phone, and watch the progress of your repair in real time.</p>
 </div>
-<figure class="update" aria-label="Example of an inspection update sent to a customer" style="margin:0">
-<div class="u-top"><b>Inspection update</b><span>Example · try it</span></div>
-<div class="u-ph">{BRAKE}</div>
-<div class="u-bd">
-<p class="u-title">Front brake pads</p>
-<div class="u-meas">MEASURED 2 MM · REPLACE AT 3 MM</div>
-<p class="u-note">Almost worn through, which is the grinding you hear. Photo attached.</p>
-<div class="u-act"><button type="button" data-act="yes">Approve</button><button type="button" data-act="no">Not now</button></div>
-<div class="u-status" aria-live="polite"><i></i><b>WAITING FOR YOUR APPROVAL</b></div>
-<p class="u-after" hidden>Every finding works like this. Nothing is done without your yes.</p>
+<figure class="update portal" aria-label="Example customer portal: an inspection report for John Doe" style="margin:0">
+<div class="u-top"><b>Inspection report</b><span>Example · try it</span></div>
+<div class="pt-cust"><div><b>John Doe</b><span>2006 Subaru WRX STI · 84,210 mi</span></div><span class="pt-ro">RO 10482</span></div>
+<div class="pt-sum"><span><i class="sv r"></i>1 urgent</span><span><i class="sv y"></i>2 soon</span><span><i class="sv g"></i>5 good</span></div>
+<ul class="pt-items">
+<li class="pt-item" data-price="289"><div class="pt-ph">{BRAKE}</div><div class="pt-bd"><div class="pt-row"><p class="pt-name"><i class="sv r" title="Urgent"></i>Front brake pads</p><b class="pt-price">$289</b></div><div class="pt-meas">MEASURED 2 MM · REPLACE AT 3 MM</div><p class="pt-note">Almost worn through, which is the grinding you hear.</p><div class="pt-act"><button type="button" data-act="yes">Approve</button><button type="button" data-act="no">Decline</button></div></div></li>
+<li class="pt-item" data-price="45"><div class="pt-ph">{AIRF}</div><div class="pt-bd"><div class="pt-row"><p class="pt-name"><i class="sv y" title="Soon"></i>Engine air filter</p><b class="pt-price">$45</b></div><div class="pt-meas">DIRTY · 30,000 MI SINCE LAST</div><p class="pt-note">Partly blocked, which cuts airflow to the turbo.</p><div class="pt-act"><button type="button" data-act="yes">Approve</button><button type="button" data-act="no">Decline</button></div></div></li>
+<li class="pt-item" data-price="210"><div class="pt-ph">{LINK}</div><div class="pt-bd"><div class="pt-row"><p class="pt-name"><i class="sv y" title="Soon"></i>Rear sway bar end links</p><b class="pt-price">$210</b></div><div class="pt-meas">BUSHINGS WORN · PLAY FELT</div><p class="pt-note">The clunk you hear over bumps. Safe for now.</p><div class="pt-act"><button type="button" data-act="yes">Approve</button><button type="button" data-act="no">Decline</button></div></div></li>
+</ul>
+<details class="pt-good"><summary><i class="sv g"></i>5 items checked and good</summary><p>Tires · 12V battery · Coolant · Lights · Wipers</p></details>
+<div class="pt-total"><span>Approved total <small>example prices</small></span><b data-total>$0</b></div>
+<div class="pt-sign">
+<div class="pt-sign-top"><span>Sign to approve</span><button type="button" class="pt-clear">Clear</button></div>
+<canvas class="pt-pad" aria-label="Signature box: draw your signature, or type your name below"></canvas>
+<input class="pt-type" type="text" autocomplete="off" placeholder="Or type your full name" aria-label="Or type your full name to sign">
 </div>
+<button type="button" class="pt-submit" disabled>Sign and approve</button>
+<p class="pt-hint" aria-live="polite">Approve at least one item, then sign.</p>
+<div class="pt-track" hidden>
+<div class="pt-live"><i></i>Repair progress · live</div>
+<ol>
+<li>Approved and signed by John Doe</li>
+<li>Parts ordered</li>
+<li>In repair</li>
+<li>Quality check and road test</li>
+<li>Washed and ready for delivery</li>
+</ol>
+<button type="button" class="pt-reset">Start over</button>
+</div>
+<p class="pt-demo">Demo only. Nothing you enter is sent or saved.</p>
 </figure>
 </div></section>
 
