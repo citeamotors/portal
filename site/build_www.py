@@ -410,7 +410,7 @@ contact = f'''
 shop = '''
 <section class="shop-head"><div class="wrap">
 <p class="hp-kick">What we've serviced</p>
-<h1 class="shop-h">Cars we've taken care of.</h1>
+<h1 class="shop-h">Cars we've cared for.</h1>
 <p class="lead">Every car below came through our bays and went home with its owner. We list the car and the kind of work, never the owner.</p>
 <dl class="shop-stats"><div><dt>Cars picked up</dt><dd data-stat="cars">–</dd></div><div><dt>Makes</dt><dd data-stat="makes">–</dd></div><div><dt>Since</dt><dd data-stat="since">–</dd></div></dl>
 </div></section>
