@@ -195,8 +195,7 @@ home = f'''
 <div class="pt-total"><span>Approved total <small>example prices</small></span><b data-total>$0</b></div>
 <div class="pt-sign">
 <div class="pt-sign-top"><span>Sign to approve</span><button type="button" class="pt-clear">Clear</button></div>
-<canvas class="pt-pad" aria-label="Signature box: draw your signature, or type your name below"></canvas>
-<input class="pt-type" type="text" autocomplete="off" placeholder="Or type your full name" aria-label="Or type your full name to sign">
+<canvas class="pt-pad" aria-label="Signature box: draw your signature"></canvas>
 </div>
 <button type="button" class="pt-submit" disabled>Sign and approve</button>
 <p class="pt-hint" aria-live="polite">Approve at least one item, then sign.</p>
@@ -207,7 +206,7 @@ home = f'''
 <li>Parts ordered</li>
 <li>In repair</li>
 <li>Quality check and road test</li>
-<li>Washed and ready for delivery</li>
+<li>Ready for pickup</li>
 </ol>
 <button type="button" class="pt-reset">Start over</button>
 </div>
