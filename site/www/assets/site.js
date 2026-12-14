@@ -232,7 +232,7 @@
   // drop-off vs white glove: show the pickup address only for white glove
   $$("input[name=handoff]").forEach(function(r){
     var box = $("#pickupAddress");
-    var sync = function(){ var p = $("input[name=handoff]:checked"); if (box) box.hidden = !(p && p.value.indexOf("White glove") === 0); };
+    var sync = function(){ var p = $("input[name=handoff]:checked"), on = !!(p && p.value.indexOf("White glove") === 0); if (box){ box.hidden = !on; var i = $("input", box); if (i) i.required = on; } };
     r.addEventListener("change", sync); sync();
   });
 
@@ -249,7 +249,7 @@
       var phone = String(fd.get("phone") || ""), email = String(fd.get("email") || "");
       var say = function(t){ if (!er){ er = document.createElement("p"); er.className = "err"; er.setAttribute("role", "alert"); btn.before(er); } er.textContent = t; };
       if (String(fd.get("name") || "").trim().length < 2) return say("Please add your name.");
-      if (phone.replace(/\D/g, "").length < 10 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say("Please add a phone number or email so we can reach you.");
+      if (phone.replace(/\D/g, "").length < 10 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say($("input[name=email]", f) ? "Please add a phone number or email so we can reach you." : "Please add your mobile number so we can reach you.");
       btn.disabled = true; btn.textContent = "Sending…";
       fetch(SB + "/rest/v1/rpc/submit_lead", {method: "POST", headers: Object.assign({"Content-Type": "application/json"}, H), body: JSON.stringify({p_kind: f.dataset.kind, p_name: fd.get("name") || "", p_phone: phone, p_email: email, p_message: fd.get("message") || "", p_data: data, p_listing: null, p_hp: fd.get("website") || ""})})
         .then(function(r){ return r.json(); }).then(function(r){
