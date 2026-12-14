@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the public Citea Motors site (site/www) from one shared header, footer and head.
 Run: python3 site/build_www.py   (edit page bodies here, not in the .html files)."""
-import os, re, json
+import os, re, json, hashlib
 
 W = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 PHONE = '<a href="tel:+17029072107">(702) 907-2107</a>'
@@ -28,17 +28,17 @@ MEGA = [
         ("assets/hero-sti/m/01.webp", "Maintenance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
         ("assets/hero-sti/m/60.webp", "Diagnostics and repair", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
         ("assets/hero-sti/m/95.webp", "Engine and performance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
-    ], [("How it works", "index.html#how"), ("Pickup and delivery", "schedule.html"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
+    ], [("What's in the shop", "shop.html"), ("How it works", "index.html#how"), ("Pickup and delivery", "schedule.html"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
     ("ev", "Tesla and EV", [
         (None, "Tesla repair", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
         (None, "Battery and charging", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
         (None, "Hybrid service", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
     ], [("Tesla and EV service", "tesla-repair.html"), ("How it works", "index.html#how"), ("Schedule pickup", "schedule.html")]),
     ("more", "More", [
+        (None, "What's in the shop", [("See the cars", "shop.html")]),
         (None, "About Citea Motors", [("Learn", "about.html")]),
         (None, "Careers", [("Open roles", "careers.html")]),
-        (None, "Contact", [("Get in touch", "contact.html")]),
-    ], [("How it works", "index.html#how"), ("Terms", "terms.html"), ("Service terms", "service-terms.html")]),
+    ], [("Contact", "contact.html"), ("How it works", "index.html#how"), ("Terms", "terms.html"), ("Service terms", "service-terms.html")]),
 ]
 
 def mega_html():
@@ -67,6 +67,10 @@ LD = {"@context": "https://schema.org", "@type": "AutoRepair", "name": "Citea Mo
       "address": {"@type": "PostalAddress", "streetAddress": "3274 Palm Parkway", "addressLocality": "Las Vegas", "addressRegion": "NV", "postalCode": "89104", "addressCountry": "US"},
       "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "07:00", "closes": "17:00"}]}
 
+_HERE = os.path.dirname(os.path.abspath(__file__))
+def _ver(rel):
+    return hashlib.md5(open(os.path.join(_HERE, "www", rel), "rb").read()).hexdigest()[:8]
+
 def page(fname, title, desc, body, ld=False):
     nav, panels, sheet = mega_html()
     ldtag = f'<script type="application/ld+json">{json.dumps(LD, separators=(",", ":"))}</script>\n' if ld else ""
@@ -87,7 +91,7 @@ def page(fname, title, desc, body, ld=False):
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v={_ver("assets/site.css")}">
 <script>document.documentElement.classList.add("js")</script>
 {ldtag}</head>
 <body{' class="home"' if fname == 'index.html' else ''}>
@@ -117,7 +121,7 @@ def page(fname, title, desc, body, ld=False):
 </div>
 <div class="legal"><span>© <span data-year>2026</span> Citea Motors LLC. Independent repair shop, not affiliated with Tesla, Inc. or any vehicle manufacturer.</span><span><a href="service-terms.html">Service terms</a> &nbsp;·&nbsp; <a href="terms.html">Terms and privacy</a></span></div>
 </div></footer>
-<script src="assets/site.js" defer></script>
+<script src="assets/site.js?v={_ver("assets/site.js")}" defer></script>
 </body>
 </html>
 '''
@@ -149,15 +153,15 @@ home = f'''
 <p class="hp-kick">Las Vegas, Nevada</p>
 <h1 class="hp-h">Your car, taken care of.</h1>
 <p class="hp-sub">Service and repair, inspected and documented by the same team members who work on your car.</p>
-<div class="hp-btns"><a class="btn dark" href="schedule.html">Schedule pickup</a><a class="btn line" href="#how">See how it works</a></div>
+<div class="hp-btns"><a class="btn dark" href="schedule.html">Schedule maintenance</a><a class="btn line" href="shop.html">What's in the shop</a></div>
 </div>
-<a class="hs-card" href="#how"><span class="hs-tag">In the shop</span><span class="hs-car">2006 Subaru WRX STI</span><span class="hs-spec">EJ257 · 6-speed · Inspected</span></a>
+<a class="hs-card" href="shop.html"><span class="hs-tag">In the shop</span><span class="hs-car">2006 Subaru WRX STI</span><span class="hs-spec">EJ257 · 6-speed · Inspected</span></a>
 <div class="hs-end">
 <i class="hs-bar" aria-hidden="true"></i>
 <p class="hs-kicker">EJ257 · 2.5L turbo flat-four</p>
 <h2>We see what you can't.</h2>
 <p>Every vehicle gets a full inspection before we touch it, documented in photos, with a price for each item.</p>
-<div class="btns"><a class="btn light" href="schedule.html">Schedule pickup</a><a class="btn line" href="#how">How it works</a></div>
+<div class="btns"><a class="btn light" href="schedule.html">Schedule maintenance</a><a class="btn line" href="shop.html">What's in the shop</a></div>
 </div>
 <div class="hs-prog" aria-hidden="true"><i></i></div>
 </div>
@@ -404,6 +408,23 @@ contact = f'''
 </div>
 </div></section>
 '''
+shop = '''
+<section class="shop-head"><div class="wrap">
+<p class="hp-kick">What's in the shop</p>
+<h1 class="shop-h">Cars we've taken care of.</h1>
+<p class="lead">Every car below came through our bays and went home with its owner. We list the car and the kind of work, never the owner.</p>
+<dl class="shop-stats"><div><dt>Cars picked up</dt><dd data-stat="cars">–</dd></div><div><dt>Makes</dt><dd data-stat="makes">–</dd></div><div><dt>Since</dt><dd data-stat="since">–</dd></div></dl>
+</div></section>
+<section class="shop-list"><div class="wrap">
+<div class="shop-filters" role="group" aria-label="Filter by make"></div>
+<div class="shop-jobs" role="group" aria-label="Filter by work"></div>
+<p class="shop-count" aria-live="polite"></p>
+<div class="shop-rows"><p class="muted">Loading the list…</p></div>
+<div class="btns shop-cta"><a class="btn" href="schedule.html">Schedule maintenance</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
+</div></section>
+'''
+page("shop.html", "What's in the Shop | Citea Motors, Las Vegas", "Cars Citea Motors has serviced and repaired in Las Vegas: Tesla, Subaru, BMW, Porsche and more.", shop)
+
 page("contact.html", "Contact Citea Motors | Las Vegas", "Call, text or message Citea Motors at 3274 Palm Parkway, Las Vegas, NV 89104. (702) 907-2107.", contact)
 
 # ---------------------------------------------------------------- legal + 404
