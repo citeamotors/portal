@@ -156,13 +156,13 @@
         chips($(".shop-filters"), makes.filter(function(x){ return count[x] > 1; }), mk, function(v){ mk = v; render(); });
         chips($(".shop-jobs"), jobs, job, function(v){ job = v; render(); });
         var list = cars.filter(function(c){ return (mk === "All" || c[2] === mk) && (job === "All" || c[4].indexOf(job) > -1); });
-        $(".shop-count").textContent = list.length + (list.length === 1 ? " car" : " cars");
+        $(".shop-count").textContent = list.length + (list.length === 1 ? " vehicle" : " vehicles");
         var html = "", cur = "";
         list.forEach(function(c){
           if (c[0] !== cur){ cur = c[0]; html += '<h2 class="shop-month">' + mname(cur) + '</h2>'; }
           html += '<div class="shop-row"><b><span>' + esc(c[1] || "") + '</span>' + esc(c[2] + " " + c[3]) + '</b><ul>' + c[4].map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div>';
         });
-        sr.innerHTML = html || '<p class="muted">No cars match those filters yet.</p>';
+        sr.innerHTML = html || '<p class="muted">No vehicles match those filters yet.</p>';
       };
       render();
     }).catch(function(){ sr.innerHTML = '<p class="muted">The list did not load. Please refresh the page.</p>'; });
