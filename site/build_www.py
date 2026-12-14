@@ -409,7 +409,7 @@ contact = f'''
 '''
 shop = '''
 <section class="shop-head"><div class="wrap">
-<p class="hp-kick">What we've serviced</p>
+<span class="bar" aria-hidden="true"></span>
 <h1 class="shop-h">Vehicles we've cared for.</h1>
 <p class="lead">We take pride in every vehicle we service and are committed to transparent repairs.</p>
 <dl class="shop-stats"><div><dt>Vehicles picked up</dt><dd data-stat="cars">–</dd></div><div><dt>Makes</dt><dd data-stat="makes">–</dd></div><div><dt>Since</dt><dd data-stat="since">–</dd></div></dl>
