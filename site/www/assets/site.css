@@ -652,3 +652,6 @@ a[href$="#white-glove"]::after{content:"";display:inline-block;width:9px;height:
 }
 .prose h3{font-size:17px;margin:26px 0 8px}
 #website{scroll-margin-top:110px}
+/* phone menu: Service and Tesla and EV headings link to their landing pages */
+.ms-group a.ms-h{display:inline-flex;align-items:center;gap:8px;padding:4px 0;margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:3px;color:var(--red)}
+.ms-group a.ms-h::after{content:"→";letter-spacing:0;font-size:13px}
