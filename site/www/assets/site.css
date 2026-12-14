@@ -3,7 +3,7 @@
    Montserrat for everything, JetBrains Mono only for data: times, prices, measurements. Square corners.
    Liquid glass only on floating chrome (header, menu, the hero's inspection card). */
 :root{
-  --white:#FFFFFF;--paper:#F5F5F3;--ink:#111111;--graphite:#26272B;--steel:#63666B;--mist:#E3E4E6;--red:#D40000;--red-dk:#BF1230;
+  --white:#FFFFFF;--paper:#F5F5F3;--ink:#111111;--graphite:#26272B;--steel:#63666B;--mist:#E3E4E6;--red:#D40000;--red-dk:#B00000;
   --ok:#1F7A4D;--wait:#8F5E00;
   --sans:Montserrat,"Helvetica Neue",Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   --wrap:1240px;--pad:clamp(20px,4vw,40px);--ease:cubic-bezier(.16,1,.3,1);
