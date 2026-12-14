@@ -17,7 +17,8 @@
   nvs.forEach(function(b){
     var p = document.getElementById(b.getAttribute("aria-controls"));
     if (!$(".top .nv.here") && $$("a", p).some(function(a){ return a.getAttribute("href") === here; })) b.classList.add("here");
-    b.onclick = function(){ openP(b.getAttribute("aria-expanded") === "true" ? null : b); };
+    // Service and Tesla and EV go to their landing pages on click; hovering still shows the panel
+    b.onclick = function(){ var go = b.getAttribute("data-href"); if (go && hov()){ location.href = go; return; } openP(b.getAttribute("aria-expanded") === "true" ? null : b); };
     b.addEventListener("mouseenter", function(){ if (!hov()) return; clearTimeout(timer); timer = setTimeout(function(){ openP(b); }, 90); });
   });
   if (top){

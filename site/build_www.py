@@ -30,7 +30,7 @@ MEGA = [
         ("assets/hero-sti/m/01.webp", "Maintenance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
         ("assets/hero-sti/m/60.webp", "Diagnostics and repair", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
         ("assets/hero-sti/m/95.webp", "Engine and performance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
-    ], [("Vehicles we've serviced", "shop.html"), ("How it works", "index.html#how"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
+    ], [("All services", "auto-repair.html"), ("Vehicles we've serviced", "shop.html"), ("How it works", "index.html#how"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
     ("ev", "Tesla and EV", [
         (None, "Tesla repair", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
         (None, "Battery and charging", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
@@ -43,10 +43,14 @@ MEGA = [
     ], [("Contact", "contact.html"), ("How it works", "index.html#how"), ("Service terms", "service-terms.html")]),
 ]
 
+LANDING = {"service": "auto-repair.html", "ev": "tesla-repair.html"}
+
 def mega_html():
     btns, panels, sheet = [], [], []
     for key, label, cards, links in MEGA:
-        btns.append(f'<button class="nv" type="button" aria-expanded="false" aria-controls="mg-{key}">{label}</button>')
+        land = LANDING.get(key)
+        dh = f' data-href="{land}"' if land else ""
+        btns.append(f'<button class="nv" type="button" aria-expanded="false" aria-controls="mg-{key}"{dh}>{label}</button>')
         cs = []
         for img, title, ls in cards:
             pic = f'<img src="{img}" alt="" loading="lazy" width="1000" height="563">' if img else '<span class="mg-ph" aria-hidden="true">Photo</span>'
@@ -58,7 +62,8 @@ def mega_html():
             if ls[0][1] not in seen: seen.add(ls[0][1]); rows.append(f'<a href="{ls[0][1]}">{title}</a>')
         for t, h in links:
             if h not in seen: seen.add(h); rows.append(f'<a href="{h}">{t}</a>')
-        sheet.append(f'<div class="ms-group"><p class="ms-h">{label}</p>{"".join(rows)}</div>')
+        head = f'<a class="ms-h" href="{land}">{label}</a>' if land else f'<p class="ms-h">{label}</p>'
+        sheet.append(f'<div class="ms-group">{head}{"".join(rows)}</div>')
     return "".join(btns), "".join(panels), "".join(sheet)
 
 
