@@ -35,7 +35,7 @@ MEGA = [
         (None, "Hybrid service", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
     ], [("Tesla and EV service", "tesla-repair.html"), ("How it works", "index.html#how"), ("Schedule pickup", "schedule.html")]),
     ("more", "More", [
-        (None, "What we've serviced", [("See the cars", "shop.html")]),
+        (None, "What we've serviced", [("See the vehicles", "shop.html")]),
         (None, "About Citea Motors", [("Learn", "about.html")]),
         (None, "Careers", [("Open roles", "careers.html")]),
     ], [("Contact", "contact.html"), ("How it works", "index.html#how"), ("Terms", "terms.html"), ("Service terms", "service-terms.html")]),
@@ -410,9 +410,9 @@ contact = f'''
 shop = '''
 <section class="shop-head"><div class="wrap">
 <p class="hp-kick">What we've serviced</p>
-<h1 class="shop-h">Cars we've cared for.</h1>
+<h1 class="shop-h">Vehicles we've cared for.</h1>
 <p class="lead">We take pride in every vehicle we service and are committed to transparent repairs.</p>
-<dl class="shop-stats"><div><dt>Cars picked up</dt><dd data-stat="cars">–</dd></div><div><dt>Makes</dt><dd data-stat="makes">–</dd></div><div><dt>Since</dt><dd data-stat="since">–</dd></div></dl>
+<dl class="shop-stats"><div><dt>Vehicles picked up</dt><dd data-stat="cars">–</dd></div><div><dt>Makes</dt><dd data-stat="makes">–</dd></div><div><dt>Since</dt><dd data-stat="since">–</dd></div></dl>
 </div></section>
 <section class="shop-list"><div class="wrap">
 <div class="shop-filters" role="group" aria-label="Filter by make"></div>
@@ -422,7 +422,7 @@ shop = '''
 <div class="btns shop-cta"><a class="btn" href="schedule.html">Schedule maintenance</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
 </div></section>
 '''
-page("shop.html", "What We've Serviced | Citea Motors, Las Vegas", "Cars Citea Motors has serviced and repaired in Las Vegas: Tesla, Subaru, BMW, Porsche and more.", shop)
+page("shop.html", "What We've Serviced | Citea Motors, Las Vegas", "Vehicles Citea Motors has serviced and repaired in Las Vegas: Tesla, Subaru, BMW, Porsche and more.", shop)
 
 page("contact.html", "Contact Citea Motors | Las Vegas", "Call, text or message Citea Motors at 3274 Palm Parkway, Las Vegas, NV 89104. (702) 907-2107.", contact)
 
