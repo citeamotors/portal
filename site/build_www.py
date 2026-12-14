@@ -317,14 +317,14 @@ MAKES = "Acura Audi BMW Buick Cadillac Chevrolet Chrysler Dodge Fiat Ford Genesi
 NEEDS = ["Diagnostics", "Check engine light or warning", "Brakes", "Suspension or steering", "A/C or heating", "Alignment or tires", "Maintenance or oil service", "Electrical", "Pre-purchase inspection", "Collision or body work", "Something else"]
 schedule = f'''
 <section class="hero simple" style="padding-bottom:40px"><div class="wrap"><div>
-<div class="bar"></div><h1 class="display">Schedule pickup.</h1>
-<p class="lead">Tell us about your vehicle and what it needs. We'll text you to confirm a time.</p>
+<div class="bar"></div><h1 class="display">Schedule a service.</h1>
+<p class="lead">Tell us about your vehicle and what it needs. We'll text you to confirm the details.</p>
 </div></div></section>
 <section class="section" style="padding-top:0"><div class="wrap split top-align">
 <div class="panel"><form class="form" data-kind="service">
-<fieldset><legend>How should we get your vehicle?</legend><div class="choice">
-<label><input type="radio" name="handoff" value="Pickup from my home or work" checked><span><b>Pick it up</b>From your home or work</span></label>
-<label><input type="radio" name="handoff" value="I'll drop it off"><span><b>I'll drop it off</b>At 3274 Palm Parkway</span></label>
+<fieldset><legend>How would you like to start?</legend><div class="choice">
+<label><input type="radio" name="handoff" value="I'll drop it off" checked><span><b>Drop it off</b>At 3274 Palm Parkway</span></label>
+<label class="wg-pick"><input type="radio" name="handoff" value="White glove offering: pickup and delivery"><span><i class="wg-tag">Premium</i><b>White glove offering</b>We pick up and deliver to your door</span></label>
 </div></fieldset>
 <div id="pickupAddress"><label for="pa">Pickup address</label><input id="pa" name="pickup_address" autocomplete="street-address" placeholder="Street, city"></div>
 <div class="two"><div><label for="sn">Name</label><input id="sn" name="name" autocomplete="name" required></div><div><label for="sp">Mobile phone</label><input id="sp" name="phone" type="tel" autocomplete="tel" required></div></div>
@@ -334,12 +334,12 @@ schedule = f'''
 <fieldset><legend>What does it need?</legend><div class="checks">{"".join(f'<label><input type="checkbox" name="services" value="{n}"> {n}</label>' for n in NEEDS)}</div></fieldset>
 <div><label for="sd">Tell us more</label><textarea id="sd" name="message" placeholder="Noises, warning lights, when it started"></textarea></div>
 <div class="two"><div><label for="sdt">Preferred day</label><input id="sdt" name="preferred_day" type="date"></div><div><label for="stm">Time of day</label><select id="stm" name="preferred_time"><option value="">Any time</option><option>Early morning (7–9)</option><option>Late morning (9–12)</option><option>Afternoon (12–5)</option></select></div></div>
-<div data-consent></div><button class="btn" type="submit">Request pickup</button>
+<div data-consent></div><button class="btn" type="submit">Request service</button>
 </form></div>
 <div>
 <h2 style="font-size:28px">What happens next</h2>
 <div class="rows" style="margin-top:24px">
-<div><h3>We confirm</h3><p>We text you to confirm the time and the pickup address.</p></div>
+<div><h3>We confirm</h3><p>We text you to confirm the day and time.</p></div>
 <div><h3>We inspect</h3><p>You get photos, findings and a price for each item.</p></div>
 <div><h3>You decide</h3><p>Nothing is done without your approval.</p></div>
 </div>
@@ -348,8 +348,8 @@ schedule = f'''
 </div>
 </div></section>
 '''
-page("schedule.html", "Schedule Pickup | Citea Motors, Las Vegas",
-     "Request a pickup or drop-off for service or repair at Citea Motors in Las Vegas. We text you to confirm a time.", schedule)
+page("schedule.html", "Schedule a Service | Citea Motors, Las Vegas",
+     "Schedule service or repair at Citea Motors in Las Vegas: drop off, or choose the white glove offering with pickup and delivery.", schedule)
 
 # ---------------------------------------------------------------- about
 about = f'''

@@ -443,3 +443,41 @@ footer .tagline{color:var(--white);font-size:18px;font-weight:500;margin-top:20p
   footer{padding-bottom:calc(36px + 58px + env(safe-area-inset-bottom))}
   .top .hdr-act .act{display:none}
 }
+
+/* ---------- motion: reveal on scroll, buttons, links (all off when the visitor prefers reduced motion) */
+@media (prefers-reduced-motion:no-preference){
+  .js .rv{opacity:0;transform:translateY(26px);transition:opacity .8s var(--ease) var(--rv-d,0ms),transform 1s var(--ease) var(--rv-d,0ms)}
+  .js .rv.in{opacity:1;transform:none}
+  .btn{position:relative;overflow:hidden;transition:background-color .25s,color .25s,border-color .25s,transform .35s var(--ease),box-shadow .35s var(--ease)}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -14px rgba(17,17,17,.55)}
+  .btn:active{transform:translateY(0) scale(.98);box-shadow:none;transition-duration:.08s}
+  .btn:not(.line):not(.light):not(.dark)::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-18deg);transition:left .7s var(--ease);pointer-events:none}
+  .btn:not(.line):not(.light):not(.dark):hover::after{left:120%}
+  .mbar .btn:hover,.mbar .btn:active{transform:none;box-shadow:none}
+  .link{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;border-bottom-color:transparent;transition:background-size .45s var(--ease),border-color .3s}
+  .link:not(:hover){border-bottom-color:currentColor}
+  .link:hover{background-size:100% 1px;border-bottom-color:transparent}
+  .chip,.portal .pt-act button,.mb-ic{transition:background-color .2s,color .2s,border-color .2s,transform .3s var(--ease)}
+  .chip:active,.portal .pt-act button:active,.mb-ic:active{transform:scale(.96)}
+  .wg .wg-steps li,.wg .wg-grid > div,.caps > div{transition:opacity .8s var(--ease) var(--rv-d,0ms),transform 1s var(--ease) var(--rv-d,0ms),background-color .3s}
+  .wg .wg-grid > div:hover svg,.caps > div:hover svg{transform:translateY(-3px)}
+  .wg .wg-grid svg,.caps svg{transition:transform .45s var(--ease)}
+}
+
+/* ---------- schedule: the white glove choice, a premium card with a slowly turning halo */
+.choice .wg-pick{position:relative;border:0;background:var(--ink);color:#E9E6DF;isolation:isolate;overflow:visible}
+.choice .wg-pick::before{content:"";position:absolute;inset:-2px;z-index:-2;background:conic-gradient(from var(--wg-a,0deg),#8A6A2F,#E9CF8C,#B8913F,#F6E7B9,#8A6A2F);border-radius:0}
+.choice .wg-pick::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(135deg,#1B1B1D,#111 60%,#1E1A12)}
+.choice .wg-pick b{color:#F6E7B9}
+.choice .wg-pick input{accent-color:#D9B86A}
+.choice .wg-pick .wg-tag{position:absolute;top:-10px;right:12px;padding:3px 8px;background:linear-gradient(90deg,#B8913F,#F2DC9E,#B8913F);color:#111;font:600 9px/1.2 var(--sans);font-style:normal;letter-spacing:2.5px;text-transform:uppercase}
+.choice .wg-pick:has(input:checked){box-shadow:0 0 0 1px #E9CF8C,0 18px 40px -18px rgba(185,145,63,.75)}
+@property --wg-a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@media (prefers-reduced-motion:no-preference){
+  .choice .wg-pick::before{animation:wgSpin 4s linear infinite}
+  .choice .wg-pick{animation:wgGlow 2.4s ease-in-out infinite}
+  .choice .wg-pick .wg-tag{background-size:200% 100%;animation:wgSheen 3s linear infinite}
+}
+@keyframes wgSpin{to{--wg-a:360deg}}
+@keyframes wgGlow{0%,100%{box-shadow:0 0 0 0 rgba(233,207,140,0),0 10px 26px -16px rgba(185,145,63,.5)}50%{box-shadow:0 0 0 4px rgba(233,207,140,.18),0 18px 40px -16px rgba(185,145,63,.8)}}
+@keyframes wgSheen{to{background-position:-200% 0}}
