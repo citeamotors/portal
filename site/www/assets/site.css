@@ -552,38 +552,26 @@ footer .tagline{color:var(--white);font-size:18px;font-weight:500;margin-top:20p
 .shop-row:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .shop-tip{margin:0 0 4px;font-size:13px;color:var(--steel)}
 .shop-glass{border:0;padding:0;background:transparent;max-width:min(560px,calc(100vw - 32px));width:100%;overflow:visible;color:var(--ink)}
-.shop-glass::backdrop{background:radial-gradient(40% 50% at 25% 30%,rgba(212,0,0,.45),transparent 70%),radial-gradient(45% 55% at 78% 72%,rgba(40,44,52,.55),transparent 70%),rgba(18,18,22,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.sg-card{position:relative;padding:clamp(26px,4vw,40px);border-radius:28px;overflow:hidden;
-  background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.28) 55%,rgba(255,255,255,.42));
-  backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);
-  border:1px solid rgba(255,255,255,.7);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.18),0 30px 80px -20px rgba(0,0,0,.45),0 8px 24px -8px rgba(0,0,0,.25)}
-.sg-card::before{content:"";position:absolute;inset:-40% -20% auto;height:70%;background:radial-gradient(60% 60% at 30% 40%,rgba(255,255,255,.75),transparent 70%);pointer-events:none;transform:rotate(-8deg)}
-.sg-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);background-size:250% 100%;background-position:120% 0;mix-blend-mode:soft-light}
-.sg-card > *{position:relative}
-.sg-x{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.45);font-size:22px;line-height:1;color:var(--ink);cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.sg-x:hover{background:rgba(255,255,255,.8)}
-.sg-meta{margin:0 0 8px;font-family:var(--mono);font-size:12px;letter-spacing:1px;color:var(--red)}
-.sg-h{margin:0 40px 6px 0;font-size:clamp(22px,3vw,30px);font-weight:600;line-height:1.15}
-.sg-sub{margin:0 0 20px;font-size:13px;color:var(--graphite)}
-.sg-work{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.sg-work li{display:grid;gap:4px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
-.sg-work b{font-size:14px;font-weight:600}
-.sg-work b::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;border-radius:50%;background:var(--red);vertical-align:1px}
+.shop-glass::backdrop{background:rgba(17,17,17,.6)}
+.sg-card{position:relative;padding:clamp(26px,4vw,40px);background:var(--white);border-top:6px solid var(--red);box-shadow:0 30px 80px -20px rgba(0,0,0,.45);max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sg-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:1px solid var(--mist);background:var(--white);font-size:22px;line-height:1;color:var(--ink);cursor:pointer;transition:border-color .2s,color .2s}
+.sg-x:hover{border-color:var(--red);color:var(--red)}
+.sg-meta{margin:0 0 10px;font-family:var(--mono);font-size:12px;letter-spacing:1px;color:var(--red)}
+.sg-h{margin:0 44px 6px 0;font-size:clamp(22px,3vw,30px);font-weight:600;line-height:1.15}
+.sg-sub{margin:0 0 18px;font-size:11px;font-weight:500;letter-spacing:3px;text-transform:uppercase;color:var(--steel)}
+.sg-work{list-style:none;margin:0;padding:0;border-top:1px solid var(--mist)}
+.sg-work li{display:grid;gap:4px;padding:14px 0;border-bottom:1px solid var(--mist)}
+.sg-work b{font-size:15px;font-weight:600}
 .sg-work span{font-size:14px;color:var(--graphite)}
-.sg-foot{margin-top:22px}
-.sg-foot .btn{border-radius:999px}
+.sg-foot{margin-top:24px}
+@media (max-width:700px){.sg-sub{letter-spacing:1.5px;font-size:10px}.sg-work li{padding:12px 0}.sg-work span{font-size:13px}}
 @media (prefers-reduced-motion:no-preference){
   .shop-glass[open] .sg-card{animation:sgIn .55s var(--ease) both}
   .shop-glass[open]::backdrop{animation:sgFade .35s ease both}
-  .shop-glass[open] .sg-card::after{animation:sgShine 1.4s .2s var(--ease) both}
   .shop-glass[open] .sg-work li{animation:rowIn .6s var(--ease) both;animation-delay:calc(120ms + var(--i,0) * 60ms)}
   .shop-glass.out .sg-card{animation:sgOut .22s ease-in both}
   .shop-glass.out::backdrop{animation:sgFade .22s ease-in reverse both}
 }
-@keyframes sgIn{from{opacity:0;transform:translateY(18px) scale(.94);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes sgIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes sgOut{to{opacity:0;transform:translateY(10px) scale(.97)}}
 @keyframes sgFade{from{opacity:0}to{opacity:1}}
-@keyframes sgShine{from{background-position:120% 0}to{background-position:-60% 0}}
-.sg-card{max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-@media (max-width:700px){.sg-card{border-radius:22px}.sg-work{gap:8px}.sg-work li{padding:11px 14px;border-radius:14px}.sg-work span{font-size:13px}.sg-sub{margin-bottom:14px}}
