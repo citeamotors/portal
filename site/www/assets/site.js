@@ -35,6 +35,17 @@
   });
   $$(".top .mega a, .msheet a").forEach(function(a){ a.addEventListener("click", function(){ openP(null); closeSheet(); }); });
   if (top){ var onS = function(){ top.classList.toggle("scrolled", scrollY > 8); }; window.addEventListener("scroll", onS, {passive: true}); onS(); }
+  // glass strip: clear behind the logo, fades in before Service, solid through More, fades out before the icons
+  var hb = $(".top .hbar");
+  if (hb){
+    var gl = function(){
+      var b = hb.getBoundingClientRect(), lg = $(".logo", hb).getBoundingClientRect(), ac = $(".hdr-act", hb).getBoundingClientRect(), nv = $("nav", hb).getBoundingClientRect();
+      var a = lg.right - b.left, d = ac.left - b.left, bb, cc;
+      if (nv.width > 0){ bb = nv.left - b.left; cc = nv.right - b.left; } else { bb = a + (d - a) * 0.35; cc = d - (d - a) * 0.35; }
+      [["--ga", a + 8], ["--gb", bb], ["--gc", cc], ["--gd", d - 8]].forEach(function(v){ hb.style.setProperty(v[0], Math.round(v[1]) + "px"); });
+    };
+    gl(); window.addEventListener("resize", gl); if (document.fonts) document.fonts.ready.then(gl);
+  }
   if (mb) mb.onclick = function(){ var o = sheet.hidden; sheet.hidden = !o; mb.setAttribute("aria-expanded", o); top.classList.toggle("open", o); };
   $$("[data-year]").forEach(function(e){ e.textContent = new Date().getFullYear(); });
 
