@@ -153,7 +153,7 @@ home = f'''
 <div class="hs-intro">
 <p class="hp-kick">Las Vegas, Nevada</p>
 <h1 class="hp-h">Your car, taken care of.</h1>
-<p class="hp-sub">Service and repair, inspected and documented by the same team members who work on your car.</p>
+<p class="hp-sub">Transparent by design: every finding photographed so you see what we see.</p>
 <div class="hp-btns"><a class="btn dark" href="schedule.html">Schedule maintenance</a><a class="btn line" href="shop.html">What's in the shop</a></div>
 </div>
 <a class="hs-card" href="shop.html"><span class="hs-tag">In the shop</span><span class="hs-car">2006 Subaru WRX STI</span><span class="hs-spec">EJ257 · 6-speed · Inspected</span></a>
