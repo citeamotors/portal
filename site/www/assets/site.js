@@ -60,14 +60,14 @@
     var items = $$(".pt-item", up), totalEl = $("[data-total]", up), pad = $(".pt-pad", up), typed = $(".pt-type", up);
     var submit = $(".pt-submit", up), hint = $(".pt-hint", up), track = $(".pt-track", up), sign = $(".pt-sign", up), steps = track ? $$("li", track) : [];
     var inked = false, locked = false, timer = 0;
-    var signed = function(){ return inked || (typed && typed.value.trim().length >= 3); };
+    var signed = function(){ return !pad || inked || (typed && typed.value.trim().length >= 3); };
     var refresh = function(){
       var sum = 0, any = false;
       items.forEach(function(it){ if (it.classList.contains("yes")){ sum += +it.dataset.price; any = true; } });
       totalEl.textContent = "$" + sum.toLocaleString("en-US");
       if (locked) return;
       submit.disabled = !(any && signed());
-      hint.textContent = !any ? "Approve at least one item, then sign." : !signed() ? "Now sign in the box above." : "Ready. Tap Sign and approve.";
+      hint.textContent = !any ? "Approve at least one item to continue." : !signed() ? "Now sign in the box above." : "Ready. Tap Sign and approve.";
     };
     items.forEach(function(it){
       var bs = $$(".pt-act button", it);
@@ -110,7 +110,7 @@
     };
     if (submit) submit.onclick = function(){
       if (submit.disabled) return;
-      locked = true; submit.hidden = true; hint.hidden = true; sign.hidden = true;
+      locked = true; submit.hidden = true; hint.hidden = true; if (sign) sign.hidden = true;
       $$(".pt-act button", up).forEach(function(b){ b.disabled = true; });
       track.hidden = false; advance(0);
     };
@@ -118,7 +118,7 @@
       clearTimeout(timer); locked = false;
       items.forEach(function(it){ it.classList.remove("yes", "no"); $$(".pt-act button", it).forEach(function(b){ b.disabled = false; b.setAttribute("aria-pressed", "false"); b.innerHTML = b.dataset.act === "yes" ? "Approve" : "Decline"; }); });
       steps.forEach(function(li){ li.classList.remove("done", "now"); var t = $("time", li); if (t) t.remove(); });
-      track.hidden = true; submit.hidden = false; hint.hidden = false; sign.hidden = false;
+      track.hidden = true; submit.hidden = false; hint.hidden = false; if (sign) sign.hidden = false;
       if (pad) $(".pt-clear", up).onclick(); refresh();
     };
     refresh();

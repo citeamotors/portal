@@ -185,12 +185,8 @@ home = f'''
 </ul>
 <details class="pt-good"><summary><i class="sv g"></i>5 items checked and good</summary><p>Tires · 12V battery · Coolant · Lights · Wipers</p></details>
 <div class="pt-total"><span>Approved total <small>example prices</small></span><b data-total>$0</b></div>
-<div class="pt-sign">
-<div class="pt-sign-top"><span>Sign to approve</span><button type="button" class="pt-clear">Clear</button></div>
-<canvas class="pt-pad" aria-label="Signature box: draw your signature"></canvas>
-</div>
 <button type="button" class="pt-submit" disabled>Sign and approve</button>
-<p class="pt-hint" aria-live="polite">Approve at least one item, then sign.</p>
+<p class="pt-hint" aria-live="polite">Approve at least one item to continue.</p>
 <div class="pt-track" hidden>
 <div class="pt-live"><i></i>Repair progress · live</div>
 <ol>
