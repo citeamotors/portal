@@ -248,6 +248,10 @@ p{margin:0 0 14px}
 .wg .wg-grid > div + div{padding-left:22px;border-left:1px solid var(--mist)}
 .wg .wg-grid svg{width:30px;height:30px}
 .wg .wg-grid p{margin:0;color:var(--graphite);font-size:15px}
+.wg .wg-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 40px;margin-top:clamp(40px,5vw,64px);padding-top:32px;border-top:2px solid var(--ink)}
+.wg .wg-cta p{margin:0;max-width:520px;font-size:18px;color:var(--ink)}
+.wg .wg-cta .btns{margin:0}
+@media (max-width:520px){.wg .wg-cta .btns{width:100%;flex-direction:column;align-items:stretch}}
 @media (max-width:1000px){.wg .wg-steps{grid-template-columns:minmax(0,1fr);border-top:0}.wg .wg-steps li,.wg .wg-steps li + li{grid-template-columns:64px minmax(0,1fr);column-gap:16px;padding:24px 0;border-left:0;border-top:1px solid var(--mist)}.wg .wg-sn{grid-row:span 2;font-size:44px}.wg .wg-steps li h3{align-self:end}.wg .wg-steps li.you{padding:44px 18px 24px;margin:6px 0;border-top:0}.wg .wg-steps li.you + li{border-top:0}}
 @media (max-width:900px){.wg .wg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wg .wg-grid > div:nth-child(odd){padding-left:0;border-left:0}.wg .wg-grid > div:nth-child(n+3){border-top:1px solid var(--mist)}}
 @media (max-width:520px){.wg .wg-grid{grid-template-columns:minmax(0,1fr)}.wg .wg-grid > div,.wg .wg-grid > div + div{padding:22px 0 8px;border-left:0;border-top:1px solid var(--mist)}.wg .wg-grid > div:first-child{border-top:0}.wg .wg-div{letter-spacing:3px;font-size:10px}}
