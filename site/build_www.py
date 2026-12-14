@@ -102,12 +102,12 @@ def page(fname, title, desc, body, ld=False):
 <div class="hdr-act">
 <a class="btn act" href="tel:+17029072107" aria-label="Call Citea Motors at (702) 907-2107"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg></a>
 <a class="btn act" href="sms:+17029072107" aria-label="Text Citea Motors at (702) 907-2107"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3z"/><path d="M7 9h10M7 12.5h6"/></svg></a>
-<a class="btn cta" href="schedule.html">Schedule repair</a>
+<a class="btn cta" href="schedule.html">Schedule a service</a>
 </div>
 <button class="menu" aria-label="Menu" aria-controls="msheet" aria-expanded="false"><i></i><i></i><i></i></button>
 </div>
 {panels}
-<div class="msheet" id="msheet" hidden>{sheet}<a class="btn" href="schedule.html">Schedule repair</a></div>
+<div class="msheet" id="msheet" hidden>{sheet}<a class="btn" href="schedule.html">Schedule a service</a></div>
 </div></header>
 <main>
 {body.strip()}
@@ -121,7 +121,7 @@ def page(fname, title, desc, body, ld=False):
 </div>
 <div class="legal"><span>© <span data-year>2026</span> Citea Motors LLC. Independent repair shop, not affiliated with Tesla, Inc. or any vehicle manufacturer.</span><span><a href="service-terms.html">Service terms</a> &nbsp;·&nbsp; <a href="terms.html">Terms and privacy</a></span></div>
 </div></footer>
-<nav class="mbar" aria-label="Quick actions"><a class="btn" href="schedule.html">Schedule service</a><a class="mb-ic" href="tel:+17029072107" aria-label="Call Citea Motors at (702) 907-2107"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg></a><a class="mb-ic" href="sms:+17029072107" aria-label="Text Citea Motors at (702) 907-2107"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3z"/><path d="M7 9h10M7 12.5h6"/></svg></a></nav>
+<nav class="mbar" aria-label="Quick actions"><a class="btn" href="schedule.html">Schedule a service</a><a class="mb-ic" href="tel:+17029072107" aria-label="Call Citea Motors at (702) 907-2107"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg></a><a class="mb-ic" href="sms:+17029072107" aria-label="Text Citea Motors at (702) 907-2107"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3z"/><path d="M7 9h10M7 12.5h6"/></svg></a></nav>
 <script src="assets/site.js?v={_ver("assets/site.js")}" defer></script>
 </body>
 </html>
@@ -153,14 +153,14 @@ home = f'''
 <div class="hs-intro">
 <p class="hp-kick">Las Vegas, Nevada</p>
 <h1 class="hp-h">Your car, taken care of.</h1>
-<div class="hp-btns"><a class="btn dark" href="schedule.html">Schedule maintenance</a><a class="btn line" href="shop.html">What we've serviced</a></div>
+<div class="hp-btns"><a class="btn dark" href="schedule.html">Schedule a service</a><a class="btn line" href="shop.html">What we've serviced</a></div>
 </div>
 <div class="hs-end">
 <i class="hs-bar" aria-hidden="true"></i>
 <p class="hs-kicker">EJ257 · 2.5L turbo flat-four</p>
 <h2>You see what we see.</h2>
 <p>Every vehicle gets a full inspection with honest recommendations, no upsells.</p>
-<div class="btns"><a class="btn light" href="schedule.html">Schedule maintenance</a><a class="btn line" href="shop.html">What we've serviced</a></div>
+<div class="btns"><a class="btn light" href="schedule.html">Schedule a service</a><a class="btn line" href="shop.html">What we've serviced</a></div>
 </div>
 <div class="hs-prog" aria-hidden="true"><i></i></div>
 </div>
@@ -419,7 +419,7 @@ shop = '''
 <div class="shop-jobs" role="group" aria-label="Filter by work"></div>
 <p class="shop-count" aria-live="polite"></p>
 <div class="shop-rows"><p class="muted">Loading the list…</p></div>
-<div class="btns shop-cta"><a class="btn" href="schedule.html">Schedule maintenance</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
+<div class="btns shop-cta"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
 </div></section>
 '''
 page("shop.html", "What We've Serviced | Citea Motors, Las Vegas", "Vehicles Citea Motors has serviced and repaired in Las Vegas: Tesla, Subaru, BMW, Porsche and more.", shop)
