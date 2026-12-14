@@ -159,7 +159,7 @@ p{margin:0 0 14px}
 .portal .pt-item.no .pt-name,.portal .pt-item.no .pt-price{color:var(--steel)}
 .portal .pt-item.no .pt-price{text-decoration:line-through}
 .portal .pt-ph{aspect-ratio:1;background:var(--paper);display:grid;place-items:center;overflow:hidden}
-.portal .pt-ph svg{width:118%;height:auto}
+.portal .pt-ph img{width:100%;height:100%;object-fit:cover;display:block}
 .portal .pt-bd{display:grid;gap:5px;min-width:0}
 .portal .pt-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .portal .pt-name{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:600}
@@ -229,39 +229,28 @@ p{margin:0 0 14px}
 @media (max-width:520px){.standard{grid-template-columns:minmax(0,1fr)}.standard > div,.standard > div + div{padding:22px 0 8px;border-left:0;border-top:1px solid var(--mist)}.standard > div:first-child{border-top:0}}
 .ico{stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:square;stroke-linejoin:miter}
 
-/* the white glove offering: the one upscale room on the page (serif, ink, champagne) */
-.wg{--wg-bg:#141416;--wg-ivory:#F3EFE6;--wg-mute:#A8A399;--wg-gold:#C6AE78;background:var(--wg-bg);color:var(--wg-ivory);border-bottom:1px solid rgba(198,174,120,.22)}
-.wg .wg-head{max-width:760px;margin:0 auto clamp(48px,6vw,80px);text-align:center}
-.wg .wg-kick{margin:0 0 22px;font-size:11px;font-weight:500;letter-spacing:5px;text-transform:uppercase;color:var(--wg-gold)}
-.wg .wg-h{margin:0;font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;font-weight:300;font-size:clamp(40px,6vw,76px);line-height:1.04;letter-spacing:.5px;color:var(--wg-ivory)}
-.wg .wg-h em{font-style:italic;font-weight:300;color:var(--wg-gold)}
-.wg .wg-lead{text-wrap:balance;margin:26px auto 0;max-width:560px;font-size:clamp(16px,1.5vw,18px);font-weight:300;line-height:1.7;color:var(--wg-mute)}
-.wg .wg-head::after{content:"";display:block;width:56px;height:1px;margin:34px auto 0;background:var(--wg-gold)}
-.wg .wg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(198,174,120,.28)}
-.wg .wg-grid > div{position:relative;padding:40px 30px 10px;display:grid;gap:12px;align-content:start;justify-items:start}
-.wg .wg-grid > div + div{border-left:1px solid rgba(243,239,230,.09)}
-.wg .wg-ic{display:grid;place-items:center;width:64px;height:64px;border:1px solid rgba(198,174,120,.45);border-radius:50%;color:var(--wg-gold);margin-bottom:10px}
-.wg .wg-ic svg{width:32px;height:32px}
-.wg h3{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:clamp(24px,2.1vw,28px);line-height:1.15;letter-spacing:.2px;color:var(--wg-ivory)}
-.wg p:not(.wg-kick):not(.wg-lead){margin:0;font-size:15px;font-weight:300;line-height:1.7;color:var(--wg-mute)}
-.wg .wg-steps{list-style:none;margin:0 0 clamp(64px,8vw,104px);padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid rgba(198,174,120,.28)}
-.wg .wg-steps li{position:relative;padding:58px 26px 30px;display:grid;gap:12px;align-content:start}
-.wg .wg-steps li + li{border-left:1px solid rgba(243,239,230,.09)}
-.wg .wg-sn{font-family:"Cormorant Garamond",Georgia,serif;font-weight:300;font-style:italic;font-size:clamp(44px,4.4vw,64px);line-height:1;color:rgba(243,239,230,.38)}
-.wg .wg-steps li.you{background:linear-gradient(180deg,rgba(198,174,120,.14),rgba(198,174,120,.04));outline:1px solid var(--wg-gold);outline-offset:-1px;border-left-color:transparent;margin-top:-1px}
+/* the white glove offering: five steps (the customer's one step set apart), then what every visit includes */
+.wg .head{max-width:720px}
+.wg .wg-steps{list-style:none;margin:0 0 clamp(56px,7vw,88px);padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid var(--ink)}
+.wg .wg-steps li{position:relative;padding:44px 24px 26px 0;display:grid;gap:10px;align-content:start}
+.wg .wg-steps li + li{padding-left:24px;border-left:1px solid var(--mist)}
+.wg .wg-sn{font-size:clamp(44px,4.4vw,64px);font-weight:300;line-height:1;color:var(--ink)}
+.wg .wg-steps p{margin:0;font-size:15px;color:var(--graphite)}
+.wg .wg-steps li.you{background:var(--ink);color:var(--white);padding-right:24px;padding-left:24px;border-left-color:var(--ink)}
 .wg .wg-steps li.you + li{border-left-color:transparent}
-.wg .wg-steps li.you .wg-sn{color:var(--wg-gold)}
-.wg .wg-steps li.you h3{color:var(--wg-gold)}
-.wg .wg-steps li.you p{color:var(--wg-ivory)}
-.wg .wg-you{position:absolute;top:-1px;left:-1px;right:-1px;padding:6px 0;text-align:center;background:var(--wg-gold);color:var(--wg-bg);font-size:10px;font-weight:600;letter-spacing:4px;text-transform:uppercase}
-.wg .wg-steps li.you{padding-top:58px}
-.wg .wg-div{display:flex;align-items:center;gap:22px;margin:0 0 0;font-size:11px;font-weight:500;letter-spacing:5px;text-transform:uppercase;color:var(--wg-gold)}
-.wg .wg-div::before,.wg .wg-div::after{content:"";flex:1;height:1px;background:rgba(198,174,120,.28)}
-.wg .wg-div + .wg-grid{border-top:0}
-@media (max-width:520px){.wg .wg-div{gap:14px;letter-spacing:3px;font-size:10px;white-space:nowrap}.wg .wg-steps li.you{padding-top:48px}}
-@media (max-width:1000px){.wg .wg-steps{grid-template-columns:minmax(0,1fr)}.wg .wg-steps li{grid-template-columns:72px minmax(0,1fr);column-gap:18px;padding:26px 8px 26px 0}.wg .wg-steps li h3{align-self:end}.wg .wg-steps li + li{border-left:0;border-top:1px solid rgba(243,239,230,.09)}.wg .wg-sn{grid-row:span 2;font-size:48px}.wg .wg-steps li.you{padding:48px 18px 26px;margin:8px 0}.wg .wg-steps li.you + li{border-top-color:transparent}}
-@media (max-width:900px){.wg .wg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wg .wg-grid > div:nth-child(3){border-left:0}.wg .wg-grid > div:nth-child(n+3){border-top:1px solid rgba(243,239,230,.09)}}
-@media (max-width:520px){.wg .wg-grid{grid-template-columns:minmax(0,1fr)}.wg .wg-grid > div,.wg .wg-grid > div + div{padding:32px 4px 8px;border-left:0;border-top:1px solid rgba(243,239,230,.09)}.wg .wg-grid > div:first-child{border-top:0}}
+.wg .wg-steps li.you .wg-sn,.wg .wg-steps li.you h3{color:var(--white)}
+.wg .wg-steps li.you p{color:#D5D6D8}
+.wg .wg-you{position:absolute;top:0;left:0;right:0;padding:7px 0;text-align:center;background:var(--red);color:var(--white);font-size:10px;font-weight:600;letter-spacing:3px;text-transform:uppercase}
+.wg .wg-div{display:flex;align-items:center;gap:18px;margin:0 0 6px;font-size:11px;font-weight:500;letter-spacing:4px;text-transform:uppercase;color:var(--steel)}
+.wg .wg-div::after{content:"";flex:1;height:1px;background:var(--mist)}
+.wg .wg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.wg .wg-grid > div{padding:24px 26px 8px 0;display:grid;gap:10px;align-content:start}
+.wg .wg-grid > div + div{padding-left:26px;border-left:1px solid var(--mist)}
+.wg .wg-grid svg{width:30px;height:30px}
+.wg .wg-grid p{margin:0;color:var(--graphite);font-size:15px}
+@media (max-width:1000px){.wg .wg-steps{grid-template-columns:minmax(0,1fr);border-top:0}.wg .wg-steps li,.wg .wg-steps li + li{grid-template-columns:64px minmax(0,1fr);column-gap:16px;padding:24px 0;border-left:0;border-top:1px solid var(--mist)}.wg .wg-sn{grid-row:span 2;font-size:44px}.wg .wg-steps li h3{align-self:end}.wg .wg-steps li.you{padding:44px 18px 24px;margin:6px 0;border-top:0}.wg .wg-steps li.you + li{border-top:0}}
+@media (max-width:900px){.wg .wg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wg .wg-grid > div:nth-child(3){padding-left:0;border-left:0}.wg .wg-grid > div:nth-child(n+3){border-top:1px solid var(--mist)}}
+@media (max-width:520px){.wg .wg-grid{grid-template-columns:minmax(0,1fr)}.wg .wg-grid > div,.wg .wg-grid > div + div{padding:22px 0 8px;border-left:0;border-top:1px solid var(--mist)}.wg .wg-grid > div:first-child{border-top:0}.wg .wg-div{letter-spacing:3px;font-size:10px}}
 
 /* process */
 .how .display{font-size:clamp(40px,6vw,84px)}
