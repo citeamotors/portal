@@ -90,7 +90,7 @@ def page(fname, title, desc, body, ld=False):
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css?v={_ver("assets/site.css")}">
 <script>document.documentElement.classList.add("js")</script>
 {ldtag}</head>
@@ -142,6 +142,13 @@ CLOSE = '''<section class="section ink close"><div class="wrap">
 
 # ---------------------------------------------------------------- home
 BRAKE = '<svg viewBox="0 0 200 120" aria-hidden="true" fill="none" stroke="#111111" stroke-width="2"><circle cx="100" cy="60" r="46"/><circle cx="100" cy="60" r="16"/><circle cx="100" cy="60" r="30" stroke="#B9BBBF" stroke-dasharray="3 6"/><path d="M136 26 h34 v68 h-34" stroke-width="3"/><path d="M146 34 v52" stroke="#B9BBBF"/><path d="M60 104 h80" stroke="#B9BBBF"/><text x="60" y="117" font-family="JetBrains Mono, monospace" font-size="9" fill="#63666B" stroke="none">2 MM</text></svg>'
+
+WG = {k: '<svg viewBox="7 7 34 34" width="48" height="48" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + v + '</svg>' for k, v in {
+    "door": '<path d="M10 22 L24 11 L38 22"/><path d="M13 20 V37 H35 V20"/><path d="M21 37 V27 H27 V37"/><path d="M25.6 32.2 h.01"/>',
+    "key": '<circle cx="16" cy="24" r="7"/><circle cx="16" cy="24" r="2.5"/><path d="M23 24 H39"/><path d="M34 24 V29"/><path d="M38 24 V27.5"/>',
+    "lens": '<rect x="8" y="15" width="32" height="22" rx="2"/><path d="M18 15 L20.5 11 H27.5 L30 15"/><circle cx="24" cy="26" r="6.5"/><circle cx="24" cy="26" r="3" /><path d="M34.5 19.5 h.01"/>',
+    "shine": '<path d="M22 9 C23 18 26 21 35 22 C26 23 23 26 22 35 C21 26 18 23 9 22 C18 21 21 18 22 9 Z"/><path d="M35 30 C35.4 33.4 36.6 34.6 40 35 C36.6 35.4 35.4 36.6 35 40 C34.6 36.6 33.4 35.4 30 35 C33.4 34.6 34.6 33.4 35 30 Z"/>',
+}.items()}
 
 AIRF = '<svg viewBox="0 0 200 120" aria-hidden="true" fill="none" stroke="#111111" stroke-width="2"><rect x="40" y="22" width="120" height="76"/><path d="M52 30 l8 60 l8 -60 l8 60 l8 -60 l8 60 l8 -60 l8 60 l8 -60 l8 60 l8 -60 l8 60" stroke="#B9BBBF"/><path d="M60 52 h24 M110 70 h28" stroke="#63666B" stroke-width="4" stroke-linecap="round" opacity=".55"/></svg>'
 LINK = '<svg viewBox="0 0 200 120" aria-hidden="true" fill="none" stroke="#111111" stroke-width="2"><circle cx="54" cy="60" r="18"/><circle cx="146" cy="60" r="18"/><circle cx="54" cy="60" r="7" stroke="#B9BBBF"/><circle cx="146" cy="60" r="7" stroke="#B9BBBF" stroke-dasharray="3 4"/><path d="M72 54 h56 M72 66 h56"/><path d="M168 46 l10 -8 M168 74 l10 8" stroke="#B9BBBF"/></svg>'
@@ -208,25 +215,26 @@ home = f'''
 </figure>
 </div></section>
 
-<section class="section paper"><div class="wrap">
-<div class="head"><h2>The white-glove standard.</h2><p class="lead">Every vehicle we take in gets the same four things. No upgrades, no add-ons.</p></div>
-<div class="standard">
-<div>{ico("pickup")}<h3>Pickup and delivery</h3><p>We collect your vehicle and bring it back. You never have to visit the shop.</p></div>
-<div>{ico("ride")}<h3>A way to get around</h3><p>A loaner car or a paid ride while yours is with us.</p></div>
-<div>{ico("photo")}<h3>Photo and video updates</h3><p>See what the technician sees, with a price for each item, on your phone.</p></div>
-<div>{ico("wash")}<h3>Returned clean</h3><p>Every vehicle is washed before it comes back to you.</p></div>
+<section class="section wg" id="how"><div class="wrap">
+<div class="wg-head">
+<p class="wg-kick">The Citea experience</p>
+<h2 class="wg-h">The <em>white&nbsp;glove</em> offering.</h2>
+<p class="wg-lead">Five steps, from your driveway and back again. Only one of them asks anything of you.</p>
 </div>
-</div></section>
-
-<section class="section ink how" id="how"><div class="wrap">
-<div class="head"><div class="bar"></div><h2 class="display">Five steps.<br>You're needed for one.</h2></div>
-<ol class="steps">
-<li><h3>We pick it up</h3><p>Book a time. We arrive, record the vehicle's condition and take it in.</p></li>
-<li><h3>We inspect it</h3><p>A full inspection and test drive, documented in photos and video.</p></li>
-<li class="you"><h3>You approve</h3><p>You get the findings with a price for each item. Approve what you want from your phone.</p></li>
-<li><h3>We do the work</h3><p>Only what you approved. If anything changes, you hear about it first.</p></li>
-<li><h3>We bring it back</h3><p>Quality checked, washed and delivered, with a record of everything done.</p></li>
+<ol class="wg-steps">
+<li><span class="wg-sn">I</span><h3>We collect it</h3><p>Choose a time. We arrive at your door, note your vehicle's condition and take it into our care.</p></li>
+<li><span class="wg-sn">II</span><h3>We inspect it</h3><p>A meticulous inspection and road test, documented in photographs and video.</p></li>
+<li class="you"><span class="wg-you">Your one step</span><span class="wg-sn">III</span><h3>You approve</h3><p>Your findings arrive on your phone, each with its price. Approve what you wish with a signature.</p></li>
+<li><span class="wg-sn">IV</span><h3>We perform the work</h3><p>Only what you have approved. Should anything change, you will hear from us first.</p></li>
+<li><span class="wg-sn">V</span><h3>We return it</h3><p>Quality checked, washed and delivered to you, with a complete record of the work.</p></li>
 </ol>
+<p class="wg-div"><span>Included with every visit</span></p>
+<div class="wg-grid">
+<div><span class="wg-ic">{WG["door"]}</span><h3>Collected and returned</h3><p>From your home or office and back again. A visit to the shop is never required.</p></div>
+<div><span class="wg-ic">{WG["key"]}</span><h3>Uninterrupted mobility</h3><p>A loaner vehicle, or a ride arranged on your behalf, for as long as yours is in our care.</p></div>
+<div><span class="wg-ic">{WG["lens"]}</span><h3>Documented in detail</h3><p>Photographs and video of every finding, each with its price, delivered to your phone.</p></div>
+<div><span class="wg-ic">{WG["shine"]}</span><h3>Returned spotless</h3><p>Every vehicle is washed before it is returned to you.</p></div>
+</div>
 </div></section>
 
 <section class="section paper"><div class="wrap split">
