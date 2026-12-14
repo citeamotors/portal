@@ -224,6 +224,7 @@ home = f'''
 <div>{ico("photo")}<h3>Documented in detail</h3><p>Photographs and video of every finding, each with its price, delivered to your phone.</p></div>
 <div>{ico("wash")}<h3>Returned spotless</h3><p>Every vehicle is washed before it is returned to you.</p></div>
 </div>
+<div class="wg-cta"><p>Questions about the white glove offering? A service advisor is happy to walk you through it.</p><div class="btns"><a class="btn" href="tel:+17029072107">Call a service advisor</a><a class="btn line" href="sms:+17029072107">Text a service advisor</a></div></div>
 </div></section>
 
 <section class="section paper"><div class="wrap split">
