@@ -623,3 +623,32 @@ dialog::backdrop{background:rgba(245,245,243,.35);-webkit-backdrop-filter:blur(1
 .pt-lbc{min-height:36px;display:flex;align-items:center;margin-top:10px}
 .pt-lbx{width:36px;height:36px;bottom:14px}
 .sg-note{margin:16px 0 0;font-size:12px;color:var(--steel)}
+
+/* menu links to the white glove offering: gold text with a twinkle */
+a[href$="#white-glove"]{position:relative;background:linear-gradient(90deg,#8A6A22,#B8913F,#D9B35A,#B8913F,#8A6A22);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:600}
+a[href$="#white-glove"]::after{content:"";display:inline-block;width:9px;height:9px;margin-left:7px;vertical-align:1px;background:linear-gradient(135deg,#FFF6D8,#D9B35A 55%,#B8913F);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);-webkit-text-fill-color:initial}
+#white-glove{scroll-margin-top:120px}
+@media (prefers-reduced-motion:no-preference){
+  a[href$="#white-glove"]{animation:wgSheen 3s linear infinite}
+  a[href$="#white-glove"]::after{animation:twk 1.8s ease-in-out infinite}
+}
+@keyframes twk{0%,100%{transform:scale(.6) rotate(0);opacity:.5}50%{transform:scale(1.15) rotate(90deg);opacity:1}}
+
+/* request form: agree to terms */
+.form .agree{display:flex;gap:12px;align-items:flex-start;margin:0;font-size:15px;font-weight:500;cursor:pointer}
+.form .agree input{width:20px;height:20px;min-height:20px;margin:1px 0 0;padding:0;flex:none;accent-color:var(--red);cursor:pointer}
+.form .agree a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.form .agree a:hover{color:var(--red)}
+.form.wg-on .agree input{accent-color:#B8913F}
+
+/* legal pages: numbered sections and list markers in the house red */
+.prose h2{display:flex;align-items:baseline;gap:14px}
+.prose .lg-n{font-family:var(--mono);font-size:15px;font-weight:500;color:var(--red);letter-spacing:1px;padding-top:2px;border-top:2px solid var(--red);min-width:28px}
+.prose ol li::marker{color:var(--red);font-family:var(--mono);font-weight:500}
+.prose ul li::marker{color:var(--red)}
+@media (prefers-reduced-motion:no-preference){
+  .js .prose h2.rv .lg-n{display:inline-block;transform:translateX(-14px);opacity:0;transition:transform .9s var(--ease) .15s,opacity .6s ease .15s}
+  .js .prose h2.rv.in .lg-n{transform:none;opacity:1}
+}
+.prose h3{font-size:17px;margin:26px 0 8px}
+#website{scroll-margin-top:110px}
