@@ -201,7 +201,7 @@
     var MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
     var mname = function(m){ var p = m.split("-"); return MON[+p[1] - 1] + " " + p[0]; };
     fetch("assets/shop.json", {cache: "no-cache"}).then(function(r){ return r.json(); }).then(function(d){
-      var cars = d.cars, mk = "All", job = "All", pg = 1, PER = 25;
+      var cars = d.cars, mk = "All", job = "All", pg = 1, PER = 15;
       cars.forEach(function(c, i){ c.n = cars.length - i; });
       var count = {}; cars.forEach(function(c){ count[c[2]] = (count[c[2]] || 0) + 1; });
       var makes = Object.keys(count).sort(function(a, b){ return count[b] - count[a] || a.localeCompare(b); });
@@ -215,8 +215,39 @@
       };
       countUp($("[data-stat=cars]"), cars.length);
       countUp($("[data-stat=makes]"), makes.length);
-      var mq = $(".mq-track");
-      if (mq){ var one = makes.map(function(x){ return "<span>" + esc(x) + "</span>"; }).join(""); mq.innerHTML = one + one; }
+      var WORK = {
+        "Diagnostics": "Tracked down the cause with a road test and scan tools, so we fixed the problem instead of guessing.",
+        "Cooling": "Worked on the cooling system to keep the engine at the right temperature.",
+        "Maintenance": "Scheduled maintenance like fluids and filters, done to the maker's schedule.",
+        "Electrical": "Traced and repaired electrical faults in wiring, modules or components.",
+        "Suspension and alignment": "Suspension work and alignment for a planted, straight-tracking ride.",
+        "Engine": "Engine repair to restore smooth, reliable running.",
+        "A/C": "Air conditioning service and repair to bring back cold air.",
+        "Drivetrain": "Drivetrain work on the parts that send power to the wheels.",
+        "Brakes": "Brake service for confident, quiet stops.",
+        "12V battery": "Tested and replaced the 12V battery so it starts and powers up reliably.",
+        "General service": "General service and a once-over to keep it road ready.",
+        "Tires and wheels": "Tire and wheel work for grip, balance and even wear.",
+        "EV drivetrain": "Electric drivetrain diagnosis and repair on the motor and drive unit.",
+        "Body": "Body work to put panels and trim right again."
+      };
+      var dlg = $(".shop-glass");
+      var openCar = function(c){
+        if (!dlg) return;
+        $(".sg-meta", dlg).textContent = "No. " + c.n + " · " + mname(c[0]);
+        $(".sg-h", dlg).textContent = (c[1] ? c[1] + " " : "") + c[2] + " " + c[3];
+        $(".sg-work", dlg).innerHTML = c[4].map(function(x, i){ return '<li style="--i:' + i + '"><b>' + esc(x) + '</b><span>' + esc(WORK[x] || "Service and repair by our technicians.") + '</span></li>'; }).join("");
+        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+      };
+      if (dlg){
+        var shut = function(){ if (dlg.open){ dlg.classList.add("out"); setTimeout(function(){ dlg.classList.remove("out"); dlg.close ? dlg.close() : dlg.removeAttribute("open"); }, still ? 0 : 220); } };
+        $(".sg-x", dlg).onclick = shut;
+        dlg.addEventListener("click", function(e){ if (e.target === dlg) shut(); });
+        dlg.addEventListener("cancel", function(e){ e.preventDefault(); shut(); });
+      }
+      var shown = [];
+      sr.addEventListener("click", function(e){ var r = e.target.closest(".shop-row"); if (r) openCar(shown[+r.getAttribute("data-k")]); });
+      sr.addEventListener("keydown", function(e){ var r = e.target.closest(".shop-row"); if (r && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); openCar(shown[+r.getAttribute("data-k")]); } });
       $("[data-stat=since]").textContent = mname(cars[cars.length - 1][0]);
       var chips = function(box, list, cur, set){
         box.innerHTML = ["All"].concat(list).map(function(x){ return '<button type="button" class="chip" aria-pressed="' + (x === cur) + '">' + esc(x) + '</button>'; }).join("");
@@ -229,10 +260,10 @@
         $(".shop-count").textContent = list.length + (list.length === 1 ? " vehicle" : " vehicles");
         var last = Math.max(1, Math.ceil(list.length / PER)); if (pg > last) pg = last;
         var from = (pg - 1) * PER, part = list.slice(from, from + PER);
-        var html = "", cur = "", i = 0;
-        part.forEach(function(c){
+        var html = "", cur = "", i = 0; shown = part;
+        part.forEach(function(c, k){
           if (c[0] !== cur){ cur = c[0]; html += '<h2 class="shop-month" style="--i:' + (i++) + '">' + mname(cur) + '</h2>'; }
-          html += '<div class="shop-row" style="--i:' + (i++) + '"><span class="shop-n">No. ' + c.n + '</span><b><span>' + esc(c[1] || "") + '</span>' + esc(c[2] + " " + c[3]) + '</b><ul>' + c[4].map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div>';
+          html += '<div class="shop-row" role="button" tabindex="0" data-k="' + k + '" aria-label="See the work on the ' + esc((c[1] || "") + " " + c[2] + " " + c[3]) + '" style="--i:' + (i++) + '"><span class="shop-n">No. ' + c.n + '</span><b><span>' + esc(c[1] || "") + '</span>' + esc(c[2] + " " + c[3]) + '</b><ul>' + c[4].map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div>';
         });
         sr.innerHTML = html || '<p class="muted">No vehicles match those filters yet.</p>';
         var nav = $(".shop-pager");

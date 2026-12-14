@@ -427,15 +427,21 @@ shop = '''
 <span class="bar" aria-hidden="true"></span>
 <h1 class="shop-h">Vehicles we've cared for.</h1>
 <p class="lead">We take pride in every vehicle we service and are committed to transparent repairs.</p>
-<dl class="shop-stats"><div><dt>Vehicles picked up</dt><dd data-stat="cars">–</dd></div><div><dt>Makes</dt><dd data-stat="makes">–</dd></div><div><dt>Since</dt><dd data-stat="since">–</dd></div></dl>
+<dl class="shop-stats"><div><dt>Vehicles serviced</dt><dd data-stat="cars">–</dd></div><div><dt>Makes</dt><dd data-stat="makes">–</dd></div><div><dt>Since</dt><dd data-stat="since">–</dd></div></dl>
 </div></section>
-<div class="shop-marquee" aria-hidden="true"><div class="mq-track"></div></div>
 <section class="shop-list"><div class="wrap">
 <div class="shop-filters" role="group" aria-label="Filter by make"></div>
 <div class="shop-jobs" role="group" aria-label="Filter by work"></div>
 <p class="shop-count" aria-live="polite"></p>
+<p class="shop-tip">Tap any vehicle to see the work we did.</p>
 <div class="shop-rows"><p class="muted">Loading the list…</p></div>
 <nav class="shop-pager" aria-label="Pages"></nav>
+<dialog class="shop-glass" aria-labelledby="sgTitle"><div class="sg-card">
+<button type="button" class="sg-x" aria-label="Close">&times;</button>
+<p class="sg-meta"></p><h2 id="sgTitle" class="sg-h"></h2><p class="sg-sub">A general idea of the work we did</p>
+<ul class="sg-work"></ul>
+<div class="sg-foot"><a class="btn" href="schedule.html">Schedule a service</a></div>
+</div></dialog>
 <div class="btns shop-cta"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
 </div></section>
 '''
