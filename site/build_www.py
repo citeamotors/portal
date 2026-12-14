@@ -324,16 +324,13 @@ schedule = f'''
 <div class="panel"><form class="form" data-kind="service">
 <fieldset><legend>How would you like to start?</legend><div class="choice">
 <label><input type="radio" name="handoff" value="I'll drop it off" checked><span><b>Drop it off</b>At 3274 Palm Parkway</span></label>
-<label class="wg-pick"><input type="radio" name="handoff" value="White glove offering: pickup and delivery"><span><i class="wg-tag">Premium</i><b>White glove offering</b>We pick up and deliver to your door</span></label>
+<label class="wg-pick"><input type="radio" name="handoff" value="White glove offering: pickup and delivery"><span><b>White glove offering</b>We pick up and deliver to your door</span></label>
 </div></fieldset>
 <div id="pickupAddress"><label for="pa">Pickup address</label><input id="pa" name="pickup_address" autocomplete="street-address" placeholder="Street, city"></div>
 <div class="two"><div><label for="sn">Name</label><input id="sn" name="name" autocomplete="name" required></div><div><label for="sp">Mobile phone</label><input id="sp" name="phone" type="tel" autocomplete="tel" required></div></div>
-<div><label for="se">Email (optional)</label><input id="se" name="email" type="email" autocomplete="email"></div>
-<div class="two"><div><label for="sy">Year</label><input id="sy" name="year" inputmode="numeric" maxlength="4"></div><div><label for="sm">Make</label><select id="sm" name="make"><option value="">Select</option>{"".join(f"<option>{m.replace('_', ' ')}</option>" for m in MAKES)}</select></div></div>
-<div class="two"><div><label for="smo">Model</label><input id="smo" name="model"></div><div><label for="smi">Mileage</label><input id="smi" name="mileage" inputmode="numeric"></div></div>
-<fieldset><legend>What does it need?</legend><div class="checks">{"".join(f'<label><input type="checkbox" name="services" value="{n}"> {n}</label>' for n in NEEDS)}</div></fieldset>
-<div><label for="sd">Tell us more</label><textarea id="sd" name="message" placeholder="Noises, warning lights, when it started"></textarea></div>
-<div class="two"><div><label for="sdt">Preferred day</label><input id="sdt" name="preferred_day" type="date"></div><div><label for="stm">Time of day</label><select id="stm" name="preferred_time"><option value="">Any time</option><option>Early morning (7–9)</option><option>Late morning (9–12)</option><option>Afternoon (12–5)</option></select></div></div>
+<div><label for="sv">Year, make and model</label><input id="sv" name="vehicle" autocomplete="off" placeholder="For example, 2019 Subaru WRX"></div>
+<div><label for="sd">What does it need?</label><textarea id="sd" name="message" placeholder="Tell us what you'd like done, or what you're noticing"></textarea></div>
+<div><label for="sdt">Preferred day and time</label><input id="sdt" name="preferred_time" autocomplete="off" placeholder="For example, Tuesday morning"></div>
 <div data-consent></div><button class="btn" type="submit">Request service</button>
 </form></div>
 <div>
