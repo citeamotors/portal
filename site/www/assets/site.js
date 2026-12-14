@@ -77,6 +77,10 @@
     var clamp = function(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }, ease = function(v){ return v * v * (3 - 2 * v); };
     var p = 0, target = 0, raf = 0, frame = 0, W = 0, H = 0;
     hs.classList.add("anim");
+    // a reload would put the visitor back mid-hero before the frames are loaded: always start the motion from the top
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    if (!location.hash) window.scrollTo(0, 0);
+    window.addEventListener("pageshow", function(e){ if (e.persisted && !location.hash){ window.scrollTo(0, 0); onScroll(); } });
     load(0);
     var rest = function(){ for (var i = 1; i < N; i++) load(i); };
     if (document.readyState === "complete") rest(); else window.addEventListener("load", rest);
