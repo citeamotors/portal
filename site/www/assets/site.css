@@ -303,7 +303,7 @@ footer .tagline{color:var(--white);font-size:18px;font-weight:500;margin-top:20p
 .hs-prog{position:absolute;left:0;right:0;bottom:0;height:2px;z-index:3;background:rgba(17,17,17,.08)}
 .hs-prog i{display:block;height:100%;width:0;background:var(--ink)}
 .hero-scroll:not(.anim) .hs-prog{display:none}
-@media (max-width:520px){.hs-intro{padding-top:calc(70px + 4vh)}.hp-kick{margin-bottom:12px;font-size:11px}.hp-sub{margin-top:12px;font-size:15px;line-height:1.55}.hp-btns{flex-direction:column;align-items:stretch;width:100%;gap:10px;margin-top:20px}.hp-btns .btn{min-width:0;min-height:44px}.hp-btns .btn.line{min-height:36px;border:0;background:none;text-decoration:underline;text-underline-offset:.4em;color:var(--ink)}}
+@media (max-width:520px){.hs-intro{padding-top:calc(70px + 10vh)}.hp-kick{margin-bottom:12px;font-size:11px}.hp-sub{margin-top:12px;font-size:15px;line-height:1.55}.hp-btns{flex-direction:column;align-items:stretch;width:100%;gap:10px;margin-top:20px}.hp-btns .btn{min-width:0;min-height:44px}.hp-btns .btn.line{min-height:36px;border:0;background:none;text-decoration:underline;text-underline-offset:.4em;color:var(--ink)}}
 @media (prefers-reduced-motion:no-preference){.hs-intro>*{animation:hpUp .9s .2s cubic-bezier(.2,.7,.2,1) both}}
 @keyframes hpUp{from{opacity:0;transform:translateY(14px)}}
 .approve-demo .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(40px,6vw,96px);align-items:center}
