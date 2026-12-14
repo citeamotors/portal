@@ -290,8 +290,20 @@
   // drop-off vs white glove: show the pickup address only for white glove
   $$("input[name=handoff]").forEach(function(r){
     var box = $("#pickupAddress");
-    var sync = function(){ var p = $("input[name=handoff]:checked"), on = !!(p && p.value.indexOf("White glove") === 0); if (box){ box.hidden = !on; var i = $("input", box); if (i) i.required = on; } };
-    r.addEventListener("change", sync); sync();
+    var sync = function(){ var p = $("input[name=handoff]:checked"), on = !!(p && p.value.indexOf("White glove") === 0); if (box){ box.hidden = !on; var i = $("input", box); if (i) i.required = on; } var f = r.closest("form"); if (f) f.classList.toggle("wg-on", on); return on; };
+    var sparkle = function(){
+      var card = r.closest(".wg-pick"); if (!card || still) return;
+      for (var k = 0; k < 14; k++){
+        var s = document.createElement("i"), a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
+        s.className = "spk"; s.setAttribute("aria-hidden", "true");
+        s.style.left = (20 + Math.random() * 60) + "%"; s.style.top = (30 + Math.random() * 40) + "%";
+        s.style.setProperty("--dx", Math.cos(a) * d + "px"); s.style.setProperty("--dy", Math.sin(a) * d * .7 + "px");
+        s.style.setProperty("--sz", (6 + Math.random() * 9) + "px"); s.style.animationDelay = Math.random() * 120 + "ms";
+        card.appendChild(s); setTimeout(function(x){ return function(){ x.remove(); }; }(s), 1300);
+      }
+      card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+    };
+    r.addEventListener("change", function(){ if (sync() && r.checked) sparkle(); }); sync();
   });
 
   // forms -> team portal (Leads)
