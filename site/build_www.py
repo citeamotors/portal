@@ -276,7 +276,7 @@ service = f'''
 <section class="hero simple"><div class="wrap"><div>
 <div class="bar"></div><h1 class="display">Repair done right.<br>Explained plainly.</h1>
 <p class="lead">We find the real problem, show you photos of what we found, and only do the work you approve.</p>
-<div class="btns"><a class="btn" href="schedule.html">Schedule pickup</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
+<div class="btns"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
 </div></div></section>
 <section class="section paper"><div class="wrap">
 <div class="head"><h2>What we work on.</h2></div>
@@ -301,7 +301,7 @@ tesla = f'''
 <section class="hero simple"><div class="wrap"><div>
 <div class="bar"></div><h1 class="display">Independent<br>Tesla service.</h1>
 <p class="lead">Service for Model 3, Model Y, Model S and Model X in Las Vegas, without the wait.</p>
-<div class="btns"><a class="btn" href="schedule.html">Schedule pickup</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
+<div class="btns"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
 <p class="note">Independent repair shop. Not affiliated with Tesla, Inc.</p>
 </div></div></section>
 <section class="section paper"><div class="wrap">
@@ -465,7 +465,7 @@ page("404.html", "Page not found | Citea Motors", "This page has moved. Find ser
 <section class="hero simple"><div class="wrap"><div>
 <div class="bar"></div><h1 class="display">This page<br>has moved.</h1>
 <p class="lead">We no longer list cars for sale on this site. Here's where to go instead.</p>
-<div class="btns"><a class="btn" href="index.html">Home</a><a class="btn line" href="schedule.html">Schedule pickup</a><a class="btn line" href="contact.html">Contact</a></div>
+<div class="btns"><a class="btn" href="index.html">Home</a><a class="btn line" href="schedule.html">Schedule a service</a><a class="btn line" href="contact.html">Contact</a></div>
 </div></div></section>''')
 
 for old in ("cars.html", "car.html", "sell-or-trade.html"):
