@@ -30,14 +30,14 @@ MEGA = [
         ("assets/hero-sti/m/01.webp", "Maintenance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
         ("assets/hero-sti/m/60.webp", "Diagnostics and repair", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
         ("assets/hero-sti/m/95.webp", "Engine and performance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
-    ], [("What we've serviced", "shop.html"), ("How it works", "index.html#how"), ("Pickup and delivery", "schedule.html"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
+    ], [("Vehicles we've serviced", "shop.html"), ("How it works", "index.html#how"), ("Pickup and delivery", "schedule.html"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
     ("ev", "Tesla and EV", [
         (None, "Tesla repair", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
         (None, "Battery and charging", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
         (None, "Hybrid service", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
     ], [("Tesla and EV service", "tesla-repair.html"), ("How it works", "index.html#how"), ("Schedule pickup", "schedule.html")]),
     ("more", "More", [
-        (None, "What we've serviced", [("See the vehicles", "shop.html")]),
+        (None, "Vehicles we've serviced", [("See the vehicles", "shop.html")]),
         (None, "About Citea Motors", [("Learn", "about.html")]),
         (None, "Careers", [("Open roles", "careers.html")]),
     ], [("Contact", "contact.html"), ("How it works", "index.html#how"), ("Terms", "terms.html"), ("Service terms", "service-terms.html")]),
@@ -157,14 +157,14 @@ home = f'''
 <div class="hs-intro">
 <p class="hp-kick">Las Vegas, Nevada</p>
 <h1 class="hp-h">Your car, taken care of.</h1>
-<div class="hp-btns"><a class="btn dark" href="schedule.html">Schedule a service</a><a class="btn line" href="shop.html">What we've serviced</a></div>
+<div class="hp-btns"><a class="btn dark" href="schedule.html">Schedule a service</a><a class="btn line" href="shop.html">Vehicles we've serviced</a></div>
 </div>
 <div class="hs-end">
 <i class="hs-bar" aria-hidden="true"></i>
 <p class="hs-kicker">EJ257 · 2.5L turbo flat-four</p>
 <h2>You see what we see.</h2>
 <p>Every vehicle gets a full inspection with honest recommendations, no upsells.</p>
-<div class="btns"><a class="btn light" href="schedule.html">Schedule a service</a><a class="btn line" href="shop.html">What we've serviced</a></div>
+<div class="btns"><a class="btn light" href="schedule.html">Schedule a service</a><a class="btn line" href="shop.html">Vehicles we've serviced</a></div>
 </div>
 <div class="hs-prog" aria-hidden="true"><i></i></div>
 </div>
@@ -447,7 +447,7 @@ shop = '''
 <div class="btns shop-cta"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
 </div></section>
 '''
-page("shop.html", "What We've Serviced | Citea Motors, Las Vegas", "Vehicles Citea Motors has serviced and repaired in Las Vegas: Tesla, Subaru, BMW, Porsche and more.", shop)
+page("shop.html", "Vehicles We've Serviced | Citea Motors, Las Vegas", "Vehicles Citea Motors has serviced and repaired in Las Vegas: Tesla, Subaru, BMW, Porsche and more.", shop)
 
 page("contact.html", "Contact Citea Motors | Las Vegas", "Call, text or message Citea Motors at 3274 Palm Parkway, Las Vegas, NV 89104. (702) 907-2107.", contact)
 
