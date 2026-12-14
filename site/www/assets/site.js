@@ -97,9 +97,11 @@
       // the canvas is as tall as the screen; only its lower part (the media box) shows, so fit the photo to that part
       var iw = im.naturalWidth, ih = im.naturalHeight, ch = cv.height, vh = Math.min(ch, media.clientHeight * (cv.width / Math.max(1, media.clientWidth)));
       var portrait = W / vh < 1.25;
+      // on phones the bottom action bar covers the last stretch of the screen: keep the car above it
+      var mb = $(".mbar"), lift = mb && mb.offsetHeight ? mb.offsetHeight * (cv.width / Math.max(1, media.clientWidth)) : 0;
       var cover = Math.max(W / iw, vh / ih), s = portrait ? (W / iw) + (Math.max(cover, (W / iw) * 1.2) - W / iw) * grow : vh / ih + (cover - vh / ih) * grow;
       var dw = iw * s, dh = ih * s;
-      var x = (W - dw) / 2, y = portrait ? ch - vh + (vh - dh) * (1 - 0.5 * grow) : ch - vh + (vh - dh) * objY;
+      var x = (W - dw) / 2, y = portrait ? ch - vh + (vh - dh - lift * (1 - grow)) * (1 - 0.5 * grow) : ch - vh + (vh - dh) * objY;
       cx.globalAlpha = alpha; cx.drawImage(im, x, y, dw, dh);
       if (portrait || dw < W - 1) feather(x, y, dw, dh, ch, alpha);
     };
