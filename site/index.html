@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>(function(){try{if(localStorage.getItem("citea-glass")==="on")document.documentElement.classList.add("lg");}catch(e){}})();</script>
 <script>(function(){try{var m=localStorage.getItem("citea-theme")||"light";var d=m==="dark"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");}catch(e){}})();</script>
 <title>Citea Motors Team Portal</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -1709,6 +1710,266 @@ html[data-theme="dark"] ::placeholder{color:#9A9A98!important}
 input:focus,select:focus,textarea:focus{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(200,32,31,.16)!important}
 .nav button.on{background:var(--paper)!important}
 .avatar{background:linear-gradient(135deg,#1A1A1A,#000)!important;color:#fff!important}
+</style>
+<style id="liquid-glass">
+/* Citea Motors team portal - Liquid Glass theme (Dec 2026).
+   Everything is scoped to html.lg so it can ship later as an on/off switch in Settings > Appearance.
+   The idea: the work sits on a soft lit backdrop, and the chrome (menu, top bar, sheets, toasts) is
+   frosted glass that floats over it with a bright top edge, like iOS 26. Cards are denser glass so
+   numbers and tables stay easy to read in the shop. Brand stays: black/white/gray, Signal Red as the
+   one accent, Archivo for words, JetBrains Mono for numbers. Corners round off, controls become pills. */
+
+html.lg{
+  --lg-bg:#E8E9EC;
+  --lg-chrome:rgba(255,255,255,.42);
+  --lg-card:rgba(255,255,255,.56);
+  --lg-card-hi:rgba(255,255,255,.78);
+  --lg-clear:rgba(255,255,255,.34);
+  --lg-edge:rgba(255,255,255,.72);
+  --lg-edge-lo:rgba(255,255,255,.28);
+  --lg-line:rgba(17,18,22,.08);
+  --lg-blur:blur(26px) saturate(185%);
+  --lg-blur-lo:blur(18px) saturate(160%);
+  --lg-spec:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.16);
+  --lg-shadow:0 10px 30px -14px rgba(18,20,28,.28),0 1px 2px rgba(18,20,28,.05);
+  --lg-shadow-hi:0 24px 60px -22px rgba(18,20,28,.38),0 2px 6px rgba(18,20,28,.06);
+  --lg-r-chrome:24px;--lg-r-card:20px;--lg-r-ctl:12px;
+  --lg-spring:cubic-bezier(.34,1.45,.64,1);
+  --hairline:rgba(17,18,22,.09);
+  --paper:rgba(255,255,255,.5);
+  --sub:rgba(255,255,255,.4);
+  --surface:rgba(255,255,255,.62);
+}
+html.lg[data-theme="dark"]{
+  --lg-bg:#09090B;
+  --lg-chrome:rgba(30,31,36,.48);
+  --lg-card:rgba(30,31,36,.56);
+  --lg-card-hi:rgba(40,41,47,.72);
+  --lg-clear:rgba(255,255,255,.07);
+  --lg-edge:rgba(255,255,255,.16);
+  --lg-edge-lo:rgba(255,255,255,.06);
+  --lg-line:rgba(255,255,255,.08);
+  --lg-spec:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.04),inset 0 0 0 1px rgba(255,255,255,.05);
+  --lg-shadow:0 12px 34px -14px rgba(0,0,0,.7),0 1px 2px rgba(0,0,0,.4);
+  --lg-shadow-hi:0 28px 70px -24px rgba(0,0,0,.9),0 2px 6px rgba(0,0,0,.5);
+  --hairline:rgba(255,255,255,.09);
+  --paper:rgba(255,255,255,.06);
+  --sub:rgba(255,255,255,.05);
+  --surface:rgba(30,31,36,.56);
+}
+
+/* ---------- the backdrop the glass sits on ---------- */
+html.lg,html.lg body{background:var(--lg-bg)!important}
+html.lg body::before{
+  display:block!important;content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(40vmax 32vmax at 8% 4%,rgba(255,255,255,.9),transparent 60%),
+    radial-gradient(44vmax 34vmax at 92% 96%,rgba(200,32,31,.42),transparent 62%),
+    radial-gradient(30vmax 24vmax at 64% 62%,rgba(200,32,31,.12),transparent 66%),
+    radial-gradient(38vmax 30vmax at 86% 10%,rgba(46,50,62,.34),transparent 64%),
+    radial-gradient(34vmax 28vmax at 18% 92%,rgba(70,74,86,.30),transparent 64%),
+    linear-gradient(155deg,#E4E5E9 0%,#CDD0D6 50%,#BFC2C9 100%);
+}
+html.lg[data-theme="dark"] body::before{
+  background:
+    radial-gradient(40vmax 32vmax at 10% 6%,rgba(255,255,255,.07),transparent 62%),
+    radial-gradient(40vmax 32vmax at 88% 94%,rgba(200,32,31,.26),transparent 64%),
+    radial-gradient(34vmax 28vmax at 80% 14%,rgba(110,116,132,.18),transparent 66%),
+    linear-gradient(160deg,#111216 0%,#0A0A0C 60%,#060607 100%);
+}
+@media (prefers-reduced-motion:no-preference){
+  html.lg body::before{animation:lgDrift 38s ease-in-out infinite alternate}
+}
+@keyframes lgDrift{to{transform:translate3d(-2.5vmax,1.5vmax,0) scale(1.04)}}
+
+/* shared glass recipe */
+html.lg .sidebar,html.lg .topbar::before,html.lg .modal,html.lg .toast,html.lg #pal .pal-box,html.lg .gresults,html.lg .m-savebar,html.lg .wo-bar{
+  background:var(--lg-chrome)!important;
+  -webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important;
+  border:1px solid var(--lg-edge)!important;
+  box-shadow:var(--lg-shadow-hi),var(--lg-spec)!important;
+}
+html.lg .card,html.lg .stats,html.lg .wocard,html.lg .ro-top,html.lg .totals,html.lg .job-block,html.lg .labor,html.lg .cal,html.lg .agenda,html.lg .vid,html.lg .job,html.lg .vehrow,html.lg .appt,html.lg .ag-item,html.lg .now-job,html.lg .login-card{
+  background:var(--lg-card)!important;
+  -webkit-backdrop-filter:var(--lg-blur-lo)!important;backdrop-filter:var(--lg-blur-lo)!important;
+  border:1px solid var(--lg-edge)!important;
+  box-shadow:var(--lg-shadow),var(--lg-spec)!important;
+  border-radius:var(--lg-r-card)!important;
+}
+
+/* ---------- shell: a floating glass menu and top bar ---------- */
+html.lg{--side:272px;--top:62px}
+html.lg .sidebar{
+  inset:12px auto 12px 12px!important;width:248px!important;border-radius:var(--lg-r-chrome)!important;overflow:hidden;
+}
+html.lg .side-logo{border-bottom:1px solid var(--lg-line)!important;padding:20px 20px 18px!important}
+html.lg .nav{padding:8px 0}
+html.lg .nav button{border-radius:14px!important;margin:1px 10px!important;width:calc(100% - 20px)!important;padding:10px 14px!important;min-height:40px!important;background:transparent!important;position:relative;z-index:3}
+html.lg .nav button:hover{background:rgba(255,255,255,.38)!important}
+html.lg[data-theme="dark"] .nav button:hover{background:rgba(255,255,255,.06)!important}
+html.lg .nav button.on{background:transparent!important;color:var(--ink)!important;font-weight:600}
+html.lg .nav .sect{padding-left:24px!important}
+/* the red bar becomes a glass lens that slides to where you are, with a little spring */
+html.lg .nav-bar{
+  left:10px!important;width:calc(100% - 20px)!important;border-radius:14px;z-index:2!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.62))!important;
+  box-shadow:0 6px 16px -8px rgba(18,20,28,.35),inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.6)!important;
+  transition:transform .6s var(--lg-spring),height .45s var(--lg-spring),opacity .2s!important;
+}
+html.lg .nav-bar::before{content:"";position:absolute;left:8px;top:50%;width:4px;height:16px;margin-top:-8px;border-radius:4px;background:var(--red)}
+html.lg[data-theme="dark"] .nav-bar{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.07))!important;box-shadow:0 6px 18px -8px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.2)!important}
+html.lg .nav .count{border-radius:999px!important}
+html.lg .side-foot{border-top:1px solid var(--lg-line)!important}
+html.lg .side-foot .services{letter-spacing:.1em!important;font-size:10.5px!important}
+html.lg .avatar{border-radius:999px!important}
+html.lg .side-user .gear,html.lg .side-user #logoutBtn{border-radius:999px!important;background:var(--lg-clear)!important;border-color:var(--lg-edge)!important}
+
+html.lg .main{margin-left:var(--side)!important}
+/* the top bar's glass sits on a layer behind it: glass on the bar itself would trap the phone's floating + button inside it */
+html.lg .topbar{
+  position:sticky;top:12px!important;margin:12px 16px 0 0;height:var(--top)!important;border-radius:var(--lg-r-chrome)!important;padding:0 10px 0 22px!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;isolation:isolate;
+}
+html.lg .topbar::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+html.lg .gsearch input{border-radius:999px!important;background:rgba(255,255,255,.5)!important;border-color:var(--lg-edge)!important}
+html.lg[data-theme="dark"] .gsearch input{background:rgba(255,255,255,.06)!important}
+html.lg .gresults{border-radius:18px!important;overflow:hidden;margin-top:6px}
+html.lg .clockpill,html.lg .icon-btn,html.lg .upq{border-radius:999px!important;background:var(--lg-clear)!important;border:1px solid var(--lg-edge)!important;box-shadow:var(--lg-spec)!important}
+html.lg main#view{padding-top:22px}
+html.lg .alert-bar{margin:10px 16px 0 0;border-radius:16px}
+
+/* ---------- controls: pills with a lit edge ---------- */
+html.lg .btn{
+  border-radius:999px!important;
+  background:linear-gradient(180deg,#DA3A39 0%,#C8201F 55%,#B81C1B 100%)!important;
+  box-shadow:0 6px 16px -8px rgba(200,32,31,.6),inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.12)!important;
+  transition:transform .35s var(--lg-spring),filter .2s,box-shadow .2s!important;
+}
+html.lg .btn.ghost,html.lg .btn.light{
+  background:var(--lg-clear)!important;color:var(--ink)!important;border:1px solid var(--lg-edge)!important;
+  -webkit-backdrop-filter:var(--lg-blur-lo);backdrop-filter:var(--lg-blur-lo);
+  box-shadow:0 4px 12px -8px rgba(18,20,28,.3),var(--lg-spec)!important;
+}
+html.lg .btn.dark,html.lg .btn.finish{background:linear-gradient(180deg,#2A2B30,#0B0B0C)!important;box-shadow:0 6px 16px -8px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18)!important}
+html.lg[data-theme="dark"] .btn.dark,html.lg[data-theme="dark"] .btn.finish{background:linear-gradient(180deg,#fff,#DADBDE)!important;color:#0B0B0C!important}
+html.lg .btn.start{background:linear-gradient(180deg,#2A9461,#1E7F4F)!important}
+html.lg .btn:hover{filter:brightness(1.06)!important}
+html.lg .btn.ghost:hover{background:rgba(255,255,255,.6)!important}
+html.lg[data-theme="dark"] .btn.ghost:hover{background:rgba(255,255,255,.12)!important}
+@media (prefers-reduced-motion:no-preference){
+  html.lg .btn:active:not(:disabled){transform:scale(.95)!important;transition-duration:.12s!important}
+}
+html.lg .linkbtn,html.lg .chip,html.lg .seg,html.lg .pill,html.lg .wo-adv,html.lg .dnav,html.lg .tabbar button.on,html.lg .count-chip,html.lg .jact{border-radius:999px!important}
+html.lg .chip{background:var(--lg-clear)!important;border:1px solid var(--lg-edge)!important}
+html.lg .chip.on{background:var(--lg-card-hi)!important;box-shadow:0 4px 12px -6px rgba(18,20,28,.3),var(--lg-spec)!important}
+html.lg .seg{background:var(--lg-clear)!important;border:1px solid var(--lg-edge)!important;padding:3px}
+html.lg input,html.lg select,html.lg textarea{
+  border-radius:var(--lg-r-ctl)!important;background:rgba(255,255,255,.55)!important;border:1px solid var(--lg-edge)!important;
+  box-shadow:inset 0 1px 2px rgba(18,20,28,.06)!important;
+}
+html.lg[data-theme="dark"] input,html.lg[data-theme="dark"] select,html.lg[data-theme="dark"] textarea{background:rgba(255,255,255,.06)!important}
+html.lg input:focus,html.lg select:focus,html.lg textarea:focus{background:rgba(255,255,255,.82)!important;border-color:rgba(200,32,31,.55)!important;box-shadow:0 0 0 4px rgba(200,32,31,.14)!important}
+html.lg[data-theme="dark"] input:focus,html.lg[data-theme="dark"] select:focus,html.lg[data-theme="dark"] textarea:focus{background:rgba(255,255,255,.1)!important}
+html.lg input[type=checkbox],html.lg input[type=radio]{box-shadow:none!important}
+html.lg .pill{border:1px solid rgba(255,255,255,.5)}
+html.lg .pill.work{background:rgba(11,11,12,.86)!important}
+
+/* segmented switches: a glass track with a lit lens on the chosen one */
+html.lg .scope-tog{border:1px solid var(--lg-edge)!important;border-radius:999px;padding:3px;background:var(--lg-clear);box-shadow:var(--lg-spec);gap:2px}
+html.lg .scope-tog button{border:0!important;border-radius:999px;padding:6px 12px!important;transition:background-color .25s,box-shadow .25s}
+html.lg .scope-tog button.on{background:var(--lg-card-hi)!important;color:var(--ink)!important;box-shadow:0 3px 10px -5px rgba(18,20,28,.35),inset 0 1px 0 rgba(255,255,255,.9)}
+html.lg .fifo-btn{border-radius:999px!important;border:1px solid var(--lg-edge)!important;background:var(--lg-clear)!important;box-shadow:var(--lg-spec);padding:7px 14px!important}
+html.lg .fifo-btn.on{background:var(--ink)!important;color:var(--lg-bg)!important}
+html.lg .stepper button{border-color:var(--lg-line)!important}
+
+/* ---------- surfaces ---------- */
+html.lg .card{padding:20px}
+html.lg .card:hover{transform:none}
+html.lg .stats{overflow:hidden}
+html.lg .stat,html.lg .td-pipe .stat{background:transparent!important;border-color:var(--lg-line)!important}
+html.lg .td-pipe .stat:hover,html.lg .rep-kpis .stat.click:hover{background:rgba(255,255,255,.35)!important}
+html.lg th{background:transparent!important}
+html.lg tr.click:hover td{background:rgba(255,255,255,.4)!important}
+html.lg[data-theme="dark"] tr.click:hover td{background:rgba(255,255,255,.05)!important}
+html.lg .tablewrap{border-radius:14px}
+html.lg .totals{overflow:hidden}
+html.lg .totals .t-head,html.lg .jhead,html.lg .later-h{background:rgba(11,11,12,.86)!important;color:#fff!important}
+html.lg .job-block .jb-head{background:rgba(255,255,255,.35)!important;border-bottom-color:var(--lg-line)!important}
+html.lg .td-capbar{border-radius:999px;overflow:hidden;background:rgba(17,18,22,.08)}
+html.lg .td-capbar i{border-radius:999px}
+html.lg .td-mark{border-radius:4px}
+html.lg .td-dot{border-radius:999px}
+html.lg .stepper{border-radius:999px;overflow:hidden}
+html.lg .empty{border-radius:16px}
+
+/* board: glass cards on the backdrop, column heads as capsules */
+html.lg .kcol{background:transparent!important}
+html.lg .khead{
+  border:1px solid var(--lg-edge)!important;border-radius:999px!important;padding:10px 16px!important;margin-bottom:10px;
+  background:var(--lg-chrome)!important;-webkit-backdrop-filter:var(--lg-blur-lo)!important;backdrop-filter:var(--lg-blur-lo)!important;box-shadow:var(--lg-shadow),var(--lg-spec)!important;
+}
+html.lg .khead .n{border-radius:999px!important}
+html.lg .wocard{border-radius:18px!important;transition:transform .45s var(--lg-spring),box-shadow .3s,background-color .2s!important}
+html.lg .wocard:hover{background:var(--lg-card-hi)!important;box-shadow:var(--lg-shadow-hi),var(--lg-spec)!important}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){ html.lg .wocard:hover{transform:translateY(-2px)!important} }
+html.lg .wocard.urgent{border-top:1px solid var(--lg-edge)!important;box-shadow:inset 0 0 0 1.5px rgba(200,32,31,.45),var(--lg-shadow)!important;background:rgba(255,240,240,.62)!important}
+html.lg[data-theme="dark"] .wocard.urgent{background:rgba(60,20,20,.5)!important}
+
+/* sheets, toasts, menus */
+html.lg .ntf-toast{border-radius:20px!important;overflow:hidden;background:var(--lg-card-hi)!important;-webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important;border:1px solid var(--lg-edge)!important;box-shadow:var(--lg-shadow-hi),var(--lg-spec)!important}
+html.lg .modal-bg{background:rgba(12,13,16,.22)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html.lg .modal{border-radius:28px!important;border-top:1px solid var(--lg-edge)!important;background:var(--lg-card-hi)!important}
+html.lg .toast{border-radius:999px!important;background:rgba(20,21,24,.62)!important;color:#fff!important;border-color:rgba(255,255,255,.18)!important;padding:12px 20px!important}
+html.lg .toast::before{border-radius:999px}
+html.lg #pal .pal-box{border-radius:24px!important;background:var(--lg-card-hi)!important;-webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important}
+
+html.lg .theme-pick button{border-radius:16px!important;background:var(--lg-clear)!important;border:1px solid var(--lg-edge)!important;text-transform:none!important;letter-spacing:0!important;font-size:13px!important;box-shadow:var(--lg-spec)}
+html.lg .theme-pick button.on{border:2px solid var(--red)!important;background:var(--lg-card-hi)!important}
+html.lg .theme-pick .sw{border-radius:10px;overflow:hidden}
+
+/* login */
+html.lg #login{background:transparent!important}
+html.lg .login-side{background:transparent!important}
+html.lg .login-card{padding:32px!important;max-width:420px}
+
+/* the moving light: a soft highlight follows the finger or mouse across the button you touch */
+html.lg .btn{position:relative;overflow:hidden;isolation:isolate}
+html.lg .btn::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .25s;
+  background:radial-gradient(90px circle at var(--lx,50%) var(--ly,50%),rgba(255,255,255,.42),transparent 70%)}
+html.lg .btn:hover::after{opacity:1}
+
+/* ---------- phones: menu slides in as a glass sheet, top bar floats ---------- */
+@media (max-width:900px){
+  html.lg{--side:0px}
+  html.lg .sidebar{inset:10px auto 10px 10px!important;width:min(300px,84vw)!important;transform:translateX(calc(-100% - 20px))!important;transition:transform .5s var(--lg-spring)!important}
+  html.lg #app.nav-open .sidebar{transform:none!important;box-shadow:var(--lg-shadow-hi),var(--lg-spec),0 0 0 100vmax rgba(10,10,12,.28)!important}
+  html.lg .main{margin-left:0!important}
+  html.lg .topbar{margin:8px 10px 0!important;top:calc(8px + env(safe-area-inset-top))!important;padding:0 8px 0 10px!important;border-radius:20px!important}
+  html.lg main#view{padding:16px 12px!important}
+  html.lg .modal{border-radius:28px 28px 0 0!important}
+  html.lg .card{padding:16px}
+}
+
+/* ---------- Settings: the Liquid Glass switch ---------- */
+.lg-set{display:flex;align-items:center;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--hairline)}
+.lg-set .t{flex:1;min-width:0}
+.lg-set b{display:block;font-size:14px}
+.lg-set span{display:block;font-size:12.5px;color:var(--steel);margin-top:2px}
+.lg-sw{position:relative;flex:none;width:52px;height:32px;border-radius:999px;border:0;padding:0;cursor:pointer;background:rgba(120,120,128,.32);transition:background-color .25s}
+.lg-sw::after{content:"";position:absolute;left:2px;top:2px;width:28px;height:28px;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25),inset 0 0 0 .5px rgba(0,0,0,.04);transition:transform .45s var(--lg-spring,cubic-bezier(.34,1.45,.64,1)),width .2s}
+.lg-sw[aria-checked="true"]{background:#34C759}
+.lg-sw[aria-checked="true"]::after{transform:translateX(20px)}
+.lg-sw:active::after{width:34px}
+.lg-sw[aria-checked="true"]:active::after{transform:translateX(14px)}
+.lg-sw:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+@media (prefers-reduced-motion:reduce){
+  html.lg .nav-bar,html.lg .wocard,html.lg .btn,html.lg .sidebar{transition:none!important}
+}
+@media (prefers-reduced-transparency:reduce){
+  html.lg{--lg-chrome:rgba(255,255,255,.94);--lg-card:rgba(255,255,255,.96);--lg-card-hi:#fff}
+  html.lg[data-theme="dark"]{--lg-chrome:rgba(28,29,33,.96);--lg-card:rgba(28,29,33,.97);--lg-card-hi:#24252A}
+}
 </style>
 </head>
 <body>
@@ -5369,7 +5630,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--red)!important;box-sh
         <div class="card"><h2>Appearance</h2><p class="set-desc">Saved on this device only.</p>
           <div class="theme-pick">
             ${[["light","Light","l"],["dark","Dark","d"],["auto","Match device","a"]].map(([k,l,c])=>`<button data-theme-set="${k}" class="${mode===k?"on":""}" type="button"><span class="sw ${c}"></span>${l}</button>`).join("")}
-          </div></div>
+          </div>
+          <div class="lg-set"><div class="t"><b id="lgLbl">Liquid Glass</b><span>Frosted glass menus, cards and buttons. Works with Light, Dark and Match device.</span></div>
+            <button class="lg-sw" id="lgSw" type="button" role="switch" aria-labelledby="lgLbl" aria-checked="${document.documentElement.classList.contains("lg")}"></button></div></div>
         <div class="card"><h2>My account</h2>
           <div class="set-me"><div class="avatar" style="background:var(--ink);color:var(--on-ink)">${esc(me.name[0])}</div>
             <div><b>${esc(me.name)}</b><div class="muted">${roleLabel(me)} \u00b7 username <span class="mono">${esc(me.login)}</span></div></div></div>
@@ -5443,6 +5706,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--red)!important;box-sh
     if(/iPhone|iPad|Android/i.test(navigator.userAgent)){ ["#agMac","#agWin"].forEach(k=>$(k)&&$(k).classList.add("hidden")); }
     if(window.__installEvt&&$("#agInst")){ $("#agInst").classList.remove("hidden"); $("#agInstBtn").onclick=async()=>{ const e=window.__installEvt; window.__installEvt=null; e.prompt(); try{ await e.userChoice; }catch(x){} $("#agInst").classList.add("hidden"); }; }
     $("#view").querySelectorAll("[data-theme-set]").forEach(b=>b.onclick=()=>{ applyTheme(b.dataset.themeSet); viewSettings(); });
+    { const sw=$("#lgSw"); if(sw) sw.onclick=()=>{ const v=sw.getAttribute("aria-checked")!=="true"; sw.setAttribute("aria-checked",String(v)); try{ localStorage.setItem("citea-glass",v?"on":"off"); }catch(e){} document.documentElement.classList.toggle("lg",v); }; }
     $("#pinSave").onclick=()=>{
       const o=$("#pinOld").value, n=$("#pinNew").value, n2=$("#pinNew2").value, msg=$("#pinMsg");
       if(!okPw(n)){ msg.textContent=PW_RULE; return; }
@@ -9648,6 +9912,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--red)!important;box-sh
   new MutationObserver(()=>{ clearTimeout(onChange.t); onChange.t=setTimeout(moveBar,30); }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["class"]});
   window.addEventListener("resize",moveBar);
   setInterval(()=>{ const r=location.hash.split("/")[0]; if(r!==lastRoute) onChange(); },400);
+})();
+</script>
+<script>
+/* Liquid Glass: a soft light follows the mouse or finger across the button you touch (only when glass is on) */
+(()=>{ let el=null, raf=0, ev=null;
+  const clear=()=>{ if(el){ el.style.removeProperty("--lx"); el.style.removeProperty("--ly"); } };
+  const paint=()=>{ raf=0; if(!el||!ev) return; const r=el.getBoundingClientRect(); el.style.setProperty("--lx",(ev.clientX-r.left)+"px"); el.style.setProperty("--ly",(ev.clientY-r.top)+"px"); };
+  document.addEventListener("pointermove",e=>{ if(!document.documentElement.classList.contains("lg")) return;
+    const t=e.target.closest&&e.target.closest(".btn"); if(t!==el){ clear(); el=t; } if(!el) return; ev=e; if(!raf) raf=requestAnimationFrame(paint); },{passive:true});
 })();
 </script>
 </body>
