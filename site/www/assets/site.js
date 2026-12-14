@@ -333,6 +333,21 @@
     };
   });
 
+  // inspection report: tap a photo to see it full size
+  var lb = $(".pt-lb");
+  if (lb){
+    var lbImg = $("img", lb), lbCap = $(".pt-lbc", lb);
+    var lbShut = function(){ if (!lb.open) return; lb.classList.add("out"); setTimeout(function(){ lb.classList.remove("out"); if (lb.close) lb.close(); else lb.open = false; }, still ? 0 : 200); };
+    $$(".pt-zoom").forEach(function(b){ b.addEventListener("click", function(){
+      var t = $("img", b); lbImg.src = b.getAttribute("data-full"); lbImg.alt = t.alt;
+      var it = b.closest(".pt-item"); lbCap.textContent = it ? $(".pt-name", it).textContent : "";
+      if (lb.showModal) lb.showModal(); else lb.setAttribute("open", "");
+    }); });
+    $(".pt-lbx", lb).onclick = lbShut;
+    lb.addEventListener("click", function(e){ if (e.target === lb) lbShut(); });
+    lb.addEventListener("cancel", function(e){ e.preventDefault(); lbShut(); });
+  }
+
   // motion: sections, cards and steps rise into place as they scroll into view (staggered within a group)
   if (!still && "IntersectionObserver" in window){
     var groups = [".wg-steps > li", ".wg-grid > div", ".caps > div", ".rows > div", ".standard > div", ".shop-stats > div", ".hours", ".wg-cta", ".section .bar", ".section h2", ".section .lead", ".panel", ".map"];
