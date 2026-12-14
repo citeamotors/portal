@@ -144,11 +144,11 @@ rep(SUPA, '<meta name="robots" content="noindex">\n<script>window.__DEMO_SEED__=
     '\n<script>(function(){var o=window.supabase.createClient;window.supabase.createClient=function(){return window.__citeaDemoPatchClient(o.apply(this,arguments));};})();</script>')
 rep('storageKey:"citea-team-auth"', 'storageKey:"citea-demo-auth"')
 s = re.sub(r"<title>[^<]*</title>", "<title>Citea Motors Team Portal (Demo)</title>", s, count=1)
-bar = ('<div id="demoBar" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#E31937;color:#fff;font:600 12.5px Montserrat,Arial,sans-serif;'
+bar = ('<div id="demoBar" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#D40000;color:#fff;font:600 12.5px Montserrat,Arial,sans-serif;'
        'display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:7px 12px">'
        '<span>DEMO: sample data only, kept in this browser. Logins: demo.manager / demo1234 · demo.tech / demo1234 · sam (body tech) / demo1234</span>'
        '<button type="button" onclick="if(confirm(\'Reset the demo to its starting sample data?\'))window.__citeaDemoReset()" '
-       'style="background:#fff;color:#E31937;border:0;font:inherit;padding:5px 10px;cursor:pointer">Reset demo</button></div>')
+       'style="background:#fff;color:#D40000;border:0;font:inherit;padding:5px 10px;cursor:pointer">Reset demo</button></div>')
 i = s.rfind("</body>"); s = s[:i] + bar + "\n" + s[i:]
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(s)

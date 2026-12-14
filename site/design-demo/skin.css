@@ -1,13 +1,13 @@
 /* Citea Motors team portal - design demo (2026 brand).
    Direction: the shop's new light brand applied to a work tool. White and ink, three grays,
-   Electric Red only as the bar (the menu marker, the board's "now" lines, the loader), Archivo for
+   Rosso Red only as the bar (the menu marker, the board's "now" lines, the loader), Archivo for
    words, JetBrains Mono only for numbers. Square corners, hairlines instead of shadows.
    Motion (bold, but never in the way): the red bar travels to where you are in the menu, pages
    settle in, board columns deal their cards once, numbers count up the first time you land,
    the work order's status bar wipes to the current step. Background refreshes never replay it. */
 :root{
   --ink:#0B0B0C;--graphite:#26272B;--steel:#5E6166;--hairline:#E3E4E6;--paper:#F4F4F2;--surface:#FFFFFF;--black:#0B0B0C;--sub:#EEEFF0;
-  --red:#E31937;--red-dk:#A51A19;--green:#1F7A4D;--green-tint:#E7F2EC;--wait:#8F5E00;
+  --red:#D40000;--red-dk:#A51A19;--green:#1F7A4D;--green-tint:#E7F2EC;--wait:#8F5E00;
   --sans:Archivo,"Helvetica Neue",Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   --ease:cubic-bezier(.16,1,.3,1);--side:248px;--top:64px;--on-ink:#fff
 }
