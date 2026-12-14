@@ -201,29 +201,56 @@
     var MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
     var mname = function(m){ var p = m.split("-"); return MON[+p[1] - 1] + " " + p[0]; };
     fetch("assets/shop.json", {cache: "no-cache"}).then(function(r){ return r.json(); }).then(function(d){
-      var cars = d.cars, mk = "All", job = "All";
+      var cars = d.cars, mk = "All", job = "All", pg = 1, PER = 25;
+      cars.forEach(function(c, i){ c.n = cars.length - i; });
       var count = {}; cars.forEach(function(c){ count[c[2]] = (count[c[2]] || 0) + 1; });
       var makes = Object.keys(count).sort(function(a, b){ return count[b] - count[a] || a.localeCompare(b); });
       var jobsC = {}; cars.forEach(function(c){ c[4].forEach(function(x){ jobsC[x] = (jobsC[x] || 0) + 1; }); });
       var jobs = Object.keys(jobsC).sort(function(a, b){ return jobsC[b] - jobsC[a]; });
-      $("[data-stat=cars]").textContent = cars.length;
-      $("[data-stat=makes]").textContent = makes.length;
+      var countUp = function(el, n){
+        if (!el) return;
+        if (still){ el.textContent = n; return; }
+        var t0 = null, step = function(t){ t0 = t0 || t; var k = Math.min(1, (t - t0) / 1400); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      };
+      countUp($("[data-stat=cars]"), cars.length);
+      countUp($("[data-stat=makes]"), makes.length);
+      var mq = $(".mq-track");
+      if (mq){ var one = makes.map(function(x){ return "<span>" + esc(x) + "</span>"; }).join(""); mq.innerHTML = one + one; }
       $("[data-stat=since]").textContent = mname(cars[cars.length - 1][0]);
       var chips = function(box, list, cur, set){
         box.innerHTML = ["All"].concat(list).map(function(x){ return '<button type="button" class="chip" aria-pressed="' + (x === cur) + '">' + esc(x) + '</button>'; }).join("");
         $$(".chip", box).forEach(function(b){ b.onclick = function(){ set(b.textContent); }; });
       };
       var render = function(){
-        chips($(".shop-filters"), makes.filter(function(x){ return count[x] > 1; }), mk, function(v){ mk = v; render(); });
-        chips($(".shop-jobs"), jobs, job, function(v){ job = v; render(); });
+        chips($(".shop-filters"), makes.filter(function(x){ return count[x] > 1; }), mk, function(v){ mk = v; pg = 1; render(); });
+        chips($(".shop-jobs"), jobs, job, function(v){ job = v; pg = 1; render(); });
         var list = cars.filter(function(c){ return (mk === "All" || c[2] === mk) && (job === "All" || c[4].indexOf(job) > -1); });
         $(".shop-count").textContent = list.length + (list.length === 1 ? " vehicle" : " vehicles");
-        var html = "", cur = "";
-        list.forEach(function(c){
-          if (c[0] !== cur){ cur = c[0]; html += '<h2 class="shop-month">' + mname(cur) + '</h2>'; }
-          html += '<div class="shop-row"><b><span>' + esc(c[1] || "") + '</span>' + esc(c[2] + " " + c[3]) + '</b><ul>' + c[4].map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div>';
+        var last = Math.max(1, Math.ceil(list.length / PER)); if (pg > last) pg = last;
+        var from = (pg - 1) * PER, part = list.slice(from, from + PER);
+        var html = "", cur = "", i = 0;
+        part.forEach(function(c){
+          if (c[0] !== cur){ cur = c[0]; html += '<h2 class="shop-month" style="--i:' + (i++) + '">' + mname(cur) + '</h2>'; }
+          html += '<div class="shop-row" style="--i:' + (i++) + '"><span class="shop-n">No. ' + c.n + '</span><b><span>' + esc(c[1] || "") + '</span>' + esc(c[2] + " " + c[3]) + '</b><ul>' + c[4].map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div>';
         });
         sr.innerHTML = html || '<p class="muted">No vehicles match those filters yet.</p>';
+        var nav = $(".shop-pager");
+        if (nav){
+          if (last < 2){ nav.innerHTML = ""; return; }
+          var nums = [], add = function(n){ if (nums.indexOf(n) < 0 && n >= 1 && n <= last) nums.push(n); };
+          [1, pg - 1, pg, pg + 1, last].forEach(add); nums.sort(function(a, b){ return a - b; });
+          var h = '<button type="button" data-pg="' + (pg - 1) + '"' + (pg === 1 ? " disabled" : "") + ' aria-label="Previous page">&larr;</button>', prev = 0;
+          nums.forEach(function(n){ if (n - prev > 1) h += '<span class="gap">…</span>'; h += '<button type="button" data-pg="' + n + '"' + (n === pg ? ' aria-current="page"' : "") + '>' + n + '</button>'; prev = n; });
+          h += '<button type="button" data-pg="' + (pg + 1) + '"' + (pg === last ? " disabled" : "") + ' aria-label="Next page">&rarr;</button>';
+          h += '<span class="pg-of">Showing ' + (from + 1) + "–" + (from + part.length) + " of " + list.length + "</span>";
+          nav.innerHTML = h;
+          $$("button", nav).forEach(function(b){ b.onclick = function(){
+            pg = +b.getAttribute("data-pg"); render();
+            var top = $(".shop-count").getBoundingClientRect().top + window.pageYOffset - 110;
+            window.scrollTo({top: top, behavior: still ? "auto" : "smooth"});
+          }; });
+        }
       };
       render();
     }).catch(function(){ sr.innerHTML = '<p class="muted">The list did not load. Please refresh the page.</p>'; });

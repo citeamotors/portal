@@ -210,11 +210,11 @@ home = f'''
 <p class="lead">Five steps, from and to your driveway.</p>
 </div>
 <ol class="wg-steps">
-<li><span class="wg-sn">1</span><h3>We pick up</h3><p>Choose a day and time. We arrive at your door, note your vehicle's condition and take it into our care.</p></li>
-<li><span class="wg-sn">2</span><h3>We inspect</h3><p>A meticulous inspection and road test, documented with photos.</p></li>
-<li class="you"><span class="wg-you">Your one step</span><span class="wg-sn">3</span><h3>You approve</h3><p>Our findings arrive on your phone, each with its price. Approving takes a single tap.</p></li>
-<li><span class="wg-sn">4</span><h3>We repair</h3><p>We complete only the work you approved. Nothing more, nothing added.</p></li>
-<li><span class="wg-sn">5</span><h3>We deliver</h3><p>Quality checked, washed and delivered back to you.</p></li>
+<li><svg class="wg-ani a-pick" viewBox="0 0 160 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g class="sc"><path class="gr" d="M0 56h160"/><path d="M6 56V34l17-14 17 14v22"/><path d="M19 56v-10h8v10"/><g class="car"><path d="M46 51v-5l8-2 6-6h14l6 6 4 1v6z"/><circle class="wh" cx="55" cy="52" r="3.5"/><circle class="wh" cx="77" cy="52" r="3.5"/></g><g class="trk"><path d="M88 48h68"/><path d="M90 44h46v4H90z"/><path class="ac" d="M136 44V32h12l8 8v8"/><path class="ac" d="M140 35.5h7l3.5 4h-10.5z"/><circle class="wh" cx="100" cy="52" r="3.5"/><circle class="wh" cx="126" cy="52" r="3.5"/><circle class="wh" cx="148" cy="52" r="3.5"/></g></g></svg><span class="wg-sn">1</span><h3>We pick up</h3><p>Choose a day and time. We arrive at your door, note your vehicle's condition and take it into our care.</p></li>
+<li><svg class="wg-ani a-insp" viewBox="0 0 160 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="gr" d="M0 56h160"/><path d="M40 50v-8l14-4 10-10h30l12 10 14 3v9z"/><circle class="wh" cx="56" cy="51" r="5"/><circle class="wh" cx="108" cy="51" r="5"/><path d="M68 38v-8M86 38V28"/><g class="mag"><circle cx="58" cy="34" r="9"/><path class="ac" d="M64.5 40.5l8 8" stroke-width="2.6"/><path class="glint" d="M53 30a6 6 0 0 1 5-3"/></g></svg><span class="wg-sn">2</span><h3>We inspect</h3><p>A meticulous inspection and road test, documented with photos.</p></li>
+<li class="you"><span class="wg-you">Your one step</span><svg class="wg-ani a-appr" viewBox="0 0 160 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="64" y="6" width="32" height="54" rx="5"/><path d="M76 11h8"/><path class="ln" d="M70 22h20M70 28h14"/><rect class="ok" x="70" y="36" width="20" height="12" rx="2"/><path class="tick" d="M75 42l3.5 3 6.5-6.5"/><circle class="tap" cx="80" cy="42" r="10"/></svg><span class="wg-sn">3</span><h3>You approve</h3><p>Our findings arrive on your phone, each with its price. Approving takes a single tap.</p></li>
+<li><svg class="wg-ani a-fix" viewBox="0 0 160 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="gr" d="M0 56h160"/><path d="M80 25l7.8 4.5v9L80 43l-7.8-4.5v-9z"/><circle cx="80" cy="34" r="3"/><g class="wr"><path d="M78.3 43.8A10 10 0 1 0 70.2 35.7" stroke-width="3"/><path class="ac" d="M87.4 26.6l15-15" stroke-width="5"/></g><path class="arc" d="M108 12A35 35 0 0 1 108 56"/></svg><span class="wg-sn">4</span><h3>We repair</h3><p>We complete only the work you approved. Nothing more, nothing added.</p></li>
+<li><svg class="wg-ani a-del" viewBox="0 0 160 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g class="sc"><path class="gr" d="M0 56h160"/><g transform="translate(160 0) scale(-1 1)"><g class="car"><path d="M46 51v-5l8-2 6-6h14l6 6 4 1v6z"/><circle class="wh" cx="55" cy="52" r="3.5"/><circle class="wh" cx="77" cy="52" r="3.5"/></g><g class="trk"><g transform="translate(-60 0)"><path d="M88 48h68"/><path d="M90 44h46v4H90z"/><path class="ac" d="M136 44V32h12l8 8v8"/><path class="ac" d="M140 35.5h7l3.5 4h-10.5z"/><circle class="wh" cx="100" cy="52" r="3.5"/><circle class="wh" cx="126" cy="52" r="3.5"/><circle class="wh" cx="148" cy="52" r="3.5"/></g></g></g><g><path d="M6 56V34l17-14 17 14v22"/><path d="M19 56v-10h8v10"/></g><path class="ac heart" d="M23 14c-2-3-7-2-7 2 0 3 7 7 7 7s7-4 7-7c0-4-5-5-7-2z"/></g></svg><span class="wg-sn">5</span><h3>We deliver</h3><p>Quality checked, washed and delivered back to you.</p></li>
 </ol>
 <p class="wg-div"><span>Your experience matters</span></p>
 <div class="wg-grid">
@@ -429,11 +429,13 @@ shop = '''
 <p class="lead">We take pride in every vehicle we service and are committed to transparent repairs.</p>
 <dl class="shop-stats"><div><dt>Vehicles picked up</dt><dd data-stat="cars">–</dd></div><div><dt>Makes</dt><dd data-stat="makes">–</dd></div><div><dt>Since</dt><dd data-stat="since">–</dd></div></dl>
 </div></section>
+<div class="shop-marquee" aria-hidden="true"><div class="mq-track"></div></div>
 <section class="shop-list"><div class="wrap">
 <div class="shop-filters" role="group" aria-label="Filter by make"></div>
 <div class="shop-jobs" role="group" aria-label="Filter by work"></div>
 <p class="shop-count" aria-live="polite"></p>
 <div class="shop-rows"><p class="muted">Loading the list…</p></div>
+<nav class="shop-pager" aria-label="Pages"></nav>
 <div class="btns shop-cta"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
 </div></section>
 '''
