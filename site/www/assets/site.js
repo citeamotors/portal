@@ -304,6 +304,11 @@
       card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
     };
     r.addEventListener("change", function(){ if (sync() && r.checked) sparkle(); }); sync();
+    // links to schedule.html#white-glove arrive with the white glove offering already chosen
+    if (r.value.indexOf("White glove") === 0){
+      var pick = function(){ if (location.hash !== "#white-glove" || r.checked) return; r.checked = true; setTimeout(function(){ r.dispatchEvent(new Event("change", {bubbles: true})); }, 350); };
+      pick(); window.addEventListener("hashchange", function(){ r.checked = false; pick(); });
+    }
   });
 
   // forms -> team portal (Leads)
@@ -320,6 +325,8 @@
       var say = function(t){ if (!er){ er = document.createElement("p"); er.className = "err"; er.setAttribute("role", "alert"); btn.before(er); } er.textContent = t; };
       if (String(fd.get("name") || "").trim().length < 2) return say("Please add your name.");
       if (phone.replace(/\D/g, "").length < 10 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say($("input[name=email]", f) ? "Please add a phone number or email so we can reach you." : "Please add your mobile number so we can reach you.");
+      var ag = $("input[name=agree_terms]", f);
+      if (ag && !ag.checked) return say("Please agree to the terms and conditions to continue.");
       btn.disabled = true; btn.textContent = "Sending…";
       fetch(SB + "/rest/v1/rpc/submit_lead", {method: "POST", headers: Object.assign({"Content-Type": "application/json"}, H), body: JSON.stringify({p_kind: f.dataset.kind, p_name: fd.get("name") || "", p_phone: phone, p_email: email, p_message: fd.get("message") || "", p_data: data, p_listing: null, p_hp: fd.get("website") || ""})})
         .then(function(r){ return r.json(); }).then(function(r){
@@ -350,13 +357,14 @@
 
   // motion: sections, cards and steps rise into place as they scroll into view (staggered within a group)
   if (!still && "IntersectionObserver" in window){
-    var groups = [".wg-steps > li", ".wg-grid > div", ".caps > div", ".rows > div", ".standard > div", ".shop-stats > div", ".hours", ".wg-cta", ".section .bar", ".section h2", ".section .lead", ".panel", ".map"];
+    var groups = [".wg-steps > li", ".wg-grid > div", ".caps > div", ".rows > div", ".standard > div", ".shop-stats > div", ".hours", ".wg-cta", ".section .bar", ".section h2", ".section .lead", ".panel", ".map", ".prose > *", ".prose ol > li", ".prose ul > li"];
     var seen = [];
     groups.forEach(function(sel){ $$(sel).forEach(function(el){
       if (seen.indexOf(el) > -1 || el.closest(".hero-scroll") || el.closest(".top") || el.closest(".portal")) return;
       seen.push(el);
       var sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
-      el.classList.add("rv"); el.style.setProperty("--rv-d", Math.min(sib, 6) * 80 + "ms");
+      var flow = el.parentElement && el.parentElement.classList.contains("prose");
+      el.classList.add("rv"); el.style.setProperty("--rv-d", flow ? "0ms" : Math.min(sib, 6) * (el.closest(".prose") ? 50 : 80) + "ms");
     }); });
     var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); }, {rootMargin: "0px 0px -8% 0px", threshold: 0.08});
     seen.forEach(function(el){ io.observe(el); });

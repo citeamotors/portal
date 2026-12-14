@@ -30,17 +30,17 @@ MEGA = [
         ("assets/hero-sti/m/01.webp", "Maintenance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
         ("assets/hero-sti/m/60.webp", "Diagnostics and repair", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
         ("assets/hero-sti/m/95.webp", "Engine and performance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
-    ], [("Vehicles we've serviced", "shop.html"), ("How it works", "index.html#how"), ("Pickup and delivery", "schedule.html"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
+    ], [("Vehicles we've serviced", "shop.html"), ("How it works", "index.html#how"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
     ("ev", "Tesla and EV", [
         (None, "Tesla repair", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
         (None, "Battery and charging", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
         (None, "Hybrid service", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
-    ], [("Tesla and EV service", "tesla-repair.html"), ("How it works", "index.html#how"), ("Schedule pickup", "schedule.html")]),
+    ], [("Tesla and EV service", "tesla-repair.html"), ("How it works", "index.html#how"), ("White glove offering", "schedule.html#white-glove")]),
     ("more", "More", [
         (None, "Vehicles we've serviced", [("See the vehicles", "shop.html")]),
         (None, "About Citea Motors", [("Learn", "about.html")]),
         (None, "Careers", [("Open roles", "careers.html")]),
-    ], [("Contact", "contact.html"), ("How it works", "index.html#how"), ("Terms", "terms.html"), ("Service terms", "service-terms.html")]),
+    ], [("Contact", "contact.html"), ("How it works", "index.html#how"), ("Service terms", "service-terms.html")]),
 ]
 
 def mega_html():
@@ -121,7 +121,7 @@ def page(fname, title, desc, body, ld=False):
 <div><h4>Contact</h4><ul><li><a href="tel:+17029072107">(702) 907-2107</a></li><li><a href="sms:+17029072107">Text us</a></li><li><a href="mailto:service@citeamotors.com">service@citeamotors.com</a></li></ul></div>
 <div><h4>Company</h4><ul><li><a href="auto-repair.html">Service and repair</a></li><li><a href="tesla-repair.html">Tesla and EV</a></li><li><a href="about.html">About</a></li><li><a href="careers.html">Careers</a></li><li><a href="https://teams.citeamotors.com/">Team portal</a></li></ul></div>
 </div>
-<div class="legal"><span>© <span data-year>2026</span> Citea Motors LLC. Independent repair shop, not affiliated with Tesla, Inc. or any vehicle manufacturer.</span><span><a href="service-terms.html">Service terms</a> &nbsp;·&nbsp; <a href="terms.html">Terms and privacy</a></span></div>
+<div class="legal"><span>© <span data-year>2026</span> Citea Motors LLC. Independent repair shop, not affiliated with Tesla, Inc. or any vehicle manufacturer.</span><span><a href="service-terms.html">Service terms</a></span></div>
 </div></footer>
 <nav class="mbar" aria-label="Quick actions"><a class="btn" href="schedule.html">Schedule a service</a><a class="mb-ic" href="tel:+17029072107" aria-label="Call Citea Motors at (702) 907-2107"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg></a><a class="mb-ic" href="sms:+17029072107" aria-label="Text Citea Motors at (702) 907-2107"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3z"/><path d="M7 9h10M7 12.5h6"/></svg></a></nav>
 <script src="assets/site.js?v={_ver("assets/site.js")}" defer></script>
@@ -325,13 +325,14 @@ schedule = f'''
 <div class="panel"><form class="form" data-kind="service">
 <fieldset><legend>How would you like to start?</legend><div class="choice">
 <label><input type="radio" name="handoff" value="I'll drop it off" checked><span><b>Drop it off</b>At 3274 Palm Parkway</span></label>
-<label class="wg-pick"><input type="radio" name="handoff" value="White glove offering: pickup and delivery"><span><b>White glove offering</b>We pick up and deliver to your door</span></label>
+<label class="wg-pick" id="white-glove"><input type="radio" name="handoff" value="White glove offering: pickup and delivery"><span><b>White glove offering</b>We pick up and deliver to your door</span></label>
 </div></fieldset>
 <div id="pickupAddress"><label for="pa">Pickup address</label><input id="pa" name="pickup_address" autocomplete="street-address" placeholder="Street, city"></div>
 <div class="two"><div><label for="sn">Name</label><input id="sn" name="name" autocomplete="name" required></div><div><label for="sp">Mobile phone</label><input id="sp" name="phone" type="tel" autocomplete="tel" required></div></div>
 <div><label for="sv">Year, make and model</label><input id="sv" name="vehicle" autocomplete="off" placeholder="For example, 2019 Subaru WRX"></div>
 <div><label for="sd">What does it need?</label><textarea id="sd" name="message" placeholder="Tell us what you'd like done, or what you're noticing"></textarea></div>
 <div><label for="sdt">Preferred day and time</label><input id="sdt" name="preferred_time" autocomplete="off" placeholder="For example, Tuesday morning"></div>
+<label class="agree"><input type="checkbox" name="agree_terms" value="Agreed to service terms and conditions" required><span>I agree to the <a href="service-terms.html" target="_blank" rel="noopener">terms and conditions</a></span></label>
 <div data-consent></div><button class="btn" type="submit">Request service</button>
 </form></div>
 <div>
@@ -454,9 +455,11 @@ page("contact.html", "Contact Citea Motors | Las Vegas", "Call, text or message 
 # ---------------------------------------------------------------- legal + 404
 def legal(fname, title, desc):
     h1, body = open(os.path.join(os.path.dirname(W), "www_src", fname[:-5] + ".body")).read().split("\n@@@\n")
+    body = re.sub(r'<h2([^>]*)>(\d+)\.\s*', lambda m: f'<h2{m.group(1)}><span class="lg-n">{int(m.group(2)):02d}</span>', body)
     page(fname, title, desc, f'<section class="section"><div class="wrap prose"><div class="bar"></div><h1 class="display" style="font-size:clamp(36px,5vw,56px)">{h1}</h1>{body}</div></section>')
-legal("terms.html", "Terms and Privacy | Citea Motors", "Website terms of use and privacy for Citea Motors, Las Vegas, NV.")
-legal("service-terms.html", "Service Terms and Conditions | Citea Motors", "Repair, diagnostic, collision and storage terms for Citea Motors, Las Vegas, NV.")
+legal("service-terms.html", "Service Terms and Conditions | Citea Motors", "Repair, diagnostic, collision and storage terms, plus website terms and privacy, for Citea Motors, Las Vegas, NV.")
+# the website terms now live inside the service terms page; keep the old address working
+open(os.path.join(W, "terms.html"), "w").write('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Terms and Conditions | Citea Motors</title><meta name="robots" content="noindex"><link rel="canonical" href="service-terms.html#website"><meta http-equiv="refresh" content="0; url=service-terms.html#website"></head><body><p>Our website terms and privacy are now part of our <a href="service-terms.html#website">terms and conditions</a>.</p></body></html>')
 
 page("404.html", "Page not found | Citea Motors", "This page has moved. Find service, Tesla repair and pickup at Citea Motors, Las Vegas.", '''
 <section class="hero simple"><div class="wrap"><div>
