@@ -155,7 +155,6 @@ home = f'''
 <canvas class="hs-canvas" aria-hidden="true"></canvas>
 </div>
 <div class="hs-intro">
-<p class="hp-addr">3274 Palm Parkway</p>
 <p class="hp-kick">Las Vegas, Nevada</p>
 <h1 class="hp-h">Your car, taken care of.</h1>
 <div class="hp-btns"><a class="btn dark" href="schedule.html">Schedule a service</a><a class="btn line" href="shop.html">What we've serviced</a></div>
