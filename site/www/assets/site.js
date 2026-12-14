@@ -229,10 +229,10 @@
     }).catch(function(){ sr.innerHTML = '<p class="muted">The list did not load. Please refresh the page.</p>'; });
   }
 
-  // pickup vs drop-off: show the address field only for pickup
+  // drop-off vs white glove: show the pickup address only for white glove
   $$("input[name=handoff]").forEach(function(r){
     var box = $("#pickupAddress");
-    var sync = function(){ var p = $("input[name=handoff]:checked"); if (box) box.hidden = !(p && p.value === "Pickup from my home or work"); };
+    var sync = function(){ var p = $("input[name=handoff]:checked"); if (box) box.hidden = !(p && p.value.indexOf("White glove") === 0); };
     r.addEventListener("change", sync); sync();
   });
 
@@ -262,4 +262,18 @@
         });
     };
   });
+
+  // motion: sections, cards and steps rise into place as they scroll into view (staggered within a group)
+  if (!still && "IntersectionObserver" in window){
+    var groups = [".wg-steps > li", ".wg-grid > div", ".caps > div", ".rows > div", ".standard > div", ".shop-stats > div", ".hours", ".wg-cta", ".section .bar", ".section h2", ".section .lead", ".panel", ".map"];
+    var seen = [];
+    groups.forEach(function(sel){ $$(sel).forEach(function(el){
+      if (seen.indexOf(el) > -1 || el.closest(".hero-scroll") || el.closest(".top") || el.closest(".portal")) return;
+      seen.push(el);
+      var sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+      el.classList.add("rv"); el.style.setProperty("--rv-d", Math.min(sib, 6) * 80 + "ms");
+    }); });
+    var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); }, {rootMargin: "0px 0px -8% 0px", threshold: 0.08});
+    seen.forEach(function(el){ io.observe(el); });
+  }
 })();
