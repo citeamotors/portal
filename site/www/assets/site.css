@@ -101,7 +101,7 @@ p{margin:0 0 14px}
 .msheet .btn{width:100%;margin-top:22px}
 @media (max-width:1240px){
   .top nav,.top .cta,.mega{display:none}
-  .top .hbar::after{-webkit-mask-image:none;mask-image:none;border:1px solid rgba(17,17,17,.10)}
+  .top .hbar::after{display:none}
   .menu{display:block}
   .hdr-act{margin-left:auto;gap:2px}
 }
