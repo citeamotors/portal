@@ -612,3 +612,13 @@ footer .tagline{color:var(--white);font-size:18px;font-weight:500;margin-top:20p
 .sg-card{background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 30px 80px -24px rgba(17,17,17,.35);border:1px solid rgba(255,255,255,.6);border-top:6px solid var(--red)}
 .sg-x{background:rgba(255,255,255,.55)}
 .pt-lb::backdrop{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* every pop-up: foggy glass backdrop and a translucent card, like the header bar */
+dialog::backdrop{background:rgba(245,245,243,.35);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
+.pt-lb{padding:16px 16px 14px;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid rgba(255,255,255,.6);border-top:6px solid var(--red);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 30px 80px -24px rgba(17,17,17,.35)}
+.pt-lb::backdrop{background:rgba(245,245,243,.35)}
+.pt-lb img{max-height:calc(100dvh - 140px)}
+.pt-lbc{color:var(--ink);text-align:left;margin:12px 48px 0 0}
+.pt-lbx{top:auto;bottom:10px;right:12px;transform:none;border:1px solid var(--mist);background:rgba(255,255,255,.55);color:var(--ink);font-size:22px}
+.pt-lbx:hover{border-color:var(--red);background:rgba(255,255,255,.8);color:var(--red)}
+.pt-lbc{min-height:36px;display:flex;align-items:center;margin-top:10px}
+.pt-lbx{width:36px;height:36px;bottom:14px}
