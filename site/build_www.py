@@ -136,7 +136,7 @@ def mega_html():
                 bk = '<ul class="mg-svc">' + "".join(f'<li><a href="{h}">{t}</a></li>' for h, t in book) + '</ul>'
             else:
                 bk = '<p><a href="schedule.html">Book</a></p>' if book else ''
-            badge = '<p class="auth sm">Authenticated Tesla repair shop</p>' if href == "tesla-repair.html" else ''
+            badge = '<p class="auth sm">Authenticated independent Tesla repair shop</p>' if href == "tesla-repair.html" else ''
             cs.append(f'<div class="mg-card">{pic}<h3><a href="{href}">{title}</a></h3>{badge}{bk}</div>')
         side = "".join(f'<a href="{h}">{t}</a>' for t, h in links)
         panels.append(f'<div class="mega" id="mg-{key}" hidden><div class="mg-cards{" four" if len(cards) > 3 else ""}">{"".join(cs)}</div><div class="mg-list">{side}</div></div>')
@@ -170,8 +170,8 @@ import html as _html
 _EDITS = {}
 try:
     for _r in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "www_src/edits.json"))):
-        _EDITS[(_r["page"], _r["k"])] = _r["html"]
-except (OSError, ValueError, KeyError, TypeError):
+        _EDITS[(_r["page"], _r["k"], _r.get("kind") or "text")] = _r["html"]
+except (OSError, ValueError, KeyError, TypeError, AttributeError):
     pass
 
 def _clean(h):
@@ -184,29 +184,74 @@ def _clean(h):
             out.append(_html.escape(_html.unescape(part), quote=False))
     return "".join(out)
 
+_SB_MEDIA = "https://asobgojrhatjpazgwnjp.supabase.co/storage/v1/object/public/site-media/"
+def _ok_href(v): return bool(re.match(r"^(https?://|tel:|sms:|mailto:|#|[a-z0-9-]+\.html)", v, re.I)) and '"' not in v and "<" not in v
+def _ok_src(v): return (v.startswith(_SB_MEDIA) or v.startswith("assets/")) and '"' not in v and "<" not in v
+
+def _get(fname, k, kind):
+    v = _EDITS.get((fname, k, kind))
+    return v if v is not None else _EDITS.get(("*", k, kind))
+
+def _set_attr(attrs, name, val):
+    val = _html.escape(val)
+    if re.search(rf'\s{name}="[^"]*"', attrs): return re.sub(rf'(\s{name}=")[^"]*(")', lambda m: m.group(1) + val + m.group(2), attrs, count=1)
+    return attrs + f' {name}="{val}"'
+
 _INNER = r"((?:[^<]|<br>|</?(?:b|strong|em)>)*?)"
 _EL = re.compile(r"<(h1|h2|h3|h4|p|li|td|th|dt|dd|figcaption)((?:\s[^>]*)?)>" + _INNER + r"</\1>")
-_BTN = re.compile(r'<a((?:\s[^>]*)?\sclass="(?:btn|link)\b[^"]*"[^>]*)>([^<]+)</a>')
+_A = re.compile(r"<a((?:\s[^>]*)?)>([^<]+)</a>")
+_IMG = re.compile(r"<img((?:\s[^>]*)?)>")
+_SEC = re.compile(r"<section((?:\s[^>]*)?)>")
 
 def editable(fname, html):
-    a = html.find("<main>"); b = html.find("</footer>")
+    """Marks what owners can change from the portal: text (data-e), links, photos (data-ei)
+    and whole sections (data-es), and writes in any saved changes."""
+    a = html.find("<body"); b = html.find('<script src="assets/site.js')
     if a < 0 or b < 0: return html
-    def key(inner, attrs, rebuild):
+    def key(inner, attrs, rebuild, link=False):
         if " id=" in attrs or "data-e" in attrs or "data-noedit" in attrs or not re.search(r"[A-Za-z]", inner): return None
         k = hashlib.md5(inner.encode()).hexdigest()[:10]
-        new = _EDITS.get((fname, k), _EDITS.get(("*", k)))
-        extra = f' data-e="{k}"'
+        attrs += f' data-e="{k}"'
+        new = _get(fname, k, "text")
         if new is not None and _clean(new) != inner:
-            extra += f' data-orig="{_html.escape(inner)}"'; inner = _clean(new)
-        return rebuild(attrs + extra, inner)
+            attrs += f' data-orig="{_html.escape(inner)}"'; inner = _clean(new)
+        if link:
+            h = _get(fname, k, "href")
+            if h is not None and _ok_href(h):
+                m = re.search(r'\shref="([^"]*)"', attrs)
+                if m: attrs += f' data-orighref="{m.group(1)}"'
+                attrs = _set_attr(attrs, "href", h)
+        return rebuild(attrs, inner)
     def el(m):
         tag, attrs, inner = m.group(1), m.group(2) or "", m.group(3)
         return key(inner, attrs, lambda at, inn: f"<{tag}{at}>{inn}</{tag}>") or m.group(0)
-    def btn(m):
-        attrs, inner = m.group(1), m.group(2)
-        return key(inner, attrs, lambda at, inn: f"<a{at}>{inn}</a>") or m.group(0)
-    mid = _BTN.sub(btn, _EL.sub(el, html[a:b]))
-    return html[:a] + mid + html[b:]
+    def link(m):
+        attrs, inner = m.group(1) or "", m.group(2)
+        return key(inner, attrs, lambda at, inn: f"<a{at}>{inn}</a>", True) or m.group(0)
+    def img(m):
+        attrs = m.group(1) or ""
+        src = re.search(r'\ssrc="([^"]+)"', attrs)
+        if not src or "data-noedit" in attrs or "hero-sti/d/" in src.group(1): return m.group(0)  # the scrolling hero is an animation
+        k = hashlib.md5(src.group(1).encode()).hexdigest()[:10]
+        attrs += f' data-ei="{k}"'
+        v = _get(fname, k, "src")
+        if v is not None and _ok_src(v):
+            attrs += f' data-origsrc="{src.group(1)}"'
+            attrs = re.sub(r'\ssrcset="[^"]*"', "", _set_attr(attrs, "src", v))
+        alt = _get(fname, k, "alt")
+        if alt is not None: attrs = _set_attr(attrs, "alt", _html.unescape(re.sub(r"<[^>]*>", "", alt)))
+        return f"<img{attrs}>"
+    body = html[a:b]
+    # sections: key from the first part of their original content, so the same block on many pages shares one key
+    out, last = [], 0
+    for m in _SEC.finditer(body):
+        k = hashlib.md5(body[m.start():m.start() + 600].encode()).hexdigest()[:10]
+        attrs = (m.group(1) or "") + f' data-es="{k}"'
+        if _get(fname, k, "hide") == "1": attrs += " hidden"
+        out.append(body[last:m.start()] + f"<section{attrs}>"); last = m.end()
+    out.append(body[last:]); body = "".join(out)
+    body = _IMG.sub(img, _A.sub(link, _EL.sub(el, body)))
+    return html[:a] + body + html[b:]
 
 def page(fname, title, desc, body, ld=False):
     nav, panels, sheet = mega_html()
@@ -383,7 +428,7 @@ home = f'''
 <div class="head"><h2>Built for the hard jobs.</h2><p class="lead">So the everyday ones are done right.</p></div>
 <div class="caps">
 <div>{ico("service")}<h3>Service and repair</h3><p>Maintenance, brakes, suspension, alignment, A/C, engine and drivetrain work on most makes.</p><a class="link more" href="auto-repair.html">Service and repair</a></div>
-<div>{ico("ev")}<h3>Tesla and EV</h3><p><span class="auth sm">Authenticated Tesla repair shop</span>Independent service for Model 3, Y, S and X: diagnostics, A/C, suspension, brakes and electrical.</p><a class="link more" href="tesla-repair.html">Tesla and EV</a></div>
+<div>{ico("ev")}<h3>Tesla and EV</h3><p><span class="auth sm">Authenticated independent Tesla repair shop</span>Independent service for Model 3, Y, S and X: diagnostics, A/C, suspension, brakes and electrical.</p><a class="link more" href="tesla-repair.html">Tesla and EV</a></div>
 <div>{ico("diag")}<h3>Diagnostics and electrical</h3><p>Warning lights, noises and electrical faults. We find the cause before we replace a part.</p></div>
 <div>{ico("fab")}<h3>Fabrication</h3><p>CAD modeling and 3D printing in our shop. When a part is discontinued or doesn't exist, we design and make it.</p></div>
 </div>
@@ -440,22 +485,22 @@ t_rows = [
 tesla = f'''
 <section class="hero simple"><div class="wrap"><div>
 <div class="bar"></div><h1 class="display">Independent<br>Tesla service.</h1>
-<p class="auth under">Authenticated Tesla repair shop</p>
+<p class="auth under">Authenticated independent Tesla repair shop</p>
 <p class="lead">Service for Model 3, Model Y, Model S and Model X in Las Vegas, without the wait.</p>
 <div class="btns"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
 </div></div></section>
 <section class="section paper"><div class="wrap">
-<div class="head"><h2>Tesla service and repair.</h2><p class="auth">Authenticated Tesla repair shop</p></div>
+<div class="head"><h2>Tesla service and repair.</h2><p class="auth">Authenticated independent Tesla repair shop</p></div>
 <div class="rows">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a, b in t_rows)}</div>
 </div></section>
 <section class="section"><div class="wrap">
-<div class="head"><h2>Tesla services.</h2><p class="auth">Authenticated Tesla repair shop</p></div>
+<div class="head"><h2>Tesla services.</h2><p class="auth">Authenticated independent Tesla repair shop</p></div>
 <ul class="tsvc">{"".join(f'<li><a href="{slug}.html">{ico(i, 26)}<span>{name}</span></a></li>' for slug, name, i, *_ in TESLA_SVC)}</ul>
 </div></section>
 {CLOSE}
 '''
 page("tesla-repair.html", "Independent Tesla Repair in Las Vegas | Citea Motors",
-     "Independent Tesla service in Las Vegas for Model 3, Y, S and X: diagnostics, A/C, suspension, brakes, electrical and pre-purchase inspections. An authenticated Tesla repair shop.", tesla)
+     "Independent Tesla service in Las Vegas for Model 3, Y, S and X: diagnostics, A/C, suspension, brakes, electrical and pre-purchase inspections. An authenticated independent Tesla repair shop.", tesla)
 
 for slug, name, i, title, lead, signs, does, note in TESLA_SVC:
     others = "".join(f'<li><a href="{s2}.html">{ico(i2, 26)}<span>{n2}</span></a></li>' for s2, n2, i2, *_ in TESLA_SVC if s2 != slug)
@@ -463,7 +508,7 @@ for slug, name, i, title, lead, signs, does, note in TESLA_SVC:
 <section class="hero simple"><div class="wrap"><div>
 <p class="crumb"><a href="tesla-repair.html">Tesla repair</a></p>
 <div class="bar"></div><h1 class="display">{title}.</h1>
-<p class="auth under">Authenticated Tesla repair shop</p>
+<p class="auth under">Authenticated independent Tesla repair shop</p>
 <p class="lead">{lead}</p>
 <div class="btns"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
 </div></div></section>
@@ -474,10 +519,10 @@ for slug, name, i, title, lead, signs, does, note in TESLA_SVC:
 <div><h3>Good to know</h3><p>{note}</p></div>
 <div><h3>You approve first</h3><p>We send photos and a price for each item. Nothing is done until you approve it.</p></div>
 </div>
-<p class="auth">Authenticated Tesla repair shop</p>
+<p class="auth">Authenticated independent Tesla repair shop</p>
 </div></section>
 <section class="section"><div class="wrap">
-<div class="head"><h2>Other Tesla services.</h2><p class="auth">Authenticated Tesla repair shop</p></div>
+<div class="head"><h2>Other Tesla services.</h2><p class="auth">Authenticated independent Tesla repair shop</p></div>
 <ul class="tsvc">{others}</ul>
 </div></section>
 {CLOSE}

@@ -1617,10 +1617,15 @@
   @keyframes tdGrow{from{transform:scaleX(0)}}
 
   /* edit website */
+  .se-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
   .se-wrap{border:1px solid var(--hairline);background:#E9E9E6;display:flex;justify-content:center}
   .se-wrap iframe{display:block;width:100%;height:calc(100vh - 290px);min-height:520px;border:0;background:#fff}
   .se-wrap.phone{padding:16px 0}.se-wrap.phone iframe{width:390px;max-width:100%;height:min(780px,calc(100vh - 320px));box-shadow:0 10px 30px rgba(0,0,0,.15)}
+  .se-side{border:1px solid var(--hairline);padding:14px;position:sticky;top:80px;max-height:calc(100vh - 100px);overflow:auto}
+  .se-side h3{font-size:14px;margin:14px 0 6px}.se-side h3:first-child{margin-top:0}.se-side p{font-size:12.5px;margin:6px 0 0}.se-side input:not([type=file]){width:100%}
+  .se-thumb{display:block;width:100%;max-height:170px;object-fit:contain;background:#F3F3F1;margin-bottom:8px}
   .se select{min-height:40px}
+  @media (max-width:1000px){.se-grid{grid-template-columns:1fr}.se-side{position:static;max-height:none}}
 </style>
 <style id="signal-electric-layer">
 /* ================= Signal Electric (demo): your brand colors, Clean Electric's flat solid structure ================= */
@@ -3707,14 +3712,15 @@ html.lg .btn:hover::after{opacity:1}
   }
   const LEAD_KIND={contact:"Message",availability:"Car question",trade:"Sell / trade",service:"Service request",test_drive:"Test drive",job_application:"Job application"};
   /* ---------- edit website (owners) ----------
-     Shows a page of citeamotors.com with every text element clickable. Saved changes go to
-     site_content; the site shows them right away and the next deploy writes them into the pages. */
+     Shows a page of citeamotors.com where owners can change text, links, photos, photo
+     descriptions and hide or show whole sections. Saved changes go to site_content (photos to
+     the site-media bucket); the site shows them right away and the deploy writes them in. */
   function viewSite(){
     if(!me||me.dbRole!=="owner"){ show("wip"); return; }
     const S=viewSite;
     if(!S.pages){
       $("#view").innerHTML='<div class="card"><div class="empty">Loading…</div></div>';
-      Promise.all([fetch("www/sitemap.xml",{cache:"no-store"}).then(r=>r.ok?r.text():"").catch(()=>""),sb.from("site_content").select("k,page,html,original,updated_at")]).then(([xml,res])=>{
+      Promise.all([fetch("www/sitemap.xml",{cache:"no-store"}).then(r=>r.ok?r.text():"").catch(()=>""),sb.from("site_content").select("k,page,kind,html,original,updated_at")]).then(([xml,res])=>{
         const names=[...String(xml).matchAll(/<loc>[^<]*?\/([a-z0-9-]*\.html)?<\/loc>/g)].map(m=>m[1]||"index.html");
         S.pages=[...new Set(["index.html",...names])]; S.rows=(res&&res.data)||[]; S.pending={};
         if(res&&res.error) toast("Couldn't load website changes: "+res.error.message);
@@ -3722,49 +3728,90 @@ html.lg .btn:hover::after{opacity:1}
       });
       return;
     }
-    S.page=S.page||"index.html"; S.device=S.device||"desk"; S.pending=S.pending||{};
+    S.page=S.page||"index.html"; S.device=S.device||"desk"; S.pending=S.pending||{}; S.sel=null;
+    const KIND_ORIG={text:"data-orig",href:"data-orighref",src:"data-origsrc",alt:"data-origalt",hide:"data-orighide"};
     const label=f=>f==="index.html"?"Home":f.replace(/\.html$/,"").replace(/-/g," ").replace(/^./,c=>c.toUpperCase()).replace(/\bac\b/i,"A/C").replace(/\babs\b/i,"ABS").replace(/\btpms\b/i,"TPMS").replace(/\bev\b/i,"EV").replace(/\b12v\b/i,"12V");
     $("#view").innerHTML=`<div class="card se">
       <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
         <select id="sePage" aria-label="Page" style="width:auto;min-width:240px">${S.pages.map(f=>`<option value="${esc(f)}"${f===S.page?" selected":""}>${esc(label(f))}</option>`).join("")}</select>
         <span class="spacer"></span><div class="jtabs" style="margin:0">${[["desk","Computer"],["phone","Phone"]].map(([k,l])=>`<button type="button" data-sedev="${k}" class="${S.device===k?"on":""}">${l}</button>`).join("")}</div>
-        <a class="btn ghost sm" id="seOpen" href="www/${esc(S.page)}" target="_blank" rel="noopener">Open page</a></div>
-      <p class="muted" style="margin:0 0 10px;font-size:13.5px">Click any text on the page to change it. Press Enter when you're done with a line (Shift + Enter starts a new line). Nothing changes on the website until you press Save.</p>
-      <div class="row se-bar" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
-        <span class="muted" style="font-size:13.5px">Apply changes to</span><div class="jtabs" style="margin:0">${[["all","Every page with this text"],["one","This page only"]].map(([k,l])=>`<button type="button" data-sescope="${k}" class="${(S.everywhere!==false)===(k==="all")?"on":""}">${l}</button>`).join("")}</div>
+        <a class="btn ghost sm" href="www/${esc(S.page)}" target="_blank" rel="noopener">Open page</a></div>
+      <p class="muted" style="margin:0 0 10px;font-size:13.5px">Click any text, button, link or photo on the page. Type to change text right where it is; links, photos and sections are changed in the panel. Nothing changes on the website until you press Save.</p>
+      <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="jtabs" style="margin:0">${[["all","Change it on every page"],["one","Change it on this page only"]].map(([k,l])=>`<button type="button" data-sescope="${k}" class="${(S.everywhere!==false)===(k==="all")?"on":""}">${l}</button>`).join("")}</div></div>
         <span class="spacer"></span><span class="muted" id="seN" style="font-size:13px"></span>
         <button class="btn ghost sm" type="button" id="seDiscard">Discard</button><button class="btn sm" type="button" id="seSave">Save changes</button></div>
-      <div class="se-wrap ${S.device}"><iframe id="seFrame" title="Website page being edited" src="www/${esc(S.page)}?edit=1"></iframe></div>
+      <div class="se-grid"><div class="se-wrap ${S.device}"><iframe id="seFrame" title="Website page being edited" src="www/${esc(S.page)}?edit=1"></iframe></div>
+      <aside class="se-side" id="seSide"></aside></div>
       <div id="seList" style="margin-top:14px"></div></div>`;
-    const fr=$("#seFrame");
-    const base=(k,el)=>{ const r=S.rows.find(x=>x.k===k&&x.page===S.page)||S.rows.find(x=>x.k===k&&x.page==="*"); return r?r.html:el.getAttribute("data-orig"); };
-    const clean=h=>{ const w=fr.contentWindow; return w&&w.citeaClean?w.citeaClean(h):String(h); };
+    const fr=$("#seFrame"), W=()=>fr.contentWindow, D=()=>fr.contentDocument;
+    const clean=h=>W()&&W().citeaClean?W().citeaClean(h):String(h);
     const txt=h=>{ const d=document.createElement("div"); d.innerHTML=String(h).replace(/<br>/g," "); return d.textContent.trim(); };
+    const keyOf=el=>el.dataset.e||el.dataset.ei||el.dataset.es;
+    const row=(kind,k)=>S.rows.find(x=>x.k===k&&(x.kind||"text")===kind&&x.page===S.page)||S.rows.find(x=>x.k===k&&(x.kind||"text")===kind&&x.page==="*");
+    const orig=(kind,el)=>el.getAttribute(KIND_ORIG[kind])||"";
+    const saved=(kind,el)=>{ const r=row(kind,keyOf(el)); return r?r.html:orig(kind,el); };
+    const cur=(kind,el)=>{ const p=S.pending[kind+"|"+keyOf(el)]; return p?p.html:saved(kind,el); };
+    const norm=(kind,v)=>kind==="text"?clean(v):String(v);
+    const setP=(kind,el,v)=>{ const id=kind+"|"+keyOf(el); if(norm(kind,v)===norm(kind,saved(kind,el))) delete S.pending[id]; else S.pending[id]={kind,k:keyOf(el),html:v,original:orig(kind,el)}; };
     const count=()=>{ const n=Object.keys(S.pending).length; $("#seN").textContent=n?n+(n===1?" change not saved":" changes not saved"):"No unsaved changes"; $("#seSave").disabled=!n; $("#seDiscard").disabled=!n; };
-    const paint=()=>{ const d=fr.contentDocument; if(!d) return;
-      d.querySelectorAll("[data-e]").forEach(el=>{ if(!el.hasAttribute("data-orig")) el.setAttribute("data-orig",el.innerHTML); const k=el.dataset.e, p=S.pending[k];
-        const h=clean(p?p.html:base(k,el)); if(el.innerHTML!==h&&d.activeElement!==el) el.innerHTML=h; el.classList.toggle("se-dirty",!!p); });
-      const keys=new Set([...d.querySelectorAll("[data-e]")].map(e=>e.dataset.e)), mine=S.rows.filter(r=>keys.has(r.k)&&(r.page===S.page||r.page==="*"));
-      $("#seList").innerHTML=mine.length?`<h3 style="margin:0 0 8px">Changed on this page</h3>${mine.map(r=>`<div class="row" style="gap:10px;padding:8px 0;border-top:1px solid var(--hairline);flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>${esc(txt(r.html).slice(0,120))}</b><div class="muted" style="font-size:12.5px">Was: ${esc(txt(r.original||"").slice(0,120))} · ${r.page==="*"?"every page":"this page only"}</div></div><button class="btn ghost sm" type="button" data-seundo="${esc(r.k)}|${esc(r.page)}">Put back the original</button></div>`).join("")}`:"";
-      count(); };
-    fr.onload=()=>{ const d=fr.contentDocument; if(!d) return;
-      const st=d.createElement("style"); st.textContent="[data-e]{cursor:text;outline:1px dashed transparent;outline-offset:3px;transition:outline-color .15s}[data-e]:hover{outline-color:#D40000}[data-e][contenteditable]{outline:2px solid #D40000;cursor:text}[data-e].se-dirty{outline:2px solid #1D9BF0}.reveal,[data-reveal]{opacity:1!important;transform:none!important}";
+    const rowsNow=()=>{ const ids=new Set(Object.keys(S.pending)); return S.rows.filter(r=>!(r.page===S.page&&ids.has((r.kind||"text")+"|"+r.k))).concat(Object.values(S.pending).map(p=>({k:p.k,page:S.page,kind:p.kind,html:p.html}))); };
+    const paint=()=>{ const d=D(); if(!d||!W().citeaApply) return; const act=d.activeElement&&d.activeElement.isContentEditable?d.activeElement:null;
+      const keep=act&&act.innerHTML; W().citeaApply(rowsNow()); if(act) act.innerHTML=keep;
+      d.querySelectorAll("[data-e],[data-ei],[data-es]").forEach(el=>{ const k=keyOf(el); el.classList.toggle("se-dirty",Object.keys(S.pending).some(id=>id.endsWith("|"+k))); });
+      d.querySelectorAll("[data-es]").forEach(el=>el.classList.toggle("se-hid",cur("hide",el)==="1"));
+      side(); list(); count(); };
+    const PICKS=()=>[["schedule.html","Schedule a service page"],["tel:+17029072107","Call (702) 907-2107"],["sms:+17029072107","Text (702) 907-2107"],["mailto:service@citeamotors.com","Email service@citeamotors.com"],...S.pages.map(f=>[f,label(f)+" page"])];
+    function side(){ const box=$("#seSide"), el=S.sel; if(!box) return;
+      if(!el||!el.isConnected){ box.innerHTML=`<div class="muted" style="font-size:13.5px">Click something on the page to see what you can change about it.</div>`; return; }
+      const sec=el.closest("[data-es]"), parts=[];
+      if(el.dataset.e!==undefined){ parts.push(`<h3>Text</h3><p class="muted">Type right on the page. Enter finishes, Shift + Enter starts a new line, Esc cancels.</p>`);
+        if(el.tagName==="A") parts.push(`<h3>Where it goes</h3><input id="seHref" list="sePicks" value="${esc(cur("href",el))}" placeholder="page, phone or web address"><datalist id="sePicks">${PICKS().map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</datalist><p class="muted">A page on this site (like schedule.html), a web address starting with https://, tel:+1 and a phone number, sms:, or mailto:.</p>`); }
+      if(el.dataset.ei!==undefined) parts.push(`<h3>Photo</h3><img class="se-thumb" src="${esc(new URL(cur("src",el),D().baseURI).href)}" alt=""><label class="btn sm" style="display:inline-flex;cursor:pointer">Replace photo<input id="seFile" type="file" accept="image/*" hidden></label><span class="muted" id="seUp" style="font-size:12.5px;margin-left:8px"></span>
+        <h3>Description</h3><input id="seAlt" value="${esc(cur("alt",el))}" placeholder="What the photo shows"><p class="muted">Read aloud to people who can't see the photo, and used by Google.</p>`);
+      if(sec){ const hid=cur("hide",sec)==="1"; parts.push(`<h3>Section</h3><p class="muted">${hid?"This whole section is hidden from visitors.":"The whole block this is in."}</p><button class="btn ghost sm" type="button" id="seHide">${hid?"Show this section again":"Hide this section"}</button>`); }
+      box.innerHTML=parts.join("");
+      const h=$("#seHref"); if(h) h.onchange=()=>{ const v=h.value.trim(); if(!W().citeaOk.href(v)){ toast("That link won't work. Use a page like schedule.html, https://..., tel:, sms: or mailto:."); h.value=cur("href",el); return; } setP("href",el,v); paint(); };
+      const a=$("#seAlt"); if(a) a.onchange=()=>{ setP("alt",el,a.value.trim()); paint(); };
+      const hb=$("#seHide"); if(hb) hb.onclick=()=>{ setP("hide",sec,cur("hide",sec)==="1"?"0":"1"); paint(); };
+      const f=$("#seFile"); if(f) f.onchange=async()=>{ const file=f.files[0]; if(!file) return; const up=$("#seUp"); up.textContent="Uploading…";
+        try{ const blob=await shrinkPhoto(file), path=new Date().toISOString().slice(0,10)+"/"+Math.random().toString(36).slice(2,10)+".webp";
+          const {error}=await sb.storage.from("site-media").upload(path,blob,{contentType:"image/webp",upsert:false}); if(error) throw error;
+          setP("src",el,sb.storage.from("site-media").getPublicUrl(path).data.publicUrl); el.removeAttribute("srcset"); paint(); }
+        catch(e){ up.textContent=""; toast("Couldn't upload the photo: "+(e.message||e)); } };
+    }
+    async function shrinkPhoto(file){ const bmp=await createImageBitmap(file), sc=Math.min(1,2400/Math.max(bmp.width,bmp.height));
+      const c=document.createElement("canvas"); c.width=Math.round(bmp.width*sc); c.height=Math.round(bmp.height*sc); c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+      return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("This photo couldn't be read.")),"image/webp",0.86)); }
+    function list(){ const d=D(); if(!d) return; const keys=new Set([...d.querySelectorAll("[data-e],[data-ei],[data-es]")].map(keyOf));
+      const mine=S.rows.filter(r=>keys.has(r.k)&&(r.page===S.page||r.page==="*"));
+      const what=r=>{ const k=r.kind||"text"; return k==="text"?`<b>${esc(txt(r.html).slice(0,120))}</b><div class="muted" style="font-size:12.5px">Was: ${esc(txt(r.original||"").slice(0,120))}`
+        :k==="href"?`<b>Link now goes to ${esc(r.html)}</b><div class="muted" style="font-size:12.5px">Was: ${esc(r.original||"")}`
+        :k==="src"?`<b>Photo replaced</b> <img src="${esc(r.html)}" alt="" style="height:34px;vertical-align:middle;margin-left:6px"><div class="muted" style="font-size:12.5px">Was: ${esc(String(r.original||"").split("/").pop())}`
+        :k==="alt"?`<b>Photo description: ${esc(r.html)}</b><div class="muted" style="font-size:12.5px">Was: ${esc(r.original||"(none)")}`
+        :`<b>Section ${r.html==="1"?"hidden":"shown"}</b><div class="muted" style="font-size:12.5px">`; };
+      $("#seList").innerHTML=mine.length?`<h3 style="margin:0 0 8px">Changed on this page</h3>${mine.map(r=>`<div class="row" style="gap:10px;padding:8px 0;border-top:1px solid var(--hairline);flex-wrap:wrap"><div style="flex:1;min-width:220px">${what(r)}${r.page==="*"?" · every page":" · this page only"}</div></div><button class="btn ghost sm" type="button" data-seundo="${esc(r.k)}|${esc(r.page)}|${esc(r.kind||"text")}">Put back the original</button></div>`).join("")}`:""; }
+    fr.onload=()=>{ const d=D(); if(!d) return;
+      const st=d.createElement("style"); st.textContent="[data-e],[data-ei]{cursor:pointer;outline:1px dashed transparent;outline-offset:3px;transition:outline-color .15s}[data-e]:hover,[data-ei]:hover{outline-color:#D40000}[data-e][contenteditable]{outline:2px solid #D40000;cursor:text}.se-dirty{outline:2px solid #1D9BF0!important}.se-sel{outline:2px solid #D40000!important}section.se-hid,section[hidden]{display:block!important;opacity:.35;position:relative}section.se-hid::before{content:'Hidden from visitors';position:absolute;z-index:5;top:12px;left:12px;background:#111;color:#fff;font:600 12px/1 sans-serif;padding:7px 10px}.reveal,[data-reveal]{opacity:1!important;transform:none!important}";
       d.head.appendChild(st); paint();
       let before="";
-      d.addEventListener("click",e=>{ const el=e.target.closest("[data-e]");
-        if(el){ e.preventDefault(); e.stopPropagation(); if(el.isContentEditable) return; before=el.innerHTML; el.setAttribute("contenteditable","true"); el.focus(); return; }
-        const a=e.target.closest("a"); if(a){ e.preventDefault(); const f=(a.getAttribute("href")||"").split(/[?#]/)[0]; if(S.pages.includes(f)){ S.page=f; viewSite(); } }
+      const pick=el=>{ d.querySelectorAll(".se-sel").forEach(x=>x.classList.remove("se-sel")); S.sel=el; if(el) el.classList.add("se-sel"); side(); };
+      d.addEventListener("click",e=>{ const im=e.target.closest("[data-ei]"), el=!im&&e.target.closest("[data-e]");
+        if(im||el||e.target.closest("a")||e.target.closest("button[type=submit]")){ e.preventDefault(); e.stopPropagation(); }
+        if(im){ pick(im); return; }
+        if(el){ if(el.isContentEditable) return; pick(el); before=el.innerHTML; el.setAttribute("contenteditable","true"); el.focus(); return; }
+        const sec=e.target.closest("[data-es]"); if(sec&&!e.target.closest("button,input,select,textarea,label")) pick(sec);
       },true);
       d.addEventListener("submit",e=>e.preventDefault(),true);
       d.addEventListener("keydown",e=>{ const el=e.target.closest&&e.target.closest("[data-e][contenteditable]"); if(!el) return;
         if(e.key==="Enter"){ e.preventDefault(); if(e.shiftKey) d.execCommand("insertLineBreak"); else el.blur(); }
+        if(e.key===" "&&el.tagName==="A"){ e.preventDefault(); d.execCommand("insertText",false," "); }
         if(e.key==="Escape"){ el.innerHTML=before; el.blur(); } },true);
       d.addEventListener("paste",e=>{ if(!e.target.closest||!e.target.closest("[data-e][contenteditable]")) return; e.preventDefault(); d.execCommand("insertText",false,(e.clipboardData||window.clipboardData).getData("text/plain")); },true);
       d.addEventListener("focusout",e=>{ const el=e.target.closest&&e.target.closest("[data-e]"); if(!el||!el.isContentEditable) return;
-        el.removeAttribute("contenteditable"); const k=el.dataset.e, v=clean(el.innerHTML).replace(/(<br>)+$/,"");
+        el.removeAttribute("contenteditable"); const v=clean(el.innerHTML).replace(/(<br>)+$/,"");
         if(!txt(v)){ toast("Text can't be empty. Put back what was there."); el.innerHTML=before; return; }
-        if(v===clean(base(k,el))) delete S.pending[k]; else S.pending[k]={html:v,original:el.getAttribute("data-orig")};
-        d.querySelectorAll(`[data-e="${k}"]`).forEach(o=>{ if(o!==el) o.innerHTML=v; }); paint(); },true);
+        setP("text",el,v); paint(); },true);
     };
     $("#sePage").onchange=e=>{ if(Object.keys(S.pending).length&&!confirm("You have changes that aren't saved. Leave this page anyway?")){ e.target.value=S.page; return; } S.pending={}; S.page=e.target.value; viewSite(); };
     document.querySelectorAll("[data-sescope]").forEach(b=>b.onclick=()=>{ S.everywhere=b.dataset.sescope==="all"; document.querySelectorAll("[data-sescope]").forEach(x=>x.classList.toggle("on",x===b)); });
@@ -3772,19 +3819,19 @@ html.lg .btn:hover::after{opacity:1}
     $("#seDiscard").onclick=()=>{ S.pending={}; paint(); };
     $("#seSave").onclick=async()=>{ const b=$("#seSave"); b.disabled=true; b.textContent="Saving…";
       const scope=S.everywhere!==false?"*":S.page, now=new Date().toISOString();
-      const rows=Object.entries(S.pending).map(([k,p])=>({k,page:scope,html:p.html,original:p.original,updated_at:now}));
-      let {error}=await sb.from("site_content").upsert(rows,{onConflict:"k,page"});
-      if(!error&&scope==="*"){ const ks=rows.map(r=>r.k); const del=S.rows.filter(r=>ks.includes(r.k)&&r.page===S.page); if(del.length) ({error}=await sb.from("site_content").delete().eq("page",S.page).in("k",ks)); }
+      const rows=Object.values(S.pending).map(p=>({k:p.k,page:scope,kind:p.kind,html:p.html,original:p.original,updated_at:now}));
+      let {error}=await sb.from("site_content").upsert(rows,{onConflict:"k,page,kind"});
+      if(!error&&scope==="*"){ for(const r of rows){ if(S.rows.some(x=>x.k===r.k&&(x.kind||"text")===r.kind&&x.page===S.page)){ ({error}=await sb.from("site_content").delete().eq("page",S.page).eq("k",r.k).eq("kind",r.kind)); if(error) break; } } }
       b.textContent="Save changes";
       if(error){ toast("Couldn't save: "+error.message); count(); return; }
-      const res=await sb.from("site_content").select("k,page,html,original,updated_at"); if(res.data) S.rows=res.data;
-      logAct("website",rows.length+" text change"+(rows.length===1?"":"s")+" on "+label(S.page)); S.pending={}; paint();
+      const res=await sb.from("site_content").select("k,page,kind,html,original,updated_at"); if(res.data) S.rows=res.data;
+      logAct("website",rows.length+" change"+(rows.length===1?"":"s")+" on "+label(S.page)); S.pending={}; paint();
       toast("Saved. The change is live on citeamotors.com now."); };
-    $("#seList").onclick=async e=>{ const b=e.target.closest("[data-seundo]"); if(!b) return; const [k,page]=b.dataset.seundo.split("|");
-      b.disabled=true; const {error}=await sb.from("site_content").delete().eq("k",k).eq("page",page);
+    $("#seList").onclick=async e=>{ const b=e.target.closest("[data-seundo]"); if(!b) return; const [k,page,kind]=b.dataset.seundo.split("|");
+      b.disabled=true; const {error}=await sb.from("site_content").delete().eq("k",k).eq("page",page).eq("kind",kind);
       if(error){ toast("Couldn't put it back: "+error.message); b.disabled=false; return; }
-      S.rows=S.rows.filter(r=>!(r.k===k&&r.page===page)); delete S.pending[k]; paint(); toast("Put back. The original text is live again."); };
-    count();
+      S.rows=S.rows.filter(r=>!(r.k===k&&r.page===page&&(r.kind||"text")===kind)); delete S.pending[kind+"|"+k]; paint(); toast("Put back. The original is live again."); };
+    side(); count();
   }
   function viewLeads(){
     if(!web.leads){ $("#view").innerHTML='<div class="card"><div class="empty">Loading\u2026</div></div>'; loadWeb().then(()=>{ if(tab==="leads") viewLeads(); }); return; }
