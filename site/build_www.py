@@ -25,6 +25,7 @@ ICON = {
  "tcool": '<path d="M12 3c3 4 5 7 5 9.5a5 5 0 0 1-10 0C7 10 9 7 12 3z"/><path d="M3 21h18"/>',
  "tarm": '<path d="M4 6l9 6-9 6"/><path d="M13 12h5"/><path d="M19.5 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/><path d="M4 4.5v3M4 16.5v3"/>',
  "ttire": '<path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/><path d="M12 7v10M7 12h10M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
+ "ttpms": '<path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path d="M12 7v6"/><path d="M12 16.5v.5"/><path d="M5.5 5.5L3.5 3.5M18.5 5.5l2-2"/>',
  "tac": '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/><path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
  "collision": '<path d="M3 3h18v18H3z"/><path d="M7.5 12.5l3 3 6-7"/>',
 }
@@ -43,7 +44,7 @@ TESLA_SVC = [
  ("tesla-wheel-alignment", "Wheel alignment", "talign", "Tesla wheel alignment",
   "Teslas are heavy and quick, and an alignment that is slightly off wears tires fast, especially on the inside edge. We set it back to spec and show you the numbers.",
   ["The car pulls to one side", "The steering wheel is off-center driving straight", "Tires wearing on the inside edge", "After new tires, a pothole or suspension work"],
-  ["Check suspension parts for wear first, since worn parts won't hold an alignment", "Set camber and toe to Tesla's specs", "Road test", "Give you printed before and after readings"],
+  ["Check suspension parts for wear first, since worn parts won't hold an alignment", "Set camber, caster and toe to Tesla's specs", "Road test", "Give you printed before and after readings"],
   "Inner-edge tire wear is common on Model 3 and Model Y. Catching it early can save a set of tires."),
  ("tesla-tire-rotation-repair", "Tire rotation and repair", "trot", "Tesla tire rotation and repair",
   "Instant torque and extra weight wear Tesla tires faster than most. Regular rotations even out that wear, and a proper repair can save a tire after a nail.",
@@ -75,6 +76,11 @@ TESLA_SVC = [
   ["Tread is near 2/32 of an inch", "Cracks, bulges or sidewall damage", "Tires that are noisy or uneven", "A damaged tire that can't be repaired"],
   ["Help you choose tires that fit your Tesla", "Mount and balance them", "Check that the tire pressure sensors work", "Check the alignment so the new tires wear evenly"],
   "Many Tesla tires have foam inside to cut road noise and a higher load rating for the car's weight. We match those when you replace them."),
+ ("tesla-tpms-service", "TPMS service", "ttpms", "Tesla TPMS service",
+  "Each wheel has a tire pressure sensor that reports to the car. When one fails or isn't paired, you get warnings or missing readings even when the tires are fine.",
+  ["A tire pressure warning that stays on after the tires are filled", "A message that the tire pressure system needs service", "Pressure missing for one or more tires on the screen", "After new wheels, tires or a seasonal wheel swap"],
+  ["Check every sensor's reading and signal", "Replace sensors that have failed or have dead batteries", "Pair new sensors to the car so readings show up", "Set pressures and confirm the warning clears"],
+  "Newer Teslas use Bluetooth sensors that must be paired to the car after they're installed. We handle the pairing so every wheel reads correctly."),
  ("tesla-ac-service", "A/C service", "tac", "Tesla A/C service",
   "In Las Vegas heat, A/C isn't optional. Your Tesla's climate system also helps cool the battery, so problems here matter.",
   ["Warm air or weak cooling", "Weak airflow from the vents", "A musty smell", "Odd noises when the A/C runs"],
@@ -83,9 +89,11 @@ TESLA_SVC = [
 ]
 TESLA_SVC_LINKS = [(f"{slug}.html", name) for slug, name, *_ in TESLA_SVC]
 
-# Tesla photos for the rotating Tesla repair tile (site.js starts on a random one and keeps shuffling).
-TESLA_ROT = [f"assets/menu/tesla/{n}.webp" for n in sorted(
-    f[:-5] for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "www/assets/menu/tesla")) if f.endswith(".webp"))]
+# Photos for the rotating menu tiles (site.js shows a different random one each hour).
+def rot(make):
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www/assets/menu", make)
+    return [f"assets/menu/{make}/{f}" for f in sorted(os.listdir(d)) if f.endswith(".webp")]
+TESLA_ROT, RIVIAN_ROT, LUCID_ROT = rot("tesla"), rot("rivian"), rot("lucid")
 
 # Header menu: each item opens a panel of cards (photo, title, links) and a list of links on the right.
 # Photos marked None show a placeholder tile until we have the right picture.
@@ -97,9 +105,9 @@ MEGA = [
     ], [("All services", "auto-repair.html"), ("Vehicles we've serviced", "shop.html"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
     ("ev", "Tesla and EV", [
         (TESLA_ROT, "Tesla repair", "tesla-repair.html", TESLA_SVC_LINKS),
-        (None, "Rivian, Lucid and other EVs", "tesla-repair.html", True),
-        (None, "Hybrid service", "tesla-repair.html", True),
-    ], [("Tesla and EV service", "tesla-repair.html"), ("White glove offering", "schedule.html#white-glove")]),
+        (RIVIAN_ROT, "Rivian repair", "rivian-repair.html", True),
+        (LUCID_ROT, "Lucid repair", "lucid-repair.html", True),
+    ], [("Tesla and EV service", "tesla-repair.html"), ("Rivian repair", "rivian-repair.html"), ("Lucid repair", "lucid-repair.html"), ("Hybrid service", "auto-repair.html"), ("White glove offering", "schedule.html#white-glove")]),
     ("more", "More", [
         (None, "Vehicles we've serviced", "shop.html", False),
         (None, "About Citea Motors", "about.html", False),
@@ -381,7 +389,7 @@ tesla = f'''
 <div class="bar"></div><h1 class="display">Independent<br>Tesla service.</h1>
 <p class="lead">Service for Model 3, Model Y, Model S and Model X in Las Vegas, without the wait.</p>
 <div class="btns"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
-<p class="note">Independent repair shop. Not affiliated with Tesla, Inc.</p>
+<p class="auth">Authenticated independent Tesla repair shop</p>
 </div></div></section>
 <section class="section paper"><div class="wrap">
 <div class="head"><h2>Tesla service and repair.</h2></div>
@@ -394,7 +402,7 @@ tesla = f'''
 {CLOSE}
 '''
 page("tesla-repair.html", "Independent Tesla Repair in Las Vegas | Citea Motors",
-     "Independent Tesla service in Las Vegas for Model 3, Y, S and X: diagnostics, A/C, suspension, brakes, electrical and pre-purchase inspections. Not affiliated with Tesla, Inc.", tesla)
+     "Independent Tesla service in Las Vegas for Model 3, Y, S and X: diagnostics, A/C, suspension, brakes, electrical and pre-purchase inspections. An authenticated independent Tesla repair shop.", tesla)
 
 for slug, name, i, title, lead, signs, does, note in TESLA_SVC:
     others = "".join(f'<li><a href="{s2}.html">{ico(i2, 26)}<span>{n2}</span></a></li>' for s2, n2, i2, *_ in TESLA_SVC if s2 != slug)
@@ -412,7 +420,7 @@ for slug, name, i, title, lead, signs, does, note in TESLA_SVC:
 <div><h3>Good to know</h3><p>{note}</p></div>
 <div><h3>You approve first</h3><p>We send photos and a price for each item. Nothing is done until you approve it.</p></div>
 </div>
-<p class="note">Independent repair shop. Not affiliated with Tesla, Inc.</p>
+<p class="auth">Authenticated independent Tesla repair shop</p>
 </div></section>
 <section class="section"><div class="wrap">
 <div class="head"><h2>Other Tesla services.</h2></div>
@@ -421,6 +429,46 @@ for slug, name, i, title, lead, signs, does, note in TESLA_SVC:
 {CLOSE}
 '''
     page(f"{slug}.html", f"{title} in Las Vegas | Citea Motors", f"{title} in Las Vegas at Citea Motors. {lead}"[:300], body)
+
+# ---------------------------------------------------------------- rivian and lucid
+EV_MAKES = [
+ ("rivian-repair.html", "Rivian", "R1T and R1S",
+  "Independent service for the Rivian R1T and R1S in Las Vegas, without the wait.",
+  [("Diagnostics", "Warning alerts, noises and drivability concerns, tracked down and explained."),
+   ("Suspension and steering", "Clunks, creaks, uneven ride height or a change in handling. We find the worn parts."),
+   ("Brakes", "Inspection, cleaning and service. Regenerative braking means brakes can stick from light use."),
+   ("Alignment and tires", "Alignment with printed readings, tire installs, rotations and repairs, including all-terrain tires."),
+   ("12V battery", "Testing and replacement when the truck won't wake or shows low-voltage warnings."),
+   ("A/C and heating", "Weak cooling, poor airflow or odd noises. We test the system and recharge it to spec."),
+   ("Pre-purchase inspections", "A thorough look before you buy a used Rivian, so you know what you're getting.")]),
+ ("lucid-repair.html", "Lucid", "Air and Gravity",
+  "Independent service for the Lucid Air and Gravity in Las Vegas, without the wait.",
+  [("Diagnostics", "Warning alerts, noises and drivability concerns, tracked down and explained."),
+   ("Suspension and steering", "Knocks, creaks or a change in ride and handling. We find the worn parts."),
+   ("Brakes", "Inspection, cleaning and service. Regenerative braking means brakes can stick from light use."),
+   ("Alignment and tires", "Alignment with printed readings, tire installs, rotations and repairs on performance tires."),
+   ("12V battery", "Testing and replacement when the car won't wake or shows low-voltage warnings."),
+   ("A/C and heating", "Weak cooling, poor airflow or odd noises. We test the system and recharge it to spec."),
+   ("Pre-purchase inspections", "A thorough look before you buy a used Lucid, so you know what you're getting.")]),
+]
+for fname, make, models, lead, rows in EV_MAKES:
+    body = f'''
+<section class="hero simple"><div class="wrap"><div>
+<p class="crumb"><a href="tesla-repair.html">Tesla and EV</a></p>
+<div class="bar"></div><h1 class="display">Independent<br>{make} service.</h1>
+<p class="lead">{lead}</p>
+<div class="btns"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
+<p class="note">Independent repair shop. Not affiliated with {make}.</p>
+</div></div></section>
+<section class="section paper"><div class="wrap">
+<div class="head"><h2>{make} service and repair.</h2></div>
+<div class="rows">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a, b in rows)}
+<div><h3>You approve first</h3><p>We send photos and a price for each item. Nothing is done until you approve it.</p></div></div>
+</div></section>
+{CLOSE}
+'''
+    page(fname, f"Independent {make} Repair in Las Vegas | Citea Motors",
+         f"Independent {make} service in Las Vegas for the {models}: diagnostics, suspension, brakes, alignment, tires, 12V battery and A/C. Not affiliated with {make}.", body)
 
 # ---------------------------------------------------------------- schedule
 MAKES = "Acura Audi BMW Buick Cadillac Chevrolet Chrysler Dodge Fiat Ford Genesis GMC Honda Hyundai Infiniti Jaguar Jeep Kia Land_Rover Lexus Lincoln Lucid Mazda Mercedes-Benz Mini Mitsubishi Nissan Polestar Porsche Ram Rivian Subaru Tesla Toyota Volkswagen Volvo Other".split()
