@@ -382,11 +382,13 @@
   });
 })();
 
-/* Text changes owners make in the team portal (Edit website). Shown right away from
-   Supabase; the deploy also writes them into the pages. */
+/* Changes owners make in the team portal (Edit website): text, links, photos, photo
+   descriptions and hidden sections. Shown right away from Supabase; the deploy also writes
+   them into the pages. */
 (function(){
-  var els = document.querySelectorAll("[data-e]"); if (!els.length) return;
+  if (!document.querySelector("[data-e],[data-ei],[data-es]")) return;
   var SB = "https://asobgojrhatjpazgwnjp.supabase.co", KEY = "sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9";
+  var MEDIA = SB + "/storage/v1/object/public/site-media/";
   var page = location.pathname.split("/").pop() || "index.html";
   var esc = function(s){ return String(s).replace(/[&<>]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); };
   var clean = function(h){
@@ -400,19 +402,38 @@
     }); })(t.content);
     return out;
   };
-  window.citeaClean = clean;
+  var okHref = function(v){ return /^(https?:\/\/|tel:|sms:|mailto:|#|[a-z0-9-]+\.html)/i.test(v) && !/["<]/.test(v); };
+  var okSrc = function(v){ return (v.indexOf(MEDIA) === 0 || v.indexOf("assets/") === 0) && !/["<]/.test(v); };
+  var plain = function(v){ var d = document.createElement("div"); d.innerHTML = clean(v); return d.textContent; };
+  var keep = function(el, a, orig){ if (!el.hasAttribute(orig)) el.setAttribute(orig, el.getAttribute(a) || ""); return el.getAttribute(orig); };
+  // rows: [{k, page, kind, html}]; a row for this page wins over one for every page ("*")
   var apply = function(rows){
-    var mine = {}, all = {};
-    (rows || []).forEach(function(r){ if (r.page === page) mine[r.k] = r.html; else if (r.page === "*") all[r.k] = r.html; });
-    Array.prototype.forEach.call(els, function(el){
+    var m = {};
+    (rows || []).forEach(function(r){ var id = (r.kind || "text") + "|" + r.k;
+      if (r.page === page) m[id] = r.html; else if (r.page === "*" && !(id in m)) m[id] = r.html; });
+    var get = function(kind, k){ return m[kind + "|" + k]; };
+    document.querySelectorAll("[data-e]").forEach(function(el){
       if (!el.hasAttribute("data-orig")) el.setAttribute("data-orig", el.innerHTML);
-      var k = el.getAttribute("data-e"), v = k in mine ? mine[k] : k in all ? all[k] : null;
-      var h = v == null ? el.getAttribute("data-orig") : clean(v);
+      var k = el.getAttribute("data-e"), v = get("text", k), h = v == null ? el.getAttribute("data-orig") : clean(v);
       if (el.innerHTML !== h) el.innerHTML = h;
+      if (el.tagName === "A"){ var o = keep(el, "href", "data-orighref"), hv = get("href", k), want = hv != null && okHref(hv) ? hv : o;
+        if (el.getAttribute("href") !== want) el.setAttribute("href", want); }
+    });
+    document.querySelectorAll("[data-ei]").forEach(function(el){
+      var k = el.getAttribute("data-ei"), o = keep(el, "src", "data-origsrc"), oa = keep(el, "alt", "data-origalt");
+      var sv = get("src", k), want = sv != null && okSrc(sv) ? sv : o;
+      if (el.getAttribute("src") !== want){ el.removeAttribute("srcset"); el.setAttribute("src", want); }
+      var av = get("alt", k), wa = av != null ? plain(av) : oa; if (el.getAttribute("alt") !== wa) el.setAttribute("alt", wa);
+    });
+    document.querySelectorAll("[data-es]").forEach(function(el){
+      if (!el.hasAttribute("data-orighide")) el.setAttribute("data-orighide", el.hidden ? "1" : "0");
+      var v = get("hide", el.getAttribute("data-es")); el.hidden = v != null ? v === "1" : el.getAttribute("data-orighide") === "1";
     });
   };
+  window.citeaClean = clean; window.citeaApply = apply; window.citeaOk = {href: okHref, src: okSrc};
+  if (/[?&]edit=1/.test(location.search)) return;   // the portal editor applies its own copy
   try { var c = JSON.parse(localStorage.getItem("citea-edits") || "null"); if (c) apply(c); } catch(e){}
-  fetch(SB + "/rest/v1/site_content?select=k,page,html", {headers: {apikey: KEY, Authorization: "Bearer " + KEY}})
+  fetch(SB + "/rest/v1/site_content?select=k,page,kind,html", {headers: {apikey: KEY, Authorization: "Bearer " + KEY}})
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(rows){ if (!rows) return; try { localStorage.setItem("citea-edits", JSON.stringify(rows)); } catch(e){} apply(rows); })
     .catch(function(){});

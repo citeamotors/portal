@@ -34,7 +34,7 @@ jobs:
           SB: https://asobgojrhatjpazgwnjp.supabase.co
           KEY: sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9
         run: |
-          if curl -sf -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "$SB/rest/v1/site_content?select=k,page,html" -o site/www_src/edits.json; then
+          if curl -sf -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "$SB/rest/v1/site_content?select=k,page,kind,html" -o site/www_src/edits.json; then
             echo "$(python3 -c 'import json;print(len(json.load(open("site/www_src/edits.json"))))') text changes"
             python3 site/build_www.py
           else
