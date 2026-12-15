@@ -32,7 +32,7 @@ MEGA = [
         ("assets/hero-sti/m/95.webp", "Engine and performance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
     ], [("All services", "auto-repair.html"), ("Vehicles we've serviced", "shop.html"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
     ("ev", "Tesla and EV", [
-        ("assets/menu/tesla-lineup.webp", "Tesla repair", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
+        (None, "Tesla repair", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
         (None, "Battery and charging", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
         (None, "Hybrid service", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
     ], [("Tesla and EV service", "tesla-repair.html"), ("White glove offering", "schedule.html#white-glove")]),
