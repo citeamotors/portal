@@ -17,29 +17,93 @@ ICON = {
  "ev": '<path d="M13 2L5 13h6l-1 9 8-11h-6z"/>',
  "diag": '<path d="M3 4h18v12H3z"/><path d="M8 20h8M12 16v4"/><path d="M6 11h3l1.5-3 3 5 1.5-2H18"/>',
  "fab": '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+ "t12v": '<path d="M3 8h18v11H3z"/><path d="M6.5 8V5.5h3V8M14.5 8V5.5h3V8"/><path d="M12.5 10.5l-2 3.5h3l-2 3.5"/>',
+ "talign": '<path d="M8 4h8v16H8z"/><path d="M8 8h8M8 12h8M8 16h8"/><path d="M3 4v16M21 4v16"/>',
+ "trot": '<path d="M12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z"/><path d="M12 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/><path d="M4.5 9A8 8 0 0 1 18 5.5M19.5 15A8 8 0 0 1 6 18.5"/><path d="M18 2.5v3h-3M6 21.5v-3h3"/>',
+ "tbrake": '<path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path d="M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/><path d="M15 3.6a9 9 0 0 1 5.4 5.4l-3.4 1.4a5.5 5.5 0 0 0-3.3-3.3z"/>',
+ "tpsi": '<path d="M12 4a8 8 0 0 1 8 8H4a8 8 0 0 1 8-8z"/><path d="M12 12l3.5-4.5"/><path d="M4 16h16M7 20h10"/>',
+ "tcool": '<path d="M12 3c3 4 5 7 5 9.5a5 5 0 0 1-10 0C7 10 9 7 12 3z"/><path d="M3 21h18"/>',
+ "tarm": '<path d="M4 6l9 6-9 6"/><path d="M13 12h5"/><path d="M19.5 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/><path d="M4 4.5v3M4 16.5v3"/>',
+ "ttire": '<path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/><path d="M12 7v10M7 12h10M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
+ "tac": '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/><path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
  "collision": '<path d="M3 3h18v18H3z"/><path d="M7.5 12.5l3 3 6-7"/>',
 }
 def ico(k, size=30): return f'<svg class="ico" width="{size}" height="{size}" viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</svg>'
 
 NAV = [("auto-repair.html", "Service"), ("tesla-repair.html", "Tesla and EV"), ("about.html", "About"), ("careers.html", "Careers"), ("contact.html", "Contact")]
 
+# Tesla services: each gets its own page and a link under Tesla repair in the menu.
+# (slug, menu name, icon, page title, lead, signs, what we do, good to know)
+TESLA_SVC = [
+ ("tesla-12v-battery-replacement", "12V battery replacement", "t12v", "Tesla 12V battery replacement",
+  "Your Tesla's high-voltage pack drives the car, but a small 12V battery powers the computers, screen, door handles and locks. When it weakens, the car can refuse to wake up.",
+  ["A message that the 12V battery needs service", "The screen stays black or the car is slow to wake", "Door handles or the key card stop responding", "Random electrical warnings that come and go"],
+  ["Test the 12V battery and the charging system", "Replace it with the correct type for your car, lead-acid or lithium-ion", "Clear and recheck warnings after the swap", "Confirm the car wakes, locks and drives normally"],
+  "Newer Teslas use a lithium-ion 12V battery and older ones use lead-acid. They are not interchangeable, so we fit the one your car was built with."),
+ ("tesla-wheel-alignment", "Wheel alignment", "talign", "Tesla wheel alignment",
+  "Teslas are heavy and quick, and an alignment that is slightly off wears tires fast, especially on the inside edge. We set it back to spec and show you the numbers.",
+  ["The car pulls to one side", "The steering wheel is off-center driving straight", "Tires wearing on the inside edge", "After new tires, a pothole or suspension work"],
+  ["Check suspension parts for wear first, since worn parts won't hold an alignment", "Set camber and toe to Tesla's specs", "Road test", "Give you printed before and after readings"],
+  "Inner-edge tire wear is common on Model 3 and Model Y. Catching it early can save a set of tires."),
+ ("tesla-tire-rotation-repair", "Tire rotation and repair", "trot", "Tesla tire rotation and repair",
+  "Instant torque and extra weight wear Tesla tires faster than most. Regular rotations even out that wear, and a proper repair can save a tire after a nail.",
+  ["It has been about 6,250 miles since the last rotation", "Tread is wearing faster on one axle", "A nail, screw or slow leak", "A tire pressure warning that keeps coming back"],
+  ["Rotate the tires in the right pattern for your setup", "Check tread depth and pressure on every tire", "Repair punctures in the tread area with a plug-patch from the inside", "Balance if needed and torque the wheels to spec"],
+  "Punctures in the sidewall or shoulder can't be repaired safely. If that's the case, we'll show you and quote a replacement."),
+ ("tesla-brake-repair", "Brake repair", "tbrake", "Tesla brake repair",
+  "Regenerative braking does most of the stopping, so Tesla pads last a long time. The catch is that brakes that rarely work hard can stick, rust or grind.",
+  ["Grinding, squealing or scraping noises", "A pulsing pedal or vibration when stopping", "The car pulls when you brake", "A brake warning on the screen"],
+  ["Inspect pads, rotors, calipers and brake fluid", "Clean and lubricate the calipers and slide pins", "Replace pads and rotors when they're worn", "Test brake fluid and flush it when needed"],
+  "Because regen does so much of the work, brakes can look fine but still need cleaning and lubricating to work freely."),
+ ("tesla-tire-inflation", "Tire inflation service", "tpsi", "Tesla tire inflation service",
+  "The right tire pressure helps range, handling and tire life. Las Vegas heat makes pressures swing from morning to afternoon, so they're worth checking.",
+  ["A tire pressure warning", "A tire that looks low", "Range that is lower than usual", "Before a road trip"],
+  ["Set all four tires to the pressure on your door jamb", "Look for nails, slow leaks and damage", "Check that the tire pressure sensors are reading", "Let you know if anything needs more attention"],
+  "Check pressure when the tires are cold, before driving. Hot tires read higher."),
+ ("tesla-coolant-service", "Coolant service", "tcool", "Tesla coolant service",
+  "Coolant keeps the battery, drive unit and electronics at the right temperature. Leaks or low coolant can cut power, slow charging or affect heating and cooling.",
+  ["A low coolant warning", "Coolant on the ground or a sweet smell", "Slower charging or reduced power warnings", "Heating or A/C that isn't working well"],
+  ["Check the coolant level and condition", "Find and fix leaks in hoses, fittings and the pump", "Top off or replace it with the coolant your Tesla calls for", "Bleed air from the system and check for warnings"],
+  "Most Teslas don't need coolant changed on a set schedule, but leaks and low levels should be looked at right away."),
+ ("tesla-control-arm-repair", "Control arm repair", "tarm", "Tesla control arm repair",
+  "Front control arms and their bushings wear over time on Model 3, Y, S and X. Worn arms cause clunks, creaks and uneven tire wear.",
+  ["A clunk or knock over bumps", "Creaking when turning or going over dips", "Loose or wandering steering", "Uneven wear on the front tires"],
+  ["Pinpoint the worn part with an inspection and road test", "Replace the worn control arms or bushings", "Torque everything to spec with the car at ride height", "Align the car so your tires wear evenly"],
+  "Front upper control arms are a common wear item on Teslas. We'll show you photos of what we find before we replace anything."),
+ ("tesla-tire-replacement", "Tire replacement", "ttire", "Tesla tire replacement",
+  "We install tires that fit how your Tesla was designed, with the right size, load rating and noise reduction.",
+  ["Tread is near 2/32 of an inch", "Cracks, bulges or sidewall damage", "Tires that are noisy or uneven", "A damaged tire that can't be repaired"],
+  ["Help you choose tires that fit your Tesla", "Mount and balance them", "Check that the tire pressure sensors work", "Check the alignment so the new tires wear evenly"],
+  "Many Tesla tires have foam inside to cut road noise and a higher load rating for the car's weight. We match those when you replace them."),
+ ("tesla-ac-service", "A/C service", "tac", "Tesla A/C service",
+  "In Las Vegas heat, A/C isn't optional. Your Tesla's climate system also helps cool the battery, so problems here matter.",
+  ["Warm air or weak cooling", "Weak airflow from the vents", "A musty smell", "Odd noises when the A/C runs"],
+  ["Diagnose the system, including the compressor and heat pump", "Test for leaks", "Recover, vacuum and recharge to the exact spec", "Replace the cabin air filter if it's due"],
+  "Newer Teslas use a heat pump and R-1234yf refrigerant. We use equipment made for it."),
+]
+TESLA_SVC_LINKS = [(f"{slug}.html", name) for slug, name, *_ in TESLA_SVC]
+
+# Tesla photos for the rotating Tesla repair tile (site.js starts on a random one and keeps shuffling).
+TESLA_ROT = [f"assets/menu/tesla/{n}.webp" for n in sorted(
+    f[:-5] for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "www/assets/menu/tesla")) if f.endswith(".webp"))]
+
 # Header menu: each item opens a panel of cards (photo, title, links) and a list of links on the right.
 # Photos marked None show a placeholder tile until we have the right picture.
 MEGA = [
     ("service", "Service", [
-        ("assets/hero-sti/m/01.webp", "Maintenance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
-        ("assets/hero-sti/m/60.webp", "Diagnostics and repair", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
-        ("assets/hero-sti/m/95.webp", "Engine and performance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
+        ("assets/hero-sti/m/01.webp", "Maintenance", "auto-repair.html", True),
+        ("assets/hero-sti/m/60.webp", "Diagnostics and repair", "auto-repair.html", True),
+        ("assets/hero-sti/m/95.webp", "Engine and performance", "auto-repair.html", True),
     ], [("All services", "auto-repair.html"), ("Vehicles we've serviced", "shop.html"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
     ("ev", "Tesla and EV", [
-        (None, "Tesla repair", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
-        (None, "Battery and charging", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
-        (None, "Hybrid service", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
+        (TESLA_ROT, "Tesla repair", "tesla-repair.html", TESLA_SVC_LINKS),
+        (None, "Rivian, Lucid and other EVs", "tesla-repair.html", True),
+        (None, "Hybrid service", "tesla-repair.html", True),
     ], [("Tesla and EV service", "tesla-repair.html"), ("White glove offering", "schedule.html#white-glove")]),
     ("more", "More", [
-        (None, "Vehicles we've serviced", [("See the vehicles", "shop.html")]),
-        (None, "About Citea Motors", [("Learn", "about.html")]),
-        (None, "Careers", [("Open roles", "careers.html")]),
+        (None, "Vehicles we've serviced", "shop.html", False),
+        (None, "About Citea Motors", "about.html", False),
+        (None, "Careers", "careers.html", False),
     ], [("Contact", "contact.html"), ("Service terms", "service-terms.html")]),
 ]
 
@@ -52,14 +116,24 @@ def mega_html():
         dh = f' data-href="{land}"' if land else ""
         btns.append(f'<button class="nv" type="button" aria-expanded="false" aria-controls="mg-{key}"{dh}>{label}</button>')
         cs = []
-        for img, title, ls in cards:
-            pic = f'<img src="{img}" alt="" loading="lazy" width="1000" height="563">' if img else '<span class="mg-ph" aria-hidden="true">Photo</span>'
-            cs.append(f'<div class="mg-card">{pic}<h3>{title}</h3><p>' + "".join(f'<a href="{h}">{t}</a>' for t, h in ls) + '</p></div>')
+        for img, title, href, book in cards:
+            if isinstance(img, list):
+                pic = "".join(f'<img src="{i}" alt="" loading="lazy" width="1000" height="563"{" class=on" if not k else ""}>' for k, i in enumerate(img))
+                pic = f'<a class="mg-pic mg-rot" href="{href}" aria-label="{title}">{pic}</a>'
+            elif img:
+                pic = f'<a class="mg-pic" href="{href}" tabindex="-1" aria-hidden="true"><img src="{img}" alt="" loading="lazy" width="1000" height="563"></a>'
+            else:
+                pic = f'<a class="mg-pic" href="{href}" tabindex="-1" aria-hidden="true"><span class="mg-ph">Photo</span></a>'
+            if isinstance(book, list):
+                bk = '<ul class="mg-svc">' + "".join(f'<li><a href="{h}">{t}</a></li>' for h, t in book) + '</ul>'
+            else:
+                bk = '<p><a href="schedule.html">Book</a></p>' if book else ''
+            cs.append(f'<div class="mg-card">{pic}<h3><a href="{href}">{title}</a></h3>{bk}</div>')
         side = "".join(f'<a href="{h}">{t}</a>' for t, h in links)
         panels.append(f'<div class="mega" id="mg-{key}" hidden><div class="mg-cards">{"".join(cs)}</div><div class="mg-list">{side}</div></div>')
         seen, rows = set(), []
-        for _, title, ls in cards:
-            if ls[0][1] not in seen: seen.add(ls[0][1]); rows.append(f'<a href="{ls[0][1]}">{title}</a>')
+        for _, title, href, _b in cards:
+            if href not in seen: seen.add(href); rows.append(f'<a href="{href}">{title}</a>')
         for t, h in links:
             if h not in seen: seen.add(h); rows.append(f'<a href="{h}">{t}</a>')
         head = f'<a class="ms-h" href="{land}">{label}</a>' if land else f'<p class="ms-h">{label}</p>'
@@ -313,10 +387,40 @@ tesla = f'''
 <div class="head"><h2>Tesla service and repair.</h2></div>
 <div class="rows">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a, b in t_rows)}</div>
 </div></section>
+<section class="section"><div class="wrap">
+<div class="head"><h2>Tesla services.</h2></div>
+<ul class="tsvc">{"".join(f'<li><a href="{slug}.html">{ico(i, 26)}<span>{name}</span></a></li>' for slug, name, i, *_ in TESLA_SVC)}</ul>
+</div></section>
 {CLOSE}
 '''
 page("tesla-repair.html", "Independent Tesla Repair in Las Vegas | Citea Motors",
      "Independent Tesla service in Las Vegas for Model 3, Y, S and X: diagnostics, A/C, suspension, brakes, electrical and pre-purchase inspections. Not affiliated with Tesla, Inc.", tesla)
+
+for slug, name, i, title, lead, signs, does, note in TESLA_SVC:
+    others = "".join(f'<li><a href="{s2}.html">{ico(i2, 26)}<span>{n2}</span></a></li>' for s2, n2, i2, *_ in TESLA_SVC if s2 != slug)
+    body = f'''
+<section class="hero simple"><div class="wrap"><div>
+<p class="crumb"><a href="tesla-repair.html">Tesla repair</a></p>
+<div class="bar"></div><h1 class="display">{title}.</h1>
+<p class="lead">{lead}</p>
+<div class="btns"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
+</div></div></section>
+<section class="section paper"><div class="wrap">
+<div class="rows">
+<div><h3>Signs it's time</h3><ul class="ticks">{"".join(f"<li>{x}</li>" for x in signs)}</ul></div>
+<div><h3>What we do</h3><ul class="ticks">{"".join(f"<li>{x}</li>" for x in does)}</ul></div>
+<div><h3>Good to know</h3><p>{note}</p></div>
+<div><h3>You approve first</h3><p>We send photos and a price for each item. Nothing is done until you approve it.</p></div>
+</div>
+<p class="note">Independent repair shop. Not affiliated with Tesla, Inc.</p>
+</div></section>
+<section class="section"><div class="wrap">
+<div class="head"><h2>Other Tesla services.</h2></div>
+<ul class="tsvc">{others}</ul>
+</div></section>
+{CLOSE}
+'''
+    page(f"{slug}.html", f"{title} in Las Vegas | Citea Motors", f"{title} in Las Vegas at Citea Motors. {lead}"[:300], body)
 
 # ---------------------------------------------------------------- schedule
 MAKES = "Acura Audi BMW Buick Cadillac Chevrolet Chrysler Dodge Fiat Ford Genesis GMC Honda Hyundai Infiniti Jaguar Jeep Kia Land_Rover Lexus Lincoln Lucid Mazda Mercedes-Benz Mini Mitsubishi Nissan Polestar Porsche Ram Rivian Subaru Tesla Toyota Volkswagen Volvo Other".split()
