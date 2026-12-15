@@ -739,3 +739,4 @@ a[href$="#white-glove"]::after{content:"";display:inline-block;width:9px;height:
 .mg-card .auth.sm{margin:4px 0 12px}
 .caps p .auth{display:flex;width:max-content;max-width:100%;margin:2px 0 10px}
 .caps p .auth{white-space:normal}
+.auth.under{margin:22px 0 0}
