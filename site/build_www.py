@@ -136,7 +136,8 @@ def mega_html():
                 bk = '<ul class="mg-svc">' + "".join(f'<li><a href="{h}">{t}</a></li>' for h, t in book) + '</ul>'
             else:
                 bk = '<p><a href="schedule.html">Book</a></p>' if book else ''
-            cs.append(f'<div class="mg-card">{pic}<h3><a href="{href}">{title}</a></h3>{bk}</div>')
+            badge = '<p class="auth sm">Authenticated independent Tesla repair shop</p>' if href == "tesla-repair.html" else ''
+            cs.append(f'<div class="mg-card">{pic}<h3><a href="{href}">{title}</a></h3>{badge}{bk}</div>')
         side = "".join(f'<a href="{h}">{t}</a>' for t, h in links)
         panels.append(f'<div class="mega" id="mg-{key}" hidden><div class="mg-cards{" four" if len(cards) > 3 else ""}">{"".join(cs)}</div><div class="mg-list">{side}</div></div>')
         seen, rows = set(), []
@@ -335,7 +336,7 @@ home = f'''
 <div class="head"><h2>Built for the hard jobs.</h2><p class="lead">So the everyday ones are done right.</p></div>
 <div class="caps">
 <div>{ico("service")}<h3>Service and repair</h3><p>Maintenance, brakes, suspension, alignment, A/C, engine and drivetrain work on most makes.</p><a class="link more" href="auto-repair.html">Service and repair</a></div>
-<div>{ico("ev")}<h3>Tesla and EV</h3><p>Independent service for Model 3, Y, S and X: diagnostics, A/C, suspension, brakes and electrical.</p><a class="link more" href="tesla-repair.html">Tesla and EV</a></div>
+<div>{ico("ev")}<h3>Tesla and EV</h3><p><span class="auth sm">Authenticated independent Tesla repair shop</span>Independent service for Model 3, Y, S and X: diagnostics, A/C, suspension, brakes and electrical.</p><a class="link more" href="tesla-repair.html">Tesla and EV</a></div>
 <div>{ico("diag")}<h3>Diagnostics and electrical</h3><p>Warning lights, noises and electrical faults. We find the cause before we replace a part.</p></div>
 <div>{ico("fab")}<h3>Fabrication</h3><p>CAD modeling and 3D printing in our shop. When a part is discontinued or doesn't exist, we design and make it.</p></div>
 </div>
@@ -391,17 +392,17 @@ t_rows = [
 ]
 tesla = f'''
 <section class="hero simple"><div class="wrap"><div>
+<p class="auth top">Authenticated independent Tesla repair shop</p>
 <div class="bar"></div><h1 class="display">Independent<br>Tesla service.</h1>
 <p class="lead">Service for Model 3, Model Y, Model S and Model X in Las Vegas, without the wait.</p>
 <div class="btns"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
-<p class="auth">Authenticated independent Tesla repair shop</p>
 </div></div></section>
 <section class="section paper"><div class="wrap">
-<div class="head"><h2>Tesla service and repair.</h2></div>
+<div class="head"><h2>Tesla service and repair.</h2><p class="auth">Authenticated independent Tesla repair shop</p></div>
 <div class="rows">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a, b in t_rows)}</div>
 </div></section>
 <section class="section"><div class="wrap">
-<div class="head"><h2>Tesla services.</h2></div>
+<div class="head"><h2>Tesla services.</h2><p class="auth">Authenticated independent Tesla repair shop</p></div>
 <ul class="tsvc">{"".join(f'<li><a href="{slug}.html">{ico(i, 26)}<span>{name}</span></a></li>' for slug, name, i, *_ in TESLA_SVC)}</ul>
 </div></section>
 {CLOSE}
@@ -414,6 +415,7 @@ for slug, name, i, title, lead, signs, does, note in TESLA_SVC:
     body = f'''
 <section class="hero simple"><div class="wrap"><div>
 <p class="crumb"><a href="tesla-repair.html">Tesla repair</a></p>
+<p class="auth top">Authenticated independent Tesla repair shop</p>
 <div class="bar"></div><h1 class="display">{title}.</h1>
 <p class="lead">{lead}</p>
 <div class="btns"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
@@ -428,7 +430,7 @@ for slug, name, i, title, lead, signs, does, note in TESLA_SVC:
 <p class="auth">Authenticated independent Tesla repair shop</p>
 </div></section>
 <section class="section"><div class="wrap">
-<div class="head"><h2>Other Tesla services.</h2></div>
+<div class="head"><h2>Other Tesla services.</h2><p class="auth">Authenticated independent Tesla repair shop</p></div>
 <ul class="tsvc">{others}</ul>
 </div></section>
 {CLOSE}
