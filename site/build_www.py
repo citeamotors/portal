@@ -29,6 +29,8 @@ ICON = {
  "tac": '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/><path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
  "collision": '<path d="M3 3h18v18H3z"/><path d="M7.5 12.5l3 3 6-7"/>',
 }
+from svc_data import SVC_ICON, SERVICES, APPROVE
+ICON.update(SVC_ICON)
 def ico(k, size=30): return f'<svg class="ico" width="{size}" height="{size}" viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</svg>'
 
 NAV = [("auto-repair.html", "Service"), ("tesla-repair.html", "Tesla and EV"), ("about.html", "About"), ("careers.html", "Careers"), ("contact.html", "Contact")]
@@ -99,9 +101,7 @@ TESLA_ROT, RIVIAN_ROT, LUCID_ROT = rot("tesla"), rot("rivian"), rot("lucid")
 # Photos marked None show a placeholder tile until we have the right picture.
 MEGA = [
     ("service", "Service", [
-        ("assets/hero-sti/m/01.webp", "Maintenance", "auto-repair.html", True),
-        ("assets/hero-sti/m/60.webp", "Diagnostics and repair", "auto-repair.html", True),
-        ("assets/hero-sti/m/95.webp", "Engine and performance", "auto-repair.html", True),
+        (img, cat, f"auto-repair.html#{cat.lower().replace(' ', '-')}", [(f"{x[0]}.html", x[1]) for x in items]) for cat, img, items in SERVICES
     ], [("All services", "auto-repair.html"), ("Vehicles we've serviced", "shop.html"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
     ("ev", "Tesla and EV", [
         (TESLA_ROT, "Tesla repair", "tesla-repair.html", TESLA_SVC_LINKS),
@@ -138,7 +138,7 @@ def mega_html():
                 bk = '<p><a href="schedule.html">Book</a></p>' if book else ''
             cs.append(f'<div class="mg-card">{pic}<h3><a href="{href}">{title}</a></h3>{bk}</div>')
         side = "".join(f'<a href="{h}">{t}</a>' for t, h in links)
-        panels.append(f'<div class="mega" id="mg-{key}" hidden><div class="mg-cards">{"".join(cs)}</div><div class="mg-list">{side}</div></div>')
+        panels.append(f'<div class="mega" id="mg-{key}" hidden><div class="mg-cards{" four" if len(cards) > 3 else ""}">{"".join(cs)}</div><div class="mg-list">{side}</div></div>')
         seen, rows = set(), []
         for _, title, href, _b in cards:
             if href not in seen: seen.add(href); rows.append(f'<a href="{href}">{title}</a>')
@@ -359,6 +359,7 @@ svc_rows = [
  ("Fabrication", "CAD modeling and 3D printing in our shop for parts that are discontinued or don't exist."),
 ]
 rows = "".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a, b in svc_rows)
+all_svc = "".join(f'<div class="svc-cat" id="{cat.lower().replace(' ', '-')}"><h3>{cat}</h3><ul class="tsvc">' + "".join(f'<li><a href="{x[0]}.html">{ico(x[2], 26)}<span>{x[1]}</span></a></li>' for x in items) + '</ul></div>' for cat, _, items in SERVICES)
 service = f'''
 <section class="hero simple"><div class="wrap"><div>
 <div class="bar"></div><h1 class="display">Repair done right.<br>Explained plainly.</h1>
@@ -368,6 +369,10 @@ service = f'''
 <section class="section paper"><div class="wrap">
 <div class="head"><h2>What we work on.</h2></div>
 <div class="rows">{rows}</div>
+</div></section>
+<section class="section"><div class="wrap">
+<div class="head"><h2>All services.</h2></div>
+{all_svc}
 </div></section>
 {CLOSE}
 '''
@@ -429,6 +434,33 @@ for slug, name, i, title, lead, signs, does, note in TESLA_SVC:
 {CLOSE}
 '''
     page(f"{slug}.html", f"{title} in Las Vegas | Citea Motors", f"{title} in Las Vegas at Citea Motors. {lead}"[:300], body)
+
+# ---------------------------------------------------------------- one page per service
+for cat, _, items in SERVICES:
+    for slug, name, i, title, lead, signs, does, note in items:
+        others = "".join(f'<li><a href="{s2}.html">{ico(i2, 26)}<span>{n2}</span></a></li>' for s2, n2, i2, *_ in items if s2 != slug)
+        body = f'''
+<section class="hero simple"><div class="wrap"><div>
+<p class="crumb"><a href="auto-repair.html#{cat.lower().replace(' ', '-')}">{cat}</a></p>
+<div class="bar"></div><h1 class="display">{title}.</h1>
+<p class="lead">{lead}</p>
+<div class="btns"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
+</div></div></section>
+<section class="section paper"><div class="wrap">
+<div class="rows">
+<div><h3>Signs it's time</h3><ul class="ticks">{"".join(f"<li>{x}</li>" for x in signs)}</ul></div>
+<div><h3>What we do</h3><ul class="ticks">{"".join(f"<li>{x}</li>" for x in does)}</ul></div>
+<div><h3>Good to know</h3><p>{note}</p></div>
+<div><h3>You approve first</h3><p>{APPROVE}</p></div>
+</div>
+</div></section>
+<section class="section"><div class="wrap">
+<div class="head"><h2>More {cat.lower()}.</h2></div>
+<ul class="tsvc">{others}</ul>
+</div></section>
+{CLOSE}
+'''
+        page(f"{slug}.html", f"{title} in Las Vegas | Citea Motors", f"{title} in Las Vegas at Citea Motors. {lead}"[:300], body)
 
 # ---------------------------------------------------------------- rivian and lucid
 EV_MAKES = [
