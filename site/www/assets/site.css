@@ -740,3 +740,4 @@ a[href$="#white-glove"]::after{content:"";display:inline-block;width:9px;height:
 .caps p .auth{display:flex;width:max-content;max-width:100%;margin:2px 0 10px}
 .caps p .auth{white-space:normal}
 .auth.under{margin:22px 0 0}
+.auth,.auth.sm{padding:0;border:0;background:none}
