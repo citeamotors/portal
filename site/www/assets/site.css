@@ -731,3 +731,11 @@ a[href$="#white-glove"]::after{content:"";display:inline-block;width:9px;height:
 .svc-cat{margin-top:40px}.svc-cat:first-of-type{margin-top:0}
 .svc-cat h3{font-size:20px;margin:0 0 16px;scroll-margin-top:110px}
 .svc-cat{scroll-margin-top:110px}
+.auth.top{margin:0 0 22px}
+.auth.sm{margin:6px 0 12px;padding:5px 10px 5px 8px;gap:7px;font-size:9.5px;letter-spacing:1.2px}
+.auth.sm::before{width:14px;height:14px}
+.head .auth{margin:14px 0 0}
+.auth.sm{white-space:nowrap;font-size:9px;letter-spacing:.5px}
+.mg-card .auth.sm{margin:4px 0 12px}
+.caps p .auth{display:flex;width:max-content;max-width:100%;margin:2px 0 10px}
+.caps p .auth{white-space:normal}
