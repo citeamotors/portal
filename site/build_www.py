@@ -43,8 +43,6 @@ MEGA = [
     ], [("Contact", "contact.html"), ("How it works", "index.html#how"), ("Service terms", "service-terms.html")]),
 ]
 
-EVART = {'Tesla repair': '<svg viewBox="0 0 160 90" aria-hidden="true"><path class="ev-car" d="M30 62v-9l14-4 12-12h46l14 12 14 3v10z"/><circle class="ev-wh" cx="50" cy="63" r="7"/><circle class="ev-wh" cx="112" cy="63" r="7"/><path class="ev-bolt" d="M84 20l-12 20h10l-6 16 16-22h-10l6-14z"/></svg>', 'Battery and charging': '<svg viewBox="0 0 160 90" aria-hidden="true"><rect class="ev-bat" x="42" y="30" width="70" height="32" rx="4"/><path class="ev-bat" d="M112 40h6v12h-6"/><rect class="ev-cell c1" x="48" y="36" width="12" height="20"/><rect class="ev-cell c2" x="63" y="36" width="12" height="20"/><rect class="ev-cell c3" x="78" y="36" width="12" height="20"/><rect class="ev-cell c4" x="93" y="36" width="12" height="20"/></svg>', 'Hybrid service': '<svg viewBox="0 0 160 90" aria-hidden="true"><circle class="ev-ring" cx="80" cy="45" r="24"/><path class="ev-arc" d="M80 21a24 24 0 0 1 24 24"/><path class="ev-bolt" d="M83 30l-9 15h7l-4 13 12-17h-7l4-11z"/></svg>'}
-
 LANDING = {"service": "auto-repair.html", "ev": "tesla-repair.html"}
 
 def mega_html():
@@ -55,10 +53,10 @@ def mega_html():
         btns.append(f'<button class="nv" type="button" aria-expanded="false" aria-controls="mg-{key}"{dh}>{label}</button>')
         cs = []
         for img, title, ls in cards:
-            pic = f'<img src="{img}" alt="" loading="lazy" width="1000" height="563">' if img else (f'<span class="mg-ph ev-ph" aria-hidden="true">{EVART[title]}</span>' if title in EVART else '<span class="mg-ph" aria-hidden="true">Photo</span>')
+            pic = f'<img src="{img}" alt="" loading="lazy" width="1000" height="563">' if img else '<span class="mg-ph" aria-hidden="true">Photo</span>'
             cs.append(f'<div class="mg-card">{pic}<h3>{title}</h3><p>' + "".join(f'<a href="{h}">{t}</a>' for t, h in ls) + '</p></div>')
         side = "".join(f'<a href="{h}">{t}</a>' for t, h in links)
-        panels.append(f'<div class="mega{" mg-ev" if key == "ev" else ""}" id="mg-{key}" hidden><div class="mg-cards">{"".join(cs)}</div><div class="mg-list">{side}</div></div>')
+        panels.append(f'<div class="mega" id="mg-{key}" hidden><div class="mg-cards">{"".join(cs)}</div><div class="mg-list">{side}</div></div>')
         seen, rows = set(), []
         for _, title, ls in cards:
             if ls[0][1] not in seen: seen.add(ls[0][1]); rows.append(f'<a href="{ls[0][1]}">{title}</a>')

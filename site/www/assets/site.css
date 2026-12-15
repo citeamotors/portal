@@ -686,34 +686,3 @@ a[href$="#white-glove"]::after{content:"";display:inline-block;width:9px;height:
 @keyframes mgSide{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
 @keyframes mgLine{from{border-left-color:transparent}to{border-left-color:var(--mist)}}
 
-/* ---------- Tesla and EV panel: electric */
-.mega.mg-ev{--volt:#38C8FF;background:#0E1013;background-image:linear-gradient(rgba(56,200,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(56,200,255,.06) 1px,transparent 1px),radial-gradient(70% 120% at 20% 0%,rgba(56,200,255,.14),transparent 60%);background-size:28px 28px,28px 28px,100% 100%;border-color:#1D2229;color:#fff;overflow:hidden}
-.mega.mg-ev::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--volt),#fff,var(--volt),transparent);background-size:50% 100%;background-repeat:no-repeat;box-shadow:0 0 14px var(--volt)}
-.mg-ev .mg-card h3{color:#fff}
-.mg-ev .mg-card:hover h3{color:var(--volt)}
-.mg-ev .mg-card p a{color:#B9C4CF}
-.mg-ev .mg-card p a:hover{color:var(--volt)}
-.mg-ev .mg-list{border-left-color:#262C34}
-.mg-ev .mg-list a{color:#fff}
-.mg-ev .mg-list a:hover{color:var(--volt)}
-.mg-ev .mg-list a::before{background:var(--volt);box-shadow:0 0 8px var(--volt)}
-.mg-ev .ev-ph{background:radial-gradient(60% 80% at 50% 50%,rgba(56,200,255,.16),rgba(14,16,19,0) 70%),#13171C;border:1px solid #232A33;box-shadow:inset 0 0 30px rgba(56,200,255,.08)}
-.mg-ev .mg-card:hover .ev-ph{border-color:rgba(56,200,255,.55);box-shadow:inset 0 0 30px rgba(56,200,255,.18),0 0 24px -6px rgba(56,200,255,.6)}
-.ev-ph svg{width:72%;height:auto;fill:none;stroke:#DDE6EE;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ev-ph .ev-wh{fill:#DDE6EE;stroke:none}
-.ev-ph .ev-bolt{fill:var(--volt);stroke:none;filter:drop-shadow(0 0 6px var(--volt))}
-.ev-ph .ev-cell{fill:var(--volt);stroke:none;opacity:.18}
-.ev-ph .ev-ring{stroke:#3A4450}
-.ev-ph .ev-arc{stroke:var(--volt);filter:drop-shadow(0 0 4px var(--volt))}
-.ev-ph .ev-arc{transform-origin:80px 45px;transform-box:view-box}
-@media (prefers-reduced-motion:no-preference){
-  .mega.mg-ev:not([hidden])::before{animation:volt 2.6s linear infinite}
-  .ev-ph .ev-bolt{animation:zap 2.4s ease-in-out infinite}
-  .ev-ph .c1{animation:cell 2.4s infinite 0s}.ev-ph .c2{animation:cell 2.4s infinite .25s}.ev-ph .c3{animation:cell 2.4s infinite .5s}.ev-ph .c4{animation:cell 2.4s infinite .75s}
-  .ev-ph .ev-arc{animation:spin 2.2s linear infinite}
-}
-@keyframes volt{from{background-position:-60% 0}to{background-position:160% 0}}
-@keyframes zap{0%,70%,100%{opacity:1}74%{opacity:.25}78%{opacity:1}82%{opacity:.4}}
-@keyframes cell{0%{opacity:.18}20%,70%{opacity:1}100%{opacity:.18}}
-@keyframes spin{to{transform:rotate(360deg)}}
-.top .nv[aria-controls=mg-ev][aria-expanded=true]{color:#0A9FD8}
