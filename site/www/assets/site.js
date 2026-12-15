@@ -381,3 +381,39 @@
     setTimeout(function(){ show(); setInterval(show, 3600000); }, 3600000 - Date.now() % 3600000 + 500);
   });
 })();
+
+/* Text changes owners make in the team portal (Edit website). Shown right away from
+   Supabase; the deploy also writes them into the pages. */
+(function(){
+  var els = document.querySelectorAll("[data-e]"); if (!els.length) return;
+  var SB = "https://asobgojrhatjpazgwnjp.supabase.co", KEY = "sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9";
+  var page = location.pathname.split("/").pop() || "index.html";
+  var esc = function(s){ return String(s).replace(/[&<>]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); };
+  var clean = function(h){
+    var t = document.createElement("template"); t.innerHTML = String(h); var out = "";
+    (function walk(n){ Array.prototype.forEach.call(n.childNodes, function(c){
+      if (c.nodeType === 3) out += esc(c.nodeValue);
+      else if (c.nodeType === 1){ var g = c.tagName.toLowerCase();
+        if (g === "br") out += "<br>";
+        else if (g === "b" || g === "strong" || g === "em"){ out += "<" + g + ">"; walk(c); out += "</" + g + ">"; }
+        else walk(c); }
+    }); })(t.content);
+    return out;
+  };
+  window.citeaClean = clean;
+  var apply = function(rows){
+    var mine = {}, all = {};
+    (rows || []).forEach(function(r){ if (r.page === page) mine[r.k] = r.html; else if (r.page === "*") all[r.k] = r.html; });
+    Array.prototype.forEach.call(els, function(el){
+      if (!el.hasAttribute("data-orig")) el.setAttribute("data-orig", el.innerHTML);
+      var k = el.getAttribute("data-e"), v = k in mine ? mine[k] : k in all ? all[k] : null;
+      var h = v == null ? el.getAttribute("data-orig") : clean(v);
+      if (el.innerHTML !== h) el.innerHTML = h;
+    });
+  };
+  try { var c = JSON.parse(localStorage.getItem("citea-edits") || "null"); if (c) apply(c); } catch(e){}
+  fetch(SB + "/rest/v1/site_content?select=k,page,html", {headers: {apikey: KEY, Authorization: "Bearer " + KEY}})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(rows){ if (!rows) return; try { localStorage.setItem("citea-edits", JSON.stringify(rows)); } catch(e){} apply(rows); })
+    .catch(function(){});
+})();

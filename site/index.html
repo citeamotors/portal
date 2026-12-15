@@ -1615,6 +1615,12 @@
     .td-tech.k0 .td-dot{animation:demoLive 1.6s ease-in-out infinite}
   }
   @keyframes tdGrow{from{transform:scaleX(0)}}
+
+  /* edit website */
+  .se-wrap{border:1px solid var(--hairline);background:#E9E9E6;display:flex;justify-content:center}
+  .se-wrap iframe{display:block;width:100%;height:calc(100vh - 290px);min-height:520px;border:0;background:#fff}
+  .se-wrap.phone{padding:16px 0}.se-wrap.phone iframe{width:390px;max-width:100%;height:min(780px,calc(100vh - 320px));box-shadow:0 10px 30px rgba(0,0,0,.15)}
+  .se select{min-height:40px}
 </style>
 <style id="signal-electric-layer">
 /* ================= Signal Electric (demo): your brand colors, Clean Electric's flat solid structure ================= */
@@ -2897,6 +2903,7 @@ html.lg .btn:hover::after{opacity:1}
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     jobs:'<path d="M9 5h11M9 12h11M9 19h11"/><path d="M3.5 5l1.5 1.5L7.5 4M3.5 12l1.5 1.5 2.5-2.5M3.5 19l1.5 1.5 2.5-2.5"/>',
     forsale:'<path d="M5 16l1.5-5h11l1.5 5"/><rect x="3" y="16" width="18" height="3"/><path d="M7 19v2M17 19v2"/><path d="M14 3h6v6l-6 6-6-6z" opacity=".0"/>',
+    siteedit:'<path d="M3 4h18v16H3z"/><path d="M3 8h18"/><path d="M9 17l1-3 5.5-5.5 2 2L12 16z"/>',
     leads:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
     collision:'<rect x="3" y="4" width="5" height="16"/><rect x="10" y="4" width="5" height="11"/><rect x="17" y="4" width="4" height="7"/>',
     bodyjobs:'<path d="M4 15l2-5h12l2 5"/><rect x="3" y="15" width="18" height="4"/><path d="M9 6l3-3 3 3"/>',
@@ -2908,7 +2915,7 @@ html.lg .btn:hover::after{opacity:1}
     earnings:'<rect x="2" y="6" width="20" height="13"/><circle cx="12" cy="12.5" r="3"/><path d="M6 9.5v6M18 9.5v6"/>'
   };
   const SHORT_TITLES = {wip:"In Progress",forsale:"For Sale",leads:"Leads",collision:"Collision",bodyjobs:"Body Jobs"};
-  const TITLES = {today:"Today",inbox:"Messages",settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",aiuse:"AI Activity",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Cars for Sale",leads:"Website Leads",team:"Team",earnings:"Earnings"};
+  const TITLES = {today:"Today",inbox:"Messages",settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",aiuse:"AI Activity",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Cars for Sale",leads:"Website Leads",siteedit:"Edit Website",team:"Team",earnings:"Earnings"};
   let chromeTick=null;
 
   const roleLabel=u=>{ const r=roleOfU(u); return r?r.name:u.dbRole==="owner"?"Owner":u.dbRole==="gm"?"Manager":"Technician"; };
@@ -2923,7 +2930,7 @@ html.lg .btn:hover::after{opacity:1}
     const mgr = me.role==="manager";
     TITLES.reports=me.finance?"Accounting":"Reports";
     const groups = (mgr
-      ? [["Shop",["today","wip","calendar","board","customers","inventory","parts",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),...(worksOnCars(me)&&me.dbRole!=="owner"?[["My work",["jobs"]]]:[]),["Website",["forsale","leads"]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[]),"aiuse"]]]
+      ? [["Shop",["today","wip","calendar","board","customers","inventory","parts",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),...(worksOnCars(me)&&me.dbRole!=="owner"?[["My work",["jobs"]]]:[]),["Website",["forsale","leads",...(me.dbRole==="owner"?["siteedit"]:[])]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[]),"aiuse"]]]
       : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","inbox","parts","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr&&(canPage("team")||canPage("timesheets"))||k==="logins"||k==="aiuse"&&mgr&&canPage("team")||(k!=="team"&&k!=="aiuse"&&canPage(k)))]).filter(([g,keys])=>keys.length);
     $("#tabs").innerHTML = groups.map(([g,keys])=>`<div class="sect">${g}</div>`+keys.map(k=>
       `<button data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${TITLES[k]}</span>${k==="leads"?'<span class="count red hidden" id="leadCount"></span>':""}${k==="wip"?'<span class="count" id="wipCount"></span>':""}${k==="parts"?'<span class="count red hidden" id="partsCount"></span>':""}${k==="inbox"?'<span class="count red hidden" id="msgCount"></span>':""}</button>`).join("")).join("");
@@ -2968,7 +2975,7 @@ html.lg .btn:hover::after{opacity:1}
     renderAlerts();
   }
   // ---- page links: every section and work order has its own address (#accounting, #wo/362) so refresh, back and bookmarks work
-  const SLUGS={wip:"work-in-progress",board:"tech-board",forsale:"cars-for-sale",clock:"time-clock",bodyjobs:"body-jobs",logins:"logins",aiuse:"ai-activity"};
+  const SLUGS={wip:"work-in-progress",board:"tech-board",forsale:"cars-for-sale",siteedit:"edit-website",clock:"time-clock",bodyjobs:"body-jobs",logins:"logins",aiuse:"ai-activity"};
   const slugOf=t=>t==="reports"?(me&&me.finance?"accounting":"reports"):(SLUGS[t]||t);
   const tabOfSlug=x=>{ if(x==="accounting"||x==="reports") return "reports"; const k=Object.keys(SLUGS).find(k=>SLUGS[k]===x); return k||x; };
   let routeQuiet=false;
@@ -2980,7 +2987,7 @@ html.lg .btn:hover::after{opacity:1}
     const [ ,a,b]=m;
     if(a==="wo"&&b){ const x=decodeURIComponent(b); const j=db.jobs.find(j=>String(j.number)===x||j.id===x); if(j&&me.role==="manager"){ openWO(j.id); return true; } return false; }
     const t=tabOfSlug(a);
-    const known=["today","inbox","wip","calendar","board","customers","inventory","reports","collision","forsale","leads","team","clock","training","logins","aiuse","settings","timesheets","earnings","jobs","bodyjobs"];
+    const known=["today","inbox","wip","calendar","board","customers","inventory","reports","collision","forsale","leads","siteedit","team","clock","training","logins","aiuse","settings","timesheets","earnings","jobs","bodyjobs"];
     if(!known.includes(t)) return false;
     if(me.role!=="manager"&&t!=="settings"&&!document.querySelector(`#tabs button[data-tab="${t}"]`)) return false;
     if(t==="reports"&&b&&REP_CATS.some(c=>c[0]===b)) viewReports.cat=b;
@@ -2998,6 +3005,8 @@ html.lg .btn:hover::after{opacity:1}
     if(me&&t==="team"&&!canPage("team")&&me.role==="manager") t="timesheets";
     if(me&&t==="timesheets"&&me.role==="manager"&&!canPage("timesheets")) t="clock";
     if(me&&t!=="settings"&&t!=="timesheets"&&t!=="earnings"&&!canPage(t)){ const f=document.querySelector("#tabs button[data-tab]"); if(f&&f.dataset.tab!==t) t=f.dataset.tab; }
+    if(me&&t==="siteedit"&&me.dbRole!=="owner") t="wip";
+    if(tab==="siteedit"&&t!=="siteedit"&&viewSite.pending&&Object.keys(viewSite.pending).length&&!confirm("You have website changes that aren't saved. Leave anyway?")) return;
     if(t==="jobs") viewJobs.open=null;
     if(tab==="jobs") wsOpenId=null;
     if(woCtl&&woCtl.flush){ try{ woCtl.flush(); }catch(e){} }
@@ -3006,7 +3015,7 @@ html.lg .btn:hover::after{opacity:1}
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t||(b.dataset.tab==="team"&&(t==="timesheets"||t==="earnings"))));
     $("#pageTitle").textContent = (innerWidth<=480&&SHORT_TITLES[t])||TITLES[t]||"";
     document.querySelector(".topbar").classList.remove("search-open");
-    ({today:viewToday,inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,aiuse:viewAiUse,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
+    ({today:viewToday,inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,aiuse:viewAiUse,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,siteedit:viewSite,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
     updateChrome(); window.scrollTo(0,0); if(!show.bg){ viewIn(); logAct("page",TITLES[t]||t); }
     setRoute("#"+slugOf(t)+(t==="reports"&&viewReports.cat?"/"+viewReports.cat:""));
   }
@@ -3697,6 +3706,86 @@ html.lg .btn:hover::after{opacity:1}
     draw();
   }
   const LEAD_KIND={contact:"Message",availability:"Car question",trade:"Sell / trade",service:"Service request",test_drive:"Test drive",job_application:"Job application"};
+  /* ---------- edit website (owners) ----------
+     Shows a page of citeamotors.com with every text element clickable. Saved changes go to
+     site_content; the site shows them right away and the next deploy writes them into the pages. */
+  function viewSite(){
+    if(!me||me.dbRole!=="owner"){ show("wip"); return; }
+    const S=viewSite;
+    if(!S.pages){
+      $("#view").innerHTML='<div class="card"><div class="empty">Loading…</div></div>';
+      Promise.all([fetch("www/sitemap.xml",{cache:"no-store"}).then(r=>r.ok?r.text():"").catch(()=>""),sb.from("site_content").select("k,page,html,original,updated_at")]).then(([xml,res])=>{
+        const names=[...String(xml).matchAll(/<loc>[^<]*?\/([a-z0-9-]*\.html)?<\/loc>/g)].map(m=>m[1]||"index.html");
+        S.pages=[...new Set(["index.html",...names])]; S.rows=(res&&res.data)||[]; S.pending={};
+        if(res&&res.error) toast("Couldn't load website changes: "+res.error.message);
+        if(tab==="siteedit") viewSite();
+      });
+      return;
+    }
+    S.page=S.page||"index.html"; S.device=S.device||"desk"; S.pending=S.pending||{};
+    const label=f=>f==="index.html"?"Home":f.replace(/\.html$/,"").replace(/-/g," ").replace(/^./,c=>c.toUpperCase()).replace(/\bac\b/i,"A/C").replace(/\babs\b/i,"ABS").replace(/\btpms\b/i,"TPMS").replace(/\bev\b/i,"EV").replace(/\b12v\b/i,"12V");
+    $("#view").innerHTML=`<div class="card se">
+      <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <select id="sePage" aria-label="Page" style="width:auto;min-width:240px">${S.pages.map(f=>`<option value="${esc(f)}"${f===S.page?" selected":""}>${esc(label(f))}</option>`).join("")}</select>
+        <span class="spacer"></span><div class="jtabs" style="margin:0">${[["desk","Computer"],["phone","Phone"]].map(([k,l])=>`<button type="button" data-sedev="${k}" class="${S.device===k?"on":""}">${l}</button>`).join("")}</div>
+        <a class="btn ghost sm" id="seOpen" href="www/${esc(S.page)}" target="_blank" rel="noopener">Open page</a></div>
+      <p class="muted" style="margin:0 0 10px;font-size:13.5px">Click any text on the page to change it. Press Enter when you're done with a line (Shift + Enter starts a new line). Nothing changes on the website until you press Save.</p>
+      <div class="row se-bar" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <span class="muted" style="font-size:13.5px">Apply changes to</span><div class="jtabs" style="margin:0">${[["all","Every page with this text"],["one","This page only"]].map(([k,l])=>`<button type="button" data-sescope="${k}" class="${(S.everywhere!==false)===(k==="all")?"on":""}">${l}</button>`).join("")}</div>
+        <span class="spacer"></span><span class="muted" id="seN" style="font-size:13px"></span>
+        <button class="btn ghost sm" type="button" id="seDiscard">Discard</button><button class="btn sm" type="button" id="seSave">Save changes</button></div>
+      <div class="se-wrap ${S.device}"><iframe id="seFrame" title="Website page being edited" src="www/${esc(S.page)}?edit=1"></iframe></div>
+      <div id="seList" style="margin-top:14px"></div></div>`;
+    const fr=$("#seFrame");
+    const base=(k,el)=>{ const r=S.rows.find(x=>x.k===k&&x.page===S.page)||S.rows.find(x=>x.k===k&&x.page==="*"); return r?r.html:el.getAttribute("data-orig"); };
+    const clean=h=>{ const w=fr.contentWindow; return w&&w.citeaClean?w.citeaClean(h):String(h); };
+    const txt=h=>{ const d=document.createElement("div"); d.innerHTML=String(h).replace(/<br>/g," "); return d.textContent.trim(); };
+    const count=()=>{ const n=Object.keys(S.pending).length; $("#seN").textContent=n?n+(n===1?" change not saved":" changes not saved"):"No unsaved changes"; $("#seSave").disabled=!n; $("#seDiscard").disabled=!n; };
+    const paint=()=>{ const d=fr.contentDocument; if(!d) return;
+      d.querySelectorAll("[data-e]").forEach(el=>{ if(!el.hasAttribute("data-orig")) el.setAttribute("data-orig",el.innerHTML); const k=el.dataset.e, p=S.pending[k];
+        const h=clean(p?p.html:base(k,el)); if(el.innerHTML!==h&&d.activeElement!==el) el.innerHTML=h; el.classList.toggle("se-dirty",!!p); });
+      const keys=new Set([...d.querySelectorAll("[data-e]")].map(e=>e.dataset.e)), mine=S.rows.filter(r=>keys.has(r.k)&&(r.page===S.page||r.page==="*"));
+      $("#seList").innerHTML=mine.length?`<h3 style="margin:0 0 8px">Changed on this page</h3>${mine.map(r=>`<div class="row" style="gap:10px;padding:8px 0;border-top:1px solid var(--hairline);flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>${esc(txt(r.html).slice(0,120))}</b><div class="muted" style="font-size:12.5px">Was: ${esc(txt(r.original||"").slice(0,120))} · ${r.page==="*"?"every page":"this page only"}</div></div><button class="btn ghost sm" type="button" data-seundo="${esc(r.k)}|${esc(r.page)}">Put back the original</button></div>`).join("")}`:"";
+      count(); };
+    fr.onload=()=>{ const d=fr.contentDocument; if(!d) return;
+      const st=d.createElement("style"); st.textContent="[data-e]{cursor:text;outline:1px dashed transparent;outline-offset:3px;transition:outline-color .15s}[data-e]:hover{outline-color:#D40000}[data-e][contenteditable]{outline:2px solid #D40000;cursor:text}[data-e].se-dirty{outline:2px solid #1D9BF0}.reveal,[data-reveal]{opacity:1!important;transform:none!important}";
+      d.head.appendChild(st); paint();
+      let before="";
+      d.addEventListener("click",e=>{ const el=e.target.closest("[data-e]");
+        if(el){ e.preventDefault(); e.stopPropagation(); if(el.isContentEditable) return; before=el.innerHTML; el.setAttribute("contenteditable","true"); el.focus(); return; }
+        const a=e.target.closest("a"); if(a){ e.preventDefault(); const f=(a.getAttribute("href")||"").split(/[?#]/)[0]; if(S.pages.includes(f)){ S.page=f; viewSite(); } }
+      },true);
+      d.addEventListener("submit",e=>e.preventDefault(),true);
+      d.addEventListener("keydown",e=>{ const el=e.target.closest&&e.target.closest("[data-e][contenteditable]"); if(!el) return;
+        if(e.key==="Enter"){ e.preventDefault(); if(e.shiftKey) d.execCommand("insertLineBreak"); else el.blur(); }
+        if(e.key==="Escape"){ el.innerHTML=before; el.blur(); } },true);
+      d.addEventListener("paste",e=>{ if(!e.target.closest||!e.target.closest("[data-e][contenteditable]")) return; e.preventDefault(); d.execCommand("insertText",false,(e.clipboardData||window.clipboardData).getData("text/plain")); },true);
+      d.addEventListener("focusout",e=>{ const el=e.target.closest&&e.target.closest("[data-e]"); if(!el||!el.isContentEditable) return;
+        el.removeAttribute("contenteditable"); const k=el.dataset.e, v=clean(el.innerHTML).replace(/(<br>)+$/,"");
+        if(!txt(v)){ toast("Text can't be empty. Put back what was there."); el.innerHTML=before; return; }
+        if(v===clean(base(k,el))) delete S.pending[k]; else S.pending[k]={html:v,original:el.getAttribute("data-orig")};
+        d.querySelectorAll(`[data-e="${k}"]`).forEach(o=>{ if(o!==el) o.innerHTML=v; }); paint(); },true);
+    };
+    $("#sePage").onchange=e=>{ if(Object.keys(S.pending).length&&!confirm("You have changes that aren't saved. Leave this page anyway?")){ e.target.value=S.page; return; } S.pending={}; S.page=e.target.value; viewSite(); };
+    document.querySelectorAll("[data-sescope]").forEach(b=>b.onclick=()=>{ S.everywhere=b.dataset.sescope==="all"; document.querySelectorAll("[data-sescope]").forEach(x=>x.classList.toggle("on",x===b)); });
+    document.querySelectorAll("[data-sedev]").forEach(b=>b.onclick=()=>{ S.device=b.dataset.sedev; document.querySelectorAll("[data-sedev]").forEach(x=>x.classList.toggle("on",x===b)); $(".se-wrap").className="se-wrap "+S.device; });
+    $("#seDiscard").onclick=()=>{ S.pending={}; paint(); };
+    $("#seSave").onclick=async()=>{ const b=$("#seSave"); b.disabled=true; b.textContent="Saving…";
+      const scope=S.everywhere!==false?"*":S.page, now=new Date().toISOString();
+      const rows=Object.entries(S.pending).map(([k,p])=>({k,page:scope,html:p.html,original:p.original,updated_at:now}));
+      let {error}=await sb.from("site_content").upsert(rows,{onConflict:"k,page"});
+      if(!error&&scope==="*"){ const ks=rows.map(r=>r.k); const del=S.rows.filter(r=>ks.includes(r.k)&&r.page===S.page); if(del.length) ({error}=await sb.from("site_content").delete().eq("page",S.page).in("k",ks)); }
+      b.textContent="Save changes";
+      if(error){ toast("Couldn't save: "+error.message); count(); return; }
+      const res=await sb.from("site_content").select("k,page,html,original,updated_at"); if(res.data) S.rows=res.data;
+      logAct("website",rows.length+" text change"+(rows.length===1?"":"s")+" on "+label(S.page)); S.pending={}; paint();
+      toast("Saved. The change is live on citeamotors.com now."); };
+    $("#seList").onclick=async e=>{ const b=e.target.closest("[data-seundo]"); if(!b) return; const [k,page]=b.dataset.seundo.split("|");
+      b.disabled=true; const {error}=await sb.from("site_content").delete().eq("k",k).eq("page",page);
+      if(error){ toast("Couldn't put it back: "+error.message); b.disabled=false; return; }
+      S.rows=S.rows.filter(r=>!(r.k===k&&r.page===page)); delete S.pending[k]; paint(); toast("Put back. The original text is live again."); };
+    count();
+  }
   function viewLeads(){
     if(!web.leads){ $("#view").innerHTML='<div class="card"><div class="empty">Loading\u2026</div></div>'; loadWeb().then(()=>{ if(tab==="leads") viewLeads(); }); return; }
     const f=viewLeads.f||"new", list=web.leads.filter(l=>f==="all"||l.status===f);
