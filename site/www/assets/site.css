@@ -742,3 +742,6 @@ a[href$="#white-glove"]::after{content:"";display:inline-block;width:9px;height:
 .auth.under{margin:22px 0 0}
 .auth,.auth.sm{padding:0;border:0;background:none}
 .auth::before{width:26px;height:26px}.auth{gap:12px}.auth.sm::before{width:20px;height:20px}.auth.sm{gap:8px}
+
+/* Phones: the bottom bar already has Schedule a service, so the menu does not repeat it */
+@media (max-width:820px){.msheet .btn{display:none}.msheet{padding-bottom:12px}}
