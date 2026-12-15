@@ -21,7 +21,7 @@ ICON = {
 }
 def ico(k, size=30): return f'<svg class="ico" width="{size}" height="{size}" viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</svg>'
 
-NAV = [("auto-repair.html", "Service"), ("tesla-repair.html", "Tesla and EV"), ("index.html#how", "How it works"), ("about.html", "About"), ("careers.html", "Careers"), ("contact.html", "Contact")]
+NAV = [("auto-repair.html", "Service"), ("tesla-repair.html", "Tesla and EV"), ("about.html", "About"), ("careers.html", "Careers"), ("contact.html", "Contact")]
 
 # Header menu: each item opens a panel of cards (photo, title, links) and a list of links on the right.
 # Photos marked None show a placeholder tile until we have the right picture.
@@ -30,17 +30,17 @@ MEGA = [
         ("assets/hero-sti/m/01.webp", "Maintenance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
         ("assets/hero-sti/m/60.webp", "Diagnostics and repair", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
         ("assets/hero-sti/m/95.webp", "Engine and performance", [("Learn", "auto-repair.html"), ("Book", "schedule.html")]),
-    ], [("All services", "auto-repair.html"), ("Vehicles we've serviced", "shop.html"), ("How it works", "index.html#how"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
+    ], [("All services", "auto-repair.html"), ("Vehicles we've serviced", "shop.html"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
     ("ev", "Tesla and EV", [
-        (None, "Tesla repair", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
+        ("assets/menu/tesla-lineup.webp", "Tesla repair", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
         (None, "Battery and charging", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
         (None, "Hybrid service", [("Learn", "tesla-repair.html"), ("Book", "schedule.html")]),
-    ], [("Tesla and EV service", "tesla-repair.html"), ("How it works", "index.html#how"), ("White glove offering", "schedule.html#white-glove")]),
+    ], [("Tesla and EV service", "tesla-repair.html"), ("White glove offering", "schedule.html#white-glove")]),
     ("more", "More", [
         (None, "Vehicles we've serviced", [("See the vehicles", "shop.html")]),
         (None, "About Citea Motors", [("Learn", "about.html")]),
         (None, "Careers", [("Open roles", "careers.html")]),
-    ], [("Contact", "contact.html"), ("How it works", "index.html#how"), ("Service terms", "service-terms.html")]),
+    ], [("Contact", "contact.html"), ("Service terms", "service-terms.html")]),
 ]
 
 LANDING = {"service": "auto-repair.html", "ev": "tesla-repair.html"}
