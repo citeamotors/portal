@@ -7,6 +7,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  # Hourly, so text owners change in the portal (Edit website) gets written into the pages for search engines.
+  # Visitors see those changes right away either way.
+  schedule:
+    - cron: "23 * * * *"
 
 permissions:
   contents: read
@@ -25,6 +29,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Write website text changes from the team portal into the pages
+        env:
+          SB: https://asobgojrhatjpazgwnjp.supabase.co
+          KEY: sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9
+        run: |
+          if curl -sf -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "$SB/rest/v1/site_content?select=k,page,html" -o site/www_src/edits.json; then
+            echo "$(python3 -c 'import json;print(len(json.load(open("site/www_src/edits.json"))))') text changes"
+            python3 site/build_www.py
+          else
+            echo "Couldn't read website changes; publishing the pages as they are."
+            rm -f site/www_src/edits.json
+          fi
       - name: Build the demo portal (sample data only, runs in the visitor's browser)
         run: python3 tools/demo/build_demo.py
       - name: Check portal files

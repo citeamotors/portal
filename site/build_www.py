@@ -161,6 +161,53 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 def _ver(rel):
     return hashlib.md5(open(os.path.join(_HERE, "www", rel), "rb").read()).hexdigest()[:8]
 
+# ---------------------------------------------------------------- owner edits
+# Owners change website text from the team portal (Edit website). Every plain text
+# element in the page body and footer gets data-e, a key made from its original text.
+# The portal saves changes to Supabase (site_content); site.js shows them right away,
+# and the deploy writes them into the pages (www_src/edits.json) so search engines see them.
+import html as _html
+_EDITS = {}
+try:
+    for _r in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "www_src/edits.json"))):
+        _EDITS[(_r["page"], _r["k"])] = _r["html"]
+except (OSError, ValueError, KeyError, TypeError):
+    pass
+
+def _clean(h):
+    out = []
+    for part in re.split(r"(<[^>]*>)", str(h)):
+        if part.startswith("<"):
+            t = re.fullmatch(r"<\s*(/?)\s*(br|b|strong|em)\b[^>]*>", part, re.I)
+            if t: out.append("<br>" if t.group(2).lower() == "br" else f"<{t.group(1)}{t.group(2).lower()}>")
+        else:
+            out.append(_html.escape(_html.unescape(part), quote=False))
+    return "".join(out)
+
+_INNER = r"((?:[^<]|<br>|</?(?:b|strong|em)>)*?)"
+_EL = re.compile(r"<(h1|h2|h3|h4|p|li|td|th|dt|dd|figcaption)((?:\s[^>]*)?)>" + _INNER + r"</\1>")
+_BTN = re.compile(r'<a((?:\s[^>]*)?\sclass="(?:btn|link)\b[^"]*"[^>]*)>([^<]+)</a>')
+
+def editable(fname, html):
+    a = html.find("<main>"); b = html.find("</footer>")
+    if a < 0 or b < 0: return html
+    def key(inner, attrs, rebuild):
+        if " id=" in attrs or "data-e" in attrs or "data-noedit" in attrs or not re.search(r"[A-Za-z]", inner): return None
+        k = hashlib.md5(inner.encode()).hexdigest()[:10]
+        new = _EDITS.get((fname, k), _EDITS.get(("*", k)))
+        extra = f' data-e="{k}"'
+        if new is not None and _clean(new) != inner:
+            extra += f' data-orig="{_html.escape(inner)}"'; inner = _clean(new)
+        return rebuild(attrs + extra, inner)
+    def el(m):
+        tag, attrs, inner = m.group(1), m.group(2) or "", m.group(3)
+        return key(inner, attrs, lambda at, inn: f"<{tag}{at}>{inn}</{tag}>") or m.group(0)
+    def btn(m):
+        attrs, inner = m.group(1), m.group(2)
+        return key(inner, attrs, lambda at, inn: f"<a{at}>{inn}</a>") or m.group(0)
+    mid = _BTN.sub(btn, _EL.sub(el, html[a:b]))
+    return html[:a] + mid + html[b:]
+
 def page(fname, title, desc, body, ld=False):
     nav, panels, sheet = mega_html()
     ldtag = f'<script type="application/ld+json">{json.dumps(LD, separators=(",", ":"))}</script>\n' if ld else ""
@@ -216,7 +263,7 @@ def page(fname, title, desc, body, ld=False):
 </body>
 </html>
 '''
-    open(os.path.join(W, fname), "w").write(html)
+    open(os.path.join(W, fname), "w").write(editable(fname, html))
 
 VISIT = f'''<section class="section" id="visit"><div class="wrap split">
 <div><h2>3274 Palm Parkway</h2><p class="lead" style="margin-top:12px">Las Vegas, NV 89104. Or skip the trip and we'll come to you.</p>
