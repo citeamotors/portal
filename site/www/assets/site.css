@@ -686,3 +686,31 @@ a[href$="#white-glove"]::after{content:"";display:inline-block;width:9px;height:
 @keyframes mgSide{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
 @keyframes mgLine{from{border-left-color:transparent}to{border-left-color:var(--mist)}}
 
+
+/* Menu cards: photo and title link through; Tesla repair photo rotates */
+.mg-pic{display:block;position:relative;overflow:hidden;aspect-ratio:16/9;background:#fff}
+.mg-pic img,.mg-pic .mg-ph{width:100%;height:100%;object-fit:cover}
+.mg-card h3 a{color:inherit;text-decoration:none}
+.mg-rot img{position:absolute;inset:0;opacity:0;transition:opacity .9s ease,transform .7s var(--ease)}
+.mg-rot img.on{opacity:1}
+.mg-svc{list-style:none;margin:2px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;text-align:left}
+.mg-svc a{display:block;font-size:13px;line-height:1.35;color:var(--graphite);text-decoration:none;padding-left:12px;position:relative;transition:color .2s}
+.mg-svc a::before{content:"";position:absolute;left:0;top:.55em;width:5px;height:5px;background:var(--red)}
+.mg-svc a:hover{color:var(--ink)}
+
+/* Tesla service list and pages */
+.tsvc{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;border-top:2px solid var(--ink)}
+.tsvc a{display:flex;align-items:center;gap:18px;padding:20px 0;border-bottom:1px solid var(--mist);color:var(--ink);text-decoration:none;font-size:18px;font-weight:500;transition:color .2s,padding .3s var(--ease)}
+.tsvc .ico{color:var(--red);flex:none;stroke-width:1.6}
+.tsvc a::after{content:"→";margin-left:auto;color:var(--steel);transition:transform .3s var(--ease),color .2s}
+.tsvc a:hover{color:var(--red);padding-left:6px}
+.tsvc a:hover::after{transform:translateX(4px);color:var(--red)}
+.crumb{margin:0 0 18px;font-family:var(--mono);font-size:12px;letter-spacing:2px;text-transform:uppercase}
+.crumb a{color:var(--steel);text-decoration:none}
+.crumb a::before{content:"← "}
+.crumb a:hover{color:var(--red)}
+.ticks{list-style:none;margin:0;padding:0}
+.ticks li{position:relative;padding:0 0 10px 22px;color:var(--graphite)}
+.ticks li::before{content:"";position:absolute;left:0;top:.6em;width:8px;height:8px;background:var(--red)}
+@media (max-width:760px){.tsvc{grid-template-columns:1fr}.tsvc a{font-size:16px;padding:16px 0}}
+.mg-pic{text-decoration:none}

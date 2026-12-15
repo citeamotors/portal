@@ -370,4 +370,17 @@
     var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); }, {rootMargin: "0px 0px -8% 0px", threshold: 0.08});
     seen.forEach(function(el){ io.observe(el); });
   }
+
+  // Tesla repair menu photo: start on a random car, then keep switching to another random one
+  document.querySelectorAll(".mg-rot").forEach(function(r){
+    var im = r.querySelectorAll("img"); if (im.length < 2) return;
+    var cur = Math.floor(Math.random() * im.length);
+    im.forEach(function(x, k){ x.classList.toggle("on", k === cur); if (k !== cur) x.loading = "lazy"; });
+    if (still) return;
+    setInterval(function(){
+      if (r.offsetParent === null) return;
+      var n; do { n = Math.floor(Math.random() * im.length); } while (n === cur);
+      im[cur].classList.remove("on"); im[n].classList.add("on"); cur = n;
+    }, 3000);
+  });
 })();
