@@ -371,16 +371,13 @@
     seen.forEach(function(el){ io.observe(el); });
   }
 
-  // Tesla repair menu photo: start on a random car, then keep switching to another random one
+  // Tesla repair menu photo: a different random car each hour (same for every visitor during that hour)
   document.querySelectorAll(".mg-rot").forEach(function(r){
-    var im = r.querySelectorAll("img"); if (im.length < 2) return;
-    var cur = Math.floor(Math.random() * im.length);
-    im.forEach(function(x, k){ x.classList.toggle("on", k === cur); if (k !== cur) x.loading = "lazy"; });
-    if (still) return;
-    setInterval(function(){
-      if (r.offsetParent === null) return;
-      var n; do { n = Math.floor(Math.random() * im.length); } while (n === cur);
-      im[cur].classList.remove("on"); im[n].classList.add("on"); cur = n;
-    }, 3000);
+    var im = r.querySelectorAll("img"), n = im.length; if (n < 2) return;
+    var pick = function(h){ var x = (h * 2654435761) >>> 0; x = (x ^ (x >>> 15)) >>> 0; x = Math.imul(x, 2246822519) >>> 0; x = (x ^ (x >>> 13)) >>> 0; return x % n; };
+    var at = function(h){ var i = pick(h), prev = pick(h - 1); return i === prev ? (i + 1) % n : i; };
+    var show = function(){ var i = at(Math.floor(Date.now() / 3600000)); im.forEach(function(x, k){ x.classList.toggle("on", k === i); }); };
+    show();
+    setTimeout(function(){ show(); setInterval(show, 3600000); }, 3600000 - Date.now() % 3600000 + 500);
   });
 })();
