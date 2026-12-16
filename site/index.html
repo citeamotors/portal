@@ -1617,6 +1617,29 @@
   @keyframes tdGrow{from{transform:scaleX(0)}}
 
   /* edit website */
+  .em-top{gap:8px;flex-wrap:wrap;margin-bottom:12px}.em-top input{width:auto;flex:1 1 220px;max-width:360px;margin:0}.em-acct{font-size:13px}
+  .em-grid{display:grid;grid-template-columns:170px 340px minmax(0,1fr);border:1px solid var(--hairline);min-height:560px;height:calc(100vh - 230px)}
+  .em-folders{border-right:1px solid var(--hairline);padding:6px;overflow:auto}
+  .em-folders button{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;padding:9px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer;border-radius:var(--r,4px)}
+  .em-folders button:hover{background:var(--mist)}.em-folders button.on{background:var(--ink);color:#fff}.em-folders b{font-size:12px}
+  .em-list{border-right:1px solid var(--hairline);overflow:auto}
+  .em-item{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--hairline);padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
+  .em-item:hover{background:var(--mist)}.em-item.on{background:var(--mist);box-shadow:inset 3px 0 0 var(--red)}
+  .em-l1{display:flex;gap:8px;justify-content:space-between;font-size:14px}.em-who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.em-when{font-size:12px;color:var(--steel);flex:none}
+  .em-subj{font-size:13.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.em-sum{font-size:12.5px;color:var(--steel);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .em-item.unread .em-who,.em-item.unread .em-subj{font-weight:700}.em-item.unread{box-shadow:inset 3px 0 0 #1D9BF0}
+  .em-clip{margin-right:4px;font-size:12px}.em-more{margin:10px auto;display:block}
+  .em-read{overflow:auto;padding:14px 16px;display:flex;flex-direction:column}.em-read>.empty{margin:auto}
+  .em-rhead h3{margin:0 0 8px;font-size:19px}.em-meta{display:flex;gap:6px;flex-wrap:wrap;font-size:13.5px;margin-bottom:4px}
+  .em-acts{gap:8px;margin:10px 0}.em-atts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.em-back{display:none;margin-bottom:8px}
+  .em-frame{width:100%;flex:1;min-height:300px;border:0;background:#fff}
+  .em-setup{max-width:640px}.em-steps{padding-left:20px;line-height:1.6}.em-copy{display:flex;gap:8px;align-items:center;margin:6px 0}.em-copy code{background:var(--mist);padding:6px 8px;font-size:12.5px;word-break:break-all;flex:1}
+  .em-tools{display:flex;gap:4px;margin-bottom:4px}.em-tools button{background:var(--mist);border:1px solid var(--hairline);padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;border-radius:var(--r,4px);color:var(--ink)}
+  .em-ed{border:1px solid var(--hairline);padding:10px;min-height:120px;background:#fff;color:#111;font-size:15px;line-height:1.5;outline:none;overflow:auto;max-height:50vh;border-radius:var(--r,4px)}.em-ed:focus{border-color:var(--ink)}.em-body{min-height:200px}.em-ed img{max-width:100%}
+  .em-sigprev{margin-top:10px;font-size:12.5px}.em-sigprev .em-frame,#sigPrev .em-frame,.em-quote .em-frame{min-height:0;border:1px solid var(--hairline)}
+  .em-quote{margin-top:10px;font-size:13px}.em-quote summary{cursor:pointer;color:var(--steel)}
+  @media (max-width:900px){.em-grid{grid-template-columns:1fr;height:auto;min-height:0}.em-folders{display:flex;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--hairline)}.em-folders button{width:auto;flex:none;gap:6px}
+    .em-list{border-right:0}.em-read{display:none;min-height:70vh}.em.reading .em-list{display:none}.em.reading .em-read{display:flex}.em.reading .em-folders{display:none}.em-back{display:inline-flex}.em-acct{display:none}}
   .se-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
   .se-wrap{border:1px solid var(--hairline);background:#E9E9E6;display:flex;justify-content:center}
   .se-wrap iframe{display:block;width:100%;height:calc(100vh - 290px);min-height:520px;border:0;background:#fff}
@@ -2112,7 +2135,7 @@ html.lg .btn:hover::after{opacity:1}
   }
   // team roles: each has an access level the database enforces (owner / gm / tech) plus switches set in Settings
   let ROLES_DB=[];
-  const PAGE_PERMS={gm:[["wip","Work orders"],["calendar","Calendar"],["board","Tech board"],["customers","Customers"],["inventory","Inventory"],["reports","Reports"],["clock","Time clock"],["training","Training"],["forsale","Cars for sale"],["leads","Website leads"],["team","Team"],["timesheets","Timesheets (everyone's hours)"],["settings","Settings"]],
+  const PAGE_PERMS={gm:[["wip","Work orders"],["calendar","Calendar"],["board","Tech board"],["customers","Customers"],["inventory","Inventory"],["reports","Reports"],["clock","Time clock"],["training","Training"],["forsale","Cars for sale"],["leads","Website leads"],["email","Email"],["team","Team"],["timesheets","Timesheets (everyone's hours)"],["settings","Settings"]],
     tech:[["jobs","My jobs"],["clock","Time clock"],["training","Training"]]};
   const ACT_PERMS={gm:[["create","Create new work orders"],["send","Send estimates and texts to customers"],["pay","Take payments and charge cards"],["qbo","Send invoices to QuickBooks"],["costs","See and enter part costs"],["delete","Delete work orders, customers and payments"],["textphone","Text customers from their own phone (off = Google Voice only)"]],tech:[]};
   const roleById=id=>ROLES_DB.find(r=>r.id===id);
@@ -2908,6 +2931,7 @@ html.lg .btn:hover::after{opacity:1}
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     jobs:'<path d="M9 5h11M9 12h11M9 19h11"/><path d="M3.5 5l1.5 1.5L7.5 4M3.5 12l1.5 1.5 2.5-2.5M3.5 19l1.5 1.5 2.5-2.5"/>',
     forsale:'<path d="M5 16l1.5-5h11l1.5 5"/><rect x="3" y="16" width="18" height="3"/><path d="M7 19v2M17 19v2"/><path d="M14 3h6v6l-6 6-6-6z" opacity=".0"/>',
+    email:'<path d="M3 5h18v14H3z"/><path d="M3 6l9 7 9-7"/>',
     siteedit:'<path d="M3 4h18v16H3z"/><path d="M3 8h18"/><path d="M9 17l1-3 5.5-5.5 2 2L12 16z"/>',
     leads:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
     collision:'<rect x="3" y="4" width="5" height="16"/><rect x="10" y="4" width="5" height="11"/><rect x="17" y="4" width="4" height="7"/>',
@@ -2920,7 +2944,7 @@ html.lg .btn:hover::after{opacity:1}
     earnings:'<rect x="2" y="6" width="20" height="13"/><circle cx="12" cy="12.5" r="3"/><path d="M6 9.5v6M18 9.5v6"/>'
   };
   const SHORT_TITLES = {wip:"In Progress",forsale:"For Sale",leads:"Leads",collision:"Collision",bodyjobs:"Body Jobs"};
-  const TITLES = {today:"Today",inbox:"Messages",settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",aiuse:"AI Activity",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Cars for Sale",leads:"Website Leads",siteedit:"Edit Website",team:"Team",earnings:"Earnings"};
+  const TITLES = {today:"Today",inbox:"Messages",settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",aiuse:"AI Activity",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Cars for Sale",leads:"Website Leads",siteedit:"Edit Website",email:"Email",team:"Team",earnings:"Earnings"};
   let chromeTick=null;
 
   const roleLabel=u=>{ const r=roleOfU(u); return r?r.name:u.dbRole==="owner"?"Owner":u.dbRole==="gm"?"Manager":"Technician"; };
@@ -2935,7 +2959,7 @@ html.lg .btn:hover::after{opacity:1}
     const mgr = me.role==="manager";
     TITLES.reports=me.finance?"Accounting":"Reports";
     const groups = (mgr
-      ? [["Shop",["today","wip","calendar","board","customers","inventory","parts",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),...(worksOnCars(me)&&me.dbRole!=="owner"?[["My work",["jobs"]]]:[]),["Website",["forsale","leads",...(me.dbRole==="owner"?["siteedit"]:[])]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[]),"aiuse"]]]
+      ? [["Shop",["today","wip","calendar","board","customers","inventory","parts",...(me.finance?[]:["reports"])]],...(me.finance?[["Accounting",["reports"]]]:[]),...(BODY_SHOP?[["Collision",["collision"]]]:[]),...(worksOnCars(me)&&me.dbRole!=="owner"?[["My work",["jobs"]]]:[]),["Website",["forsale","leads",...(me.dbRole==="owner"?["siteedit"]:[])]],["Email",["email"]],["Team",["inbox","team",...(me.dbRole==="owner"?[]:["clock"]),"training",...(me.finance?["logins"]:[]),"aiuse"]]]
       : [["My day",[shopWork(me)==="body"?"bodyjobs":"jobs","inbox","parts","clock","training"]]]).map(([g,keys])=>[g,keys.filter(k=>k==="team"&&mgr&&(canPage("team")||canPage("timesheets"))||k==="logins"||k==="aiuse"&&mgr&&canPage("team")||(k!=="team"&&k!=="aiuse"&&canPage(k)))]).filter(([g,keys])=>keys.length);
     $("#tabs").innerHTML = groups.map(([g,keys])=>`<div class="sect">${g}</div>`+keys.map(k=>
       `<button data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${TITLES[k]}</span>${k==="leads"?'<span class="count red hidden" id="leadCount"></span>':""}${k==="wip"?'<span class="count" id="wipCount"></span>':""}${k==="parts"?'<span class="count red hidden" id="partsCount"></span>':""}${k==="inbox"?'<span class="count red hidden" id="msgCount"></span>':""}</button>`).join("")).join("");
@@ -2992,7 +3016,7 @@ html.lg .btn:hover::after{opacity:1}
     const [ ,a,b]=m;
     if(a==="wo"&&b){ const x=decodeURIComponent(b); const j=db.jobs.find(j=>String(j.number)===x||j.id===x); if(j&&me.role==="manager"){ openWO(j.id); return true; } return false; }
     const t=tabOfSlug(a);
-    const known=["today","inbox","wip","calendar","board","customers","inventory","reports","collision","forsale","leads","siteedit","team","clock","training","logins","aiuse","settings","timesheets","earnings","jobs","bodyjobs"];
+    const known=["today","inbox","wip","calendar","board","customers","inventory","reports","collision","forsale","leads","siteedit","email","team","clock","training","logins","aiuse","settings","timesheets","earnings","jobs","bodyjobs"];
     if(!known.includes(t)) return false;
     if(me.role!=="manager"&&t!=="settings"&&!document.querySelector(`#tabs button[data-tab="${t}"]`)) return false;
     if(t==="reports"&&b&&REP_CATS.some(c=>c[0]===b)) viewReports.cat=b;
@@ -3011,6 +3035,7 @@ html.lg .btn:hover::after{opacity:1}
     if(me&&t==="timesheets"&&me.role==="manager"&&!canPage("timesheets")) t="clock";
     if(me&&t!=="settings"&&t!=="timesheets"&&t!=="earnings"&&!canPage(t)){ const f=document.querySelector("#tabs button[data-tab]"); if(f&&f.dataset.tab!==t) t=f.dataset.tab; }
     if(me&&t==="siteedit"&&me.dbRole!=="owner") t="wip";
+    if(me&&t==="email"&&me.role!=="manager") t=homeTab();
     if(tab==="siteedit"&&t!=="siteedit"&&viewSite.pending&&Object.keys(viewSite.pending).length&&!confirm("You have website changes that aren't saved. Leave anyway?")) return;
     if(t==="jobs") viewJobs.open=null;
     if(tab==="jobs") wsOpenId=null;
@@ -3020,7 +3045,7 @@ html.lg .btn:hover::after{opacity:1}
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t||(b.dataset.tab==="team"&&(t==="timesheets"||t==="earnings"))));
     $("#pageTitle").textContent = (innerWidth<=480&&SHORT_TITLES[t])||TITLES[t]||"";
     document.querySelector(".topbar").classList.remove("search-open");
-    ({today:viewToday,inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,aiuse:viewAiUse,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,siteedit:viewSite,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
+    ({today:viewToday,inbox:viewInbox,clock:viewClock,jobs:viewJobs,training:viewTraining,logins:viewLogins,aiuse:viewAiUse,collision:viewCollision,bodyjobs:viewBodyJobs,forsale:viewForSale,leads:viewLeads,siteedit:viewSite,email:viewEmail,board:viewBoard,timesheets:viewTimesheets,team:viewTeam,earnings:viewEarnings,wip:viewWip,customers:viewCustomers,inventory:viewInventory,parts:viewParts,reports:viewReports,calendar:viewCalendar,settings:viewSettings})[t]();
     updateChrome(); window.scrollTo(0,0); if(!show.bg){ viewIn(); logAct("page",TITLES[t]||t); }
     setRoute("#"+slugOf(t)+(t==="reports"&&viewReports.cat?"/"+viewReports.cat:""));
   }
@@ -3715,6 +3740,228 @@ html.lg .btn:hover::after{opacity:1}
      Shows a page of citeamotors.com where owners can change text, links, photos, photo
      descriptions and hide or show whole sections. Saved changes go to site_content (photos to
      the site-media bucket); the site shows them right away and the deploy writes them in. */
+  /* ---------- Email: the shop's Zoho mailbox, for owners and managers ---------- */
+  async function mailCall(action, body){
+    const {data,error}=await sb.functions.invoke("mail-api",{body:{action,...(body||{})}});
+    if(error){ let m=error.message, nc=false; try{ const b=await error.context.json(); if(b&&b.error) m=b.error; nc=!!(b&&b.notConnected); }catch(e){} const x=new Error(m); x.notConnected=nc; throw x; }
+    if(data&&data.error) throw new Error(data.error);
+    return data;
+  }
+  const mailDecode=s=>{ const t=document.createElement("textarea"); t.innerHTML=String(s||""); return t.value; };
+  const mailName=s=>{ const v=mailDecode(s).trim(); const m=v.match(/^"?([^"<]*?)"?\s*<([^>]+)>$/); return m?(m[1].trim()||m[2]):v; };
+  const mailAddrs=s=>mailDecode(s).split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x=>{ const m=x.match(/<([^>]+)>/); return (m?m[1]:x).trim(); }).filter(x=>x.includes("@"));
+  const mailWhen=ms=>{ if(!ms) return ""; const d=new Date(ms), n=new Date();
+    if(d.toDateString()===n.toDateString()) return d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+    return d.toLocaleDateString([], d.getFullYear()===n.getFullYear()?{month:"short",day:"numeric"}:{month:"short",day:"numeric",year:"numeric"}); };
+  // keep only simple formatting in signatures and text we put into the page ourselves
+  function mailClean(html){
+    const OK={A:1,B:1,STRONG:1,I:1,EM:1,U:1,BR:1,P:1,DIV:1,SPAN:1,IMG:1,TABLE:1,TBODY:1,TR:1,TD:1,FONT:1,UL:1,OL:1,LI:1,HR:1,BLOCKQUOTE:1,SMALL:1};
+    const doc=new DOMParser().parseFromString("<body>"+String(html||"")+"</body>","text/html");
+    const walk=el=>{ [...el.children].forEach(c=>{
+      if(!OK[c.tagName]){ if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|LINK|META|FORM|INPUT|BUTTON|TEXTAREA|SELECT|SVG|MATH|TEMPLATE)$/.test(c.tagName)) c.remove(); else { walk(c); c.replaceWith(...c.childNodes); } return; }
+      [...c.attributes].forEach(a=>{ const n=a.name.toLowerCase(), v=a.value.trim();
+        const keep=(n==="href"&&/^(https?:|mailto:|tel:)/i.test(v))||(n==="src"&&/^(https:|data:image\/(png|jpe?g|gif|webp);)/i.test(v))||(["alt","width","height","color","align","colspan","target"].includes(n))||(n==="style"&&!/url\s*\(|expression|@import|javascript:/i.test(v));
+        if(!keep) c.removeAttribute(a.name); });
+      if(c.tagName==="A"){ c.setAttribute("target","_blank"); c.setAttribute("rel","noopener"); }
+      walk(c); }); };
+    walk(doc.body); return doc.body.innerHTML;
+  }
+  // an email's own HTML is shown in a locked frame: no scripts, nothing loads but pictures
+  const mailFrameDoc=html=>`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https: cid:; style-src 'unsafe-inline'; font-src data:"><base target="_blank"><style>body{font:15px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;color:#111;margin:0;padding:4px 2px;word-wrap:break-word}img{max-width:100%;height:auto}blockquote{margin:8px 0;padding-left:10px;border-left:3px solid #ddd;color:#555}</style></head><body>${html}</body></html>`;
+  const mailFrame=(html,h)=>{ const f=document.createElement("iframe"); f.className="em-frame"; f.setAttribute("sandbox","allow-popups allow-popups-to-escape-sandbox"); f.setAttribute("referrerpolicy","no-referrer"); f.title="Email"; if(h) f.style.height=h; f.srcdoc=mailFrameDoc(html); return f; };
+
+  function viewEmail(){
+    if(!me||me.role!=="manager"){ show(homeTab()); return; }
+    const S=viewEmail, V=$("#view");
+    if(!S.status){
+      V.innerHTML='<div class="card"><div class="empty">Loading email…</div></div>';
+      Promise.all([mailCall("status").catch(e=>({error:e.message})), sb.from("mail_settings").select("signature").eq("id",1).maybeSingle()]).then(([st,sig])=>{
+        S.status=st; S.sig=(sig&&sig.data&&sig.data.signature)||""; if(tab==="email") viewEmail(); });
+      return;
+    }
+    if(S.status.error){ V.innerHTML=`<div class="card"><div class="empty">Couldn't reach email: ${esc(S.status.error)}<br><br><button class="btn ghost sm" id="emRetry">Try again</button></div></div>`; $("#emRetry").onclick=()=>{ S.status=null; viewEmail(); }; return; }
+    if(!S.status.connected||S.setup){ emailSetup(); return; }
+    S.q=S.q||""; S.list=S.list||null;
+    V.innerHTML=`<div class="card em ${S.open?"reading":""}">
+      <div class="row em-top">
+        <button class="btn sm" id="emNew" type="button">Write email</button>
+        <input id="emQ" type="search" placeholder="Search all email" value="${esc(S.q)}" aria-label="Search email">
+        <span class="spacer"></span>
+        <span class="muted em-acct">${esc(S.status.email||"")}</span>
+        <button class="btn ghost sm" id="emSig" type="button">Signature</button>
+        ${me.dbRole==="owner"?'<button class="btn ghost sm" id="emSet" type="button">Setup</button>':""}
+      </div>
+      <div class="em-grid">
+        <nav class="em-folders" id="emFolders" aria-label="Folders"></nav>
+        <div class="em-list" id="emList"><div class="empty">Loading…</div></div>
+        <div class="em-read" id="emRead"><div class="empty">Pick an email to read it.</div></div>
+      </div></div>`;
+    $("#emNew").onclick=()=>emailCompose({});
+    $("#emSig").onclick=emailSignature;
+    if($("#emSet")) $("#emSet").onclick=()=>{ S.setup=true; viewEmail(); };
+    let qt; $("#emQ").oninput=e=>{ clearTimeout(qt); qt=setTimeout(()=>{ S.q=e.target.value.trim(); S.list=null; S.open=null; loadList(); },400); };
+    const folderName=f=>({Inbox:"Inbox",Sent:"Sent",Drafts:"Drafts",Spam:"Spam",Trash:"Trash",Outbox:"Outbox",Templates:"Templates"}[f.type]||f.name);
+    const paintFolders=()=>{ const el=$("#emFolders"); if(!el) return;
+      const order=["Inbox","Sent","Drafts","Spam","Trash"], fs=(S.folders||[]).filter(f=>f.type!=="Outbox"&&f.type!=="Templates").sort((a,b)=>((order.indexOf(a.type)+1)||99)-((order.indexOf(b.type)+1)||99));
+      el.innerHTML=fs.map(f=>`<button type="button" data-fid="${esc(f.id)}" class="${!S.q&&f.id===S.folder?"on":""}"><span>${esc(folderName(f))}</span>${f.unread&&f.type!=="Sent"&&f.type!=="Trash"?`<b>${f.unread}</b>`:""}</button>`).join("");
+      el.querySelectorAll("[data-fid]").forEach(b=>b.onclick=()=>{ S.folder=b.dataset.fid; S.q=""; $("#emQ").value=""; S.list=null; S.open=null; paintFolders(); loadList(); }); };
+    const paintList=()=>{ const el=$("#emList"); if(!el) return;
+      if(!S.list){ el.innerHTML='<div class="empty">Loading…</div>'; return; }
+      if(!S.list.length){ el.innerHTML=`<div class="empty">${S.q?"Nothing matches that search.":"No email here."}</div>`; return; }
+      const sent=(S.folders||[]).find(f=>f.id===S.folder&&(f.type==="Sent"||f.type==="Drafts"));
+      el.innerHTML=S.list.map((m,i)=>`<button type="button" class="em-item ${m.unread?"unread":""} ${S.open&&S.open.id===m.id?"on":""}" data-i="${i}">
+          <div class="em-l1"><span class="em-who">${esc(sent?("To: "+mailName(m.to)):(mailDecode(m.sender)||mailName(m.from)))}</span><span class="em-when">${esc(mailWhen(m.time))}</span></div>
+          <div class="em-subj">${m.attach?'<span class="em-clip" aria-label="Has attachment">📎</span>':""}${esc(mailDecode(m.subject)||"(no subject)")}</div>
+          <div class="em-sum">${esc(mailDecode(m.summary||""))}</div></button>`).join("")+(S.more?'<button type="button" class="btn ghost sm em-more" id="emMore">Load more</button>':"");
+      el.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>openMsg(S.list[+b.dataset.i]));
+      if($("#emMore")) $("#emMore").onclick=()=>loadList(true); };
+    const loadList=async more=>{
+      const start=more?S.list.length+1:1; if(!more){ S.list=null; paintList(); }
+      try{ const r=await mailCall("list",{folderId:S.folder,q:S.q,start,limit:40}); if(tab!=="email") return;
+        S.list=(more?S.list:[]).concat(r.messages||[]); S.more=(r.messages||[]).length===40; paintList();
+      }catch(e){ const el=$("#emList"); if(el) el.innerHTML=`<div class="empty">Couldn't load email: ${esc(e.message)}</div>`; if(e.notConnected){ S.status.connected=false; viewEmail(); } } };
+    const openMsg=async m=>{
+      S.open=m; document.querySelector(".em").classList.add("reading"); paintList();
+      const el=$("#emRead"); el.innerHTML='<div class="empty">Opening…</div>';
+      try{ const d=await mailCall("read",{id:m.id,folderId:m.folderId}); if(S.open!==m||tab!=="email") return;
+        if(m.unread){ m.unread=false; const f=(S.folders||[]).find(x=>x.id===m.folderId); if(f&&f.unread) f.unread--; paintFolders(); paintList(); }
+        S.msg={...d,id:m.id,folderId:m.folderId,subject:mailDecode(d.subject||m.subject),from:mailDecode(d.from||m.from),sender:mailDecode(d.sender||m.sender),to:mailDecode(d.to||m.to),cc:mailDecode(d.cc||""),time:d.time||m.time};
+        const x=S.msg;
+        el.innerHTML=`<div class="em-rhead">
+            <button type="button" class="btn ghost sm em-back" id="emBack">‹ Back</button>
+            <h3>${esc(x.subject||"(no subject)")}</h3>
+            <div class="em-meta"><b>${esc(x.sender||mailName(x.from))}</b> <span class="muted">${esc(mailAddrs(x.from)[0]||"")}</span><span class="spacer"></span><span class="muted">${esc(x.time?new Date(x.time).toLocaleString([], {month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"")}</span></div>
+            <div class="em-meta muted">To: ${esc(mailAddrs(x.to).join(", "))}${x.cc&&mailAddrs(x.cc).length?" · Cc: "+esc(mailAddrs(x.cc).join(", ")):""}</div>
+            <div class="row em-acts"><button class="btn sm" id="emRe" type="button">Reply</button><button class="btn ghost sm" id="emReAll" type="button">Reply all</button><button class="btn ghost sm" id="emFwd" type="button">Forward</button><span class="spacer"></span><button class="btn ghost sm" id="emUnread" type="button">Mark unread</button></div>
+            ${(x.attachments||[]).length?`<div class="em-atts">${x.attachments.map((a,i)=>`<button type="button" class="chip" data-att="${i}">📎 ${esc(a.name)} <span class="muted">${a.size>=1048576?(a.size/1048576).toFixed(1)+" MB":Math.max(1,Math.round(a.size/1024))+" KB"}</span></button>`).join("")}</div>`:""}
+          </div>`;
+        el.appendChild(mailFrame(x.html));
+        $("#emBack").onclick=()=>{ S.open=null; document.querySelector(".em").classList.remove("reading"); paintList(); el.innerHTML='<div class="empty">Pick an email to read it.</div>'; };
+        $("#emRe").onclick=()=>emailCompose({reply:x});
+        $("#emReAll").onclick=()=>emailCompose({reply:x,all:true});
+        $("#emFwd").onclick=()=>emailCompose({fwd:x});
+        $("#emUnread").onclick=async()=>{ try{ await mailCall("mark",{id:x.id,read:false}); m.unread=true; const f=(S.folders||[]).find(y=>y.id===m.folderId); if(f) f.unread++; $("#emBack").click(); paintFolders(); toast("Marked unread"); }catch(e){ toast(e.message); } };
+        el.querySelectorAll("[data-att]").forEach(b=>b.onclick=async()=>{ const a=x.attachments[+b.dataset.att]; b.disabled=true;
+          try{ const r=await mailCall("attachment",{id:x.id,folderId:x.folderId,attachmentId:a.id}); const bin=atob(r.data), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+            const url=URL.createObjectURL(new Blob([u8],{type:"application/octet-stream"})); const l=document.createElement("a"); l.href=url; l.download=a.name||"attachment"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url),30000);
+          }catch(e){ toast(e.message); } b.disabled=false; });
+      }catch(e){ el.innerHTML=`<div class="empty">Couldn't open that email: ${esc(e.message)}</div>`; }
+    };
+    S.reload=()=>{ S.list=null; loadList(); mailCall("folders").then(r=>{ S.folders=r.folders||[]; paintFolders(); }).catch(()=>{}); };
+    if(S.folders){ paintFolders(); if(S.list) paintList(); else loadList(); if(S.open) openMsg(S.open); }
+    else mailCall("folders").then(r=>{ if(tab!=="email") return; S.folders=r.folders||[]; const inbox=S.folders.find(f=>f.type==="Inbox")||S.folders[0]; S.folder=S.folder||(inbox&&inbox.id); paintFolders(); loadList(); })
+      .catch(e=>{ if(e.notConnected){ S.status.connected=false; viewEmail(); return; } $("#emList").innerHTML=`<div class="empty">Couldn't load email: ${esc(e.message)}</div>`; });
+  }
+
+  function emailSetup(){
+    const S=viewEmail, st=S.status, owner=me.dbRole==="owner";
+    if(!owner){ $("#view").innerHTML=`<div class="card"><h2 style="margin-top:0">Email</h2><div class="empty">Email isn't connected yet. An owner needs to connect the shop's Zoho Mail in the portal first.</div></div>`; return; }
+    const REG=[["com","United States (zoho.com)"],["eu","Europe (zoho.eu)"],["in","India (zoho.in)"],["com.au","Australia (zoho.com.au)"],["jp","Japan (zoho.jp)"],["ca","Canada (zohocloud.ca)"],["sa","Saudi Arabia (zoho.sa)"]];
+    $("#view").innerHTML=`<div class="card em-setup">
+      <h2 style="margin-top:0">Connect the shop's email</h2>
+      ${st.connected?`<p>Connected to <b>${esc(st.email||"")}</b>. You can connect again with a different login, or disconnect.</p>`:`<p class="muted">This connects the portal to the shop's Zoho Mail so owners and managers can read and send email here. It's a one-time setup.</p>`}
+      <ol class="em-steps">
+        <li>On a computer, go to <b>api-console.zoho.com</b> and sign in with the shop's Zoho account.</li>
+        <li>Click <b>Add Client</b>, choose <b>Server-based Applications</b>.</li>
+        <li>Client name: <b>Citea Portal</b>. Homepage URL: <b>https://teams.citeamotors.com</b>.</li>
+        <li>Authorized redirect URI — copy this exactly:<div class="em-copy"><code id="emCb">${esc(st.callback||"")}</code><button type="button" class="btn ghost sm" id="emCopy">Copy</button></div></li>
+        <li>Click <b>Create</b>. Zoho shows a <b>Client ID</b> and <b>Client Secret</b>. Paste them below.</li>
+      </ol>
+      <label for="emCid">Client ID</label><input id="emCid" autocomplete="off" spellcheck="false" placeholder="${st.hasClient?"Saved — paste a new one to change it":"1000.XXXXXXXX"}">
+      <label for="emCsec">Client Secret</label><input id="emCsec" type="password" autocomplete="new-password" spellcheck="false" placeholder="${st.hasClient?"Saved — paste a new one to change it":""}">
+      <label for="emReg">Where your Zoho account is</label><select id="emReg">${REG.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join("")}</select>
+      <p class="hint">The ID and secret are stored locked away on the server. Nobody can read them back, not even owners.</p>
+      <div class="row end" style="margin-top:14px">
+        ${st.connected?'<button class="btn ghost" id="emOff" type="button">Disconnect</button><span class="spacer"></span><button class="btn ghost" id="emBackIn" type="button">Back to email</button>':""}
+        <button class="btn" id="emGo" type="button">${st.hasClient?"Connect Zoho Mail":"Save and connect"}</button></div>
+    </div>`;
+    $("#emCopy").onclick=()=>{ navigator.clipboard&&navigator.clipboard.writeText($("#emCb").textContent).then(()=>toast("Copied"),()=>{}); };
+    if($("#emBackIn")) $("#emBackIn").onclick=()=>{ S.setup=false; viewEmail(); };
+    if($("#emOff")) $("#emOff").onclick=async()=>{ if(!confirm("Disconnect email from the portal? Nobody will be able to read or send email here until an owner connects it again.")) return;
+      const {error}=await sb.rpc("mail_disconnect"); if(error){ toast(error.message); return; } logAct("email","disconnected Zoho Mail"); S.status=null; S.setup=false; S.folders=null; S.list=null; S.open=null; viewEmail(); };
+    $("#emGo").onclick=async()=>{ const b=$("#emGo"), id=$("#emCid").value.trim(), sec=$("#emCsec").value.trim();
+      if((id||sec)&&!(id&&sec)){ toast("Paste both the Client ID and the Client Secret."); return; }
+      if(!id&&!st.hasClient){ toast("Paste the Client ID and Client Secret from Zoho first."); return; }
+      b.disabled=true;
+      try{
+        if(id){ const {error}=await sb.rpc("mail_set_client",{p_client_id:id,p_client_secret:sec}); if(error) throw new Error(error.message); $("#emCsec").value=""; st.hasClient=true; }
+        const reg=$("#emReg").value, host=reg==="ca"?"https://accounts.zohocloud.ca":"https://accounts.zoho."+reg;
+        const r=await mailCall("connect_url",{accounts:host}); logAct("email","started connecting Zoho Mail"); location.href=r.url;
+      }catch(e){ toast(e.message); b.disabled=false; } };
+  }
+
+  function emailSignature(){
+    const S=viewEmail;
+    modal(`<h2>Email signature</h2>
+      <p class="muted" style="margin-top:0">Added to the bottom of every email sent from the portal, by anyone. Type <b>{name}</b> where the sender's name should go.</p>
+      <div class="em-tools" role="toolbar" aria-label="Formatting"><button type="button" data-cmd="bold" aria-label="Bold"><b>B</b></button><button type="button" data-cmd="italic" aria-label="Italic"><i>I</i></button><button type="button" data-cmd="link">Link</button><button type="button" data-cmd="logo">Add logo</button><button type="button" data-cmd="starter">Use a starter</button></div>
+      <div id="sigEd" class="em-ed" contenteditable="true" aria-label="Signature">${mailClean(S.sig)}</div>
+      <label>Preview</label><div id="sigPrev"></div>
+      <div class="row end" style="margin-top:14px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="sigSave">Save signature</button></div>`, root=>{
+      root.closest(".modal").style.maxWidth="640px";
+      const ed=root.querySelector("#sigEd");
+      const prev=()=>{ const p=root.querySelector("#sigPrev"); p.innerHTML=""; p.appendChild(mailFrame("<p style='color:#888'>Your message…</p><br>"+mailClean(ed.innerHTML).replace(/\{name\}/g,esc(me.name||"")),"180px")); };
+      let pt; ed.oninput=()=>{ clearTimeout(pt); pt=setTimeout(prev,300); }; prev();
+      ed.addEventListener("paste",e=>{ const h=e.clipboardData&&e.clipboardData.getData("text/html"); if(h){ e.preventDefault(); document.execCommand("insertHTML",false,mailClean(h)); } });
+      root.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{ const c=b.dataset.cmd; ed.focus();
+        if(c==="bold"||c==="italic") document.execCommand(c);
+        else if(c==="link"){ const u=prompt("Link address (https://…, mailto: or tel:)"); if(u&&/^(https?:|mailto:|tel:)/i.test(u.trim())) document.execCommand("createLink",false,u.trim()); }
+        else if(c==="logo") document.execCommand("insertHTML",false,'<img src="https://teams.citeamotors.com/www/assets/logo.svg" alt="Citea Motors" height="36"><br>');
+        else if(c==="starter"&&(!ed.textContent.trim()||confirm("Replace what's there with a starter signature?"))) ed.innerHTML='<b>{name}</b><br>Citea Motors<br><a href="tel:+17029072107">(702) 907-2107</a> · <a href="https://citeamotors.com">citeamotors.com</a><br>3274 Palm Parkway, Las Vegas, NV 89104';
+        prev(); });
+      root.querySelector("#sigSave").onclick=async()=>{ const html=mailClean(ed.innerHTML).trim(), v=ed.textContent.trim()||/<img/i.test(html)?html:"";
+        if(v.length>20000){ toast("That signature is too long."); return; }
+        const {error}=await sb.from("mail_settings").update({signature:v,updated_by:me.id}).eq("id",1);
+        if(error){ toast("Couldn't save: "+error.message); return; } S.sig=v; logAct("email","updated the email signature"); closeModal(); toast("Signature saved"); };
+    });
+  }
+
+  function emailCompose(o){
+    const S=viewEmail, r=o.reply, f=o.fwd, mine=new Set([S.status.email,...(S.status.from||[]).map(x=>x.address)].filter(Boolean).map(x=>x.toLowerCase()));
+    let to="", cc="", subj="", quote="";
+    const head=x=>`<br><br><div>On ${esc(x.time?new Date(x.time).toLocaleString():"")}, ${esc(x.sender||mailName(x.from))} wrote:</div><blockquote style="margin:6px 0 0;padding-left:10px;border-left:3px solid #ccc">${mailClean(x.html)}</blockquote>`;
+    if(r){ const fromA=mailAddrs(r.from), toA=mailAddrs(r.to), ccA=mailAddrs(r.cc);
+      to=(fromA.some(a=>mine.has(a.toLowerCase()))?toA:fromA).join(", ");
+      if(o.all){ const seen=new Set(to.toLowerCase().split(/,\s*/)); cc=[...toA,...ccA].filter(a=>!mine.has(a.toLowerCase())&&!seen.has(a.toLowerCase())&&(seen.add(a.toLowerCase()),true)).join(", "); }
+      subj=/^re:/i.test(r.subject||"")?r.subject:"Re: "+(r.subject||""); quote=head(r); }
+    if(f){ subj=/^fwd?:/i.test(f.subject||"")?f.subject:"Fwd: "+(f.subject||"");
+      quote=`<br><br><div>---------- Forwarded message ----------<br>From: ${esc(f.sender||"")} ${esc(mailAddrs(f.from)[0]||"")}<br>Date: ${esc(f.time?new Date(f.time).toLocaleString():"")}<br>Subject: ${esc(f.subject||"")}<br>To: ${esc(mailAddrs(f.to).join(", "))}</div><br>${mailClean(f.html)}`; }
+    const froms=S.status.from&&S.status.from.length>1?S.status.from:null;
+    modal(`<h2>${r?"Reply":f?"Forward":"New email"}</h2>
+      ${froms?`<label for="cmFrom">From</label><select id="cmFrom">${froms.map(x=>`<option value="${esc(x.address)}"${x.address===S.status.email?" selected":""}>${esc(x.name?x.name+" <"+x.address+">":x.address)}</option>`).join("")}</select>`:""}
+      <label for="cmTo">To</label><input id="cmTo" type="text" inputmode="email" autocomplete="off" value="${esc(to)}" placeholder="name@example.com, another@example.com">
+      <div id="cmCcWrap" class="${cc?"":"hidden"}"><label for="cmCc">Cc</label><input id="cmCc" type="text" inputmode="email" autocomplete="off" value="${esc(cc)}"></div>
+      ${cc?"":'<button type="button" class="linkbtn" id="cmAddCc">Add Cc</button>'}
+      <label for="cmSubj">Subject</label><input id="cmSubj" value="${esc(subj)}" maxlength="500">
+      <label>Message</label><div class="em-tools" role="toolbar" aria-label="Formatting"><button type="button" data-cmd="bold" aria-label="Bold"><b>B</b></button><button type="button" data-cmd="italic" aria-label="Italic"><i>I</i></button><button type="button" data-cmd="insertUnorderedList">• List</button><button type="button" data-cmd="link">Link</button></div>
+      <div id="cmBody" class="em-ed em-body" contenteditable="true" aria-label="Message"></div>
+      ${S.sig?`<div class="em-sigprev"><span class="muted">Your signature is added when it sends:</span><div id="cmSig"></div></div>`:`<p class="hint">No signature yet. <button type="button" class="linkbtn" id="cmSigSet">Add one</button></p>`}
+      ${quote?`<details class="em-quote"><summary>${f?"Forwarded email":"Earlier email"} (included)</summary><div id="cmQuote"></div></details>`:""}
+      ${f&&(f.attachments||[]).length?'<p class="hint">Attachments aren\'t forwarded from the portal. Forward from Zoho Mail if you need them.</p>':""}
+      <div class="row end" style="margin-top:14px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="cmSend">Send</button></div>`, root=>{
+      root.closest(".modal").style.maxWidth="680px";
+      const body=root.querySelector("#cmBody");
+      if(root.querySelector("#cmSig")) root.querySelector("#cmSig").appendChild(mailFrame(mailClean(S.sig).replace(/\{name\}/g,esc(me.name||"")),"120px"));
+      if(root.querySelector("#cmQuote")) root.querySelector("#cmQuote").appendChild(mailFrame(quote,"220px"));
+      if(root.querySelector("#cmAddCc")) root.querySelector("#cmAddCc").onclick=e=>{ root.querySelector("#cmCcWrap").classList.remove("hidden"); e.target.remove(); root.querySelector("#cmCc").focus(); };
+      if(root.querySelector("#cmSigSet")) root.querySelector("#cmSigSet").onclick=()=>{ closeModal(); emailSignature(); };
+      body.addEventListener("paste",e=>{ const h=e.clipboardData&&e.clipboardData.getData("text/html"); if(h){ e.preventDefault(); document.execCommand("insertHTML",false,mailClean(h)); } });
+      root.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{ const c=b.dataset.cmd; body.focus();
+        if(c==="link"){ const u=prompt("Link address (https://…)"); if(u&&/^(https?:|mailto:|tel:)/i.test(u.trim())) document.execCommand("createLink",false,u.trim()); }
+        else document.execCommand(c); });
+      setTimeout(()=>(to?body:root.querySelector("#cmTo")).focus(),50);
+      root.querySelector("#cmSend").onclick=async()=>{ const b=root.querySelector("#cmSend");
+        const toV=root.querySelector("#cmTo").value.trim(), ccV=(root.querySelector("#cmCc")||{}).value||"", sV=root.querySelector("#cmSubj").value.trim();
+        if(!toV){ toast("Add who it's going to."); return; }
+        if(!body.textContent.trim()&&!quote&&!confirm("Send an empty email?")) return;
+        if(!sV&&!confirm("Send without a subject?")) return;
+        b.disabled=true; b.textContent="Sending…";
+        try{ await mailCall("send",{to:toV,cc:ccV,subject:sV,html:mailClean(body.innerHTML)+quote,replyTo:r?r.id:null,from:root.querySelector("#cmFrom")?root.querySelector("#cmFrom").value:null});
+          closeModal(); toast("Sent"); if(tab==="email"&&S.reload&&(S.folders||[]).some(x=>x.id===S.folder&&x.type==="Sent")) S.reload();
+        }catch(e){ toast("Didn't send: "+e.message); b.disabled=false; b.textContent="Send"; } };
+    });
+  }
+
   function viewSite(){
     if(!me||me.dbRole!=="owner"){ show("wip"); return; }
     const S=viewSite;
