@@ -24,13 +24,14 @@
   var PK = {procedure_answers: "procedure_id", onboarding: "user_id", team_info: "user_id", team_pay: "user_id", team_pins: "user_id", auth_secrets: "user_id", worksheets: "wo_id", customer_links: "wo_id", qbo_links: "wo_id", car_deals: "vehicle_id", shop_settings: "id", video_views: "id"};
   var NOID = {team_info: 1, team_pay: 1, team_pins: 1, worksheets: 1, customer_links: 1, qbo_links: 1, car_deals: 1, procedure_answers: 1, onboarding: 1};
   var T = function(name){ return db[name] || (db[name] = []); };
+  if(!T("mail_settings").length) T("mail_settings").push({id: 1, signature: "<b>{name}</b><br>Citea Motors<br>(702) 907-2107"});
 
   function b64(s){ return btoa(unescape(encodeURIComponent(s))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"); }
   function jwt(sub){ var t = Math.floor(Date.now() / 1000); return b64(JSON.stringify({alg: "HS256", typ: "JWT"})) + "." + b64(JSON.stringify({sub: sub, aud: "authenticated", role: "authenticated", exp: t + 86400 * 30, iat: t, email: sub + "@demo.local"})) + ".demo"; }
   function uidFrom(h){ try{ var a = (h && (h.get ? h.get("authorization") : h.authorization || h.Authorization)) || ""; var p = a.split(" ")[1].split(".")[1]; return JSON.parse(decodeURIComponent(escape(atob(p.replace(/-/g, "+").replace(/_/g, "/"))))).sub; }catch(e){ return null; } }
   function user(id){ return {id: id, aud: "authenticated", role: "authenticated", email: id + "@demo.local", app_metadata: {provider: "email"}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z"}; }
   function session(id){ return {access_token: jwt(id), refresh_token: "demo-" + id, token_type: "bearer", expires_in: 86400 * 30, expires_at: Math.floor(Date.now() / 1000) + 86400 * 30, user: user(id)}; }
-  function J(body, status, headers){ return Promise.resolve(new Response(body == null ? "" : JSON.stringify(body), {status: status || 200, headers: Object.assign({"content-type": "application/json"}, headers || {})})); }
+  function J(body, status, headers){ return Promise.resolve(new Response(body == null ? (status === 204 ? null : "") : JSON.stringify(body), {status: status || 200, headers: Object.assign({"content-type": "application/json"}, headers || {})})); }
 
   // ---- PostgREST-style filters ----
   function val(v){ if(v === "null") return null; if(v === "true") return true; if(v === "false") return false; return v; }
@@ -163,6 +164,27 @@
       var p = T("profiles").find(function(x){ return x.active && x.login === n; }), pin = p && T("team_pins").find(function(x){ return x.user_id === p.id; });
       if(!p || !pin || pin.pin !== pw) return J({error: "wrong"});
       var s = session(p.id); return J({access_token: s.access_token, refresh_token: s.refresh_token, must_change: false});
+    }
+    if(name === "mail-api"){
+      // a pretend mailbox so the Email page can be tried; nothing is really sent
+      var now = Date.now(), H = 3600000;
+      var box = window.__demoMail || (window.__demoMail = [
+        {id: "m1", folderId: "f1", from: "jordan.lee@example.com", sender: "Jordan Lee", to: "service@citeamotors.com", subject: "Model 3 noise when turning", summary: "Hi, my Model 3 makes a clunk when I turn left at low speed. Can I bring it in this week?", time: now - 2 * H, unread: true, attach: false,
+          html: "<p>Hi,</p><p>My Model 3 makes a clunk when I turn left at low speed. Can I bring it in this week?</p><p>Thanks,<br>Jordan</p>"},
+        {id: "m2", folderId: "f1", from: "parts@example.com", sender: "Parts Supplier", to: "service@citeamotors.com", subject: "Your order has shipped", summary: "Front pads and rotors are on the way. Tracking attached.", time: now - 26 * H, unread: false, attach: true,
+          html: "<p>Front pads and rotors are on the way and should arrive tomorrow.</p>", attachments: [{id: "a1", name: "packing-slip.pdf", size: 48213}]},
+        {id: "m3", folderId: "f2", from: "service@citeamotors.com", sender: "Citea Motors", to: "jordan.lee@example.com", subject: "Re: Model 3 noise when turning", summary: "Thursday at 9am works. See you then.", time: now - 1 * H, unread: false, attach: false,
+          html: "<p>Thursday at 9am works. See you then.</p>"}]);
+      var a = body.action;
+      if(a === "status") return J({hasClient: true, connected: true, email: "service@citeamotors.com", from: [], owner: me && me.role === "owner", callback: "https://example.supabase.co/functions/v1/mail-api/callback"});
+      if(a === "folders") return J({folders: [{id: "f1", name: "Inbox", type: "Inbox", unread: box.filter(function(m){ return m.folderId === "f1" && m.unread; }).length}, {id: "f2", name: "Sent", type: "Sent", unread: 0}, {id: "f3", name: "Drafts", type: "Drafts", unread: 0}, {id: "f4", name: "Spam", type: "Spam", unread: 0}, {id: "f5", name: "Trash", type: "Trash", unread: 0}]});
+      if(a === "list"){ var q = String(body.q || "").toLowerCase(); return J({messages: box.filter(function(m){ return q ? (m.subject + " " + m.summary + " " + m.sender).toLowerCase().indexOf(q) >= 0 : m.folderId === body.folderId; }).sort(function(x, y){ return y.time - x.time; })}); }
+      if(a === "read"){ var m = box.find(function(x){ return x.id === body.id; }); if(!m) return J({error: "Not found"}, 404); m.unread = false; return J({html: m.html, from: m.from, sender: m.sender, to: m.to, subject: m.subject, time: m.time, attachments: m.attachments || []}); }
+      if(a === "mark"){ var mm = box.find(function(x){ return x.id === body.id; }); if(mm) mm.unread = !body.read; return J({ok: true}); }
+      if(a === "attachment") return J({error: "Attachments can't be opened in the demo."}, 400);
+      if(a === "send"){ if(!String(body.to || "").trim()) return J({error: "Add who it's going to."}, 400);
+        box.push({id: "m" + now, folderId: "f2", from: "service@citeamotors.com", sender: "Citea Motors", to: body.to, subject: body.subject, summary: String(body.html || "").replace(/<[^>]+>/g, " ").slice(0, 120), time: now, unread: false, attach: false, html: body.html}); return J({ok: true, demo: true}); }
+      return J({error: "Connecting a real mailbox is turned off in the demo."}, 400);
     }
     if(name === "vin-decode") return J({error: "VIN lookup isn't available in the demo. Type the vehicle in by hand."});
     if(name === "qbo") return J({error: "QuickBooks isn't connected in the demo."});
