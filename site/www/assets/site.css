@@ -755,3 +755,9 @@ a[href$="#white-glove"]::after{content:"";display:inline-block;width:9px;height:
 .mb-ic{min-height:40px;height:40px;width:48px}
 .mb-ic .ico{width:19px;height:19px}
 @media (max-width:520px){.hp-btns .btn.dark{display:none}.hp-btns{margin-top:14px}}
+
+.shop-live{display:flex;gap:10px;align-items:flex-start;max-width:640px;margin:14px 0 0;font-size:14px;line-height:1.55;color:var(--steel,#5c5f66)}
+.shop-live b{color:var(--ink,#111)}
+.live-dot{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:#1FA34A;box-shadow:0 0 0 0 rgba(31,163,74,.5);animation:livePulse 2s ease-out infinite}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(31,163,74,.45)}70%{box-shadow:0 0 0 8px rgba(31,163,74,0)}100%{box-shadow:0 0 0 0 rgba(31,163,74,0)}}
+@media (prefers-reduced-motion:reduce){.live-dot{animation:none}}
