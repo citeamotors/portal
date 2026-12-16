@@ -164,6 +164,13 @@
       var cover = Math.max(W / iw, vh / ih), s = portrait ? (W / iw) + (Math.max(cover, (W / iw) * 1.2) - W / iw) * grow : vh / ih + (cover - vh / ih) * grow;
       var dw = iw * s, dh = ih * s;
       var x = (W - dw) / 2, y = portrait ? ch - vh + (vh - dh - lift * (1 - grow)) * (1 - 0.5 * grow) : ch - vh + (vh - dh) * objY;
+      if (portrait){
+        // phones: start with the car centred in the open space between the headline and the action bar
+        var k = cv.width / Math.max(1, media.clientWidth), top_ = intro.offsetTop + intro.offsetHeight;
+        var bot = stage.clientHeight - (mb && mb.offsetHeight ? mb.offsetHeight : 0);
+        var y0 = Math.max(ch - vh, ((top_ + bot) / 2) * k - dh / 2);
+        y = y0 + (y - y0) * grow;
+      }
       cx.globalAlpha = alpha; cx.drawImage(im, x, y, dw, dh);
       if (portrait || dw < W - 1) feather(x, y, dw, dh, ch, alpha);
     };
