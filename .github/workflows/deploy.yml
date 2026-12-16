@@ -41,6 +41,23 @@ jobs:
             echo "Couldn't read website changes; publishing the pages as they are."
             rm -f site/www_src/edits.json
           fi
+      - name: Refresh the list of cars we've serviced (month, car and kind of work only)
+        env:
+          SB: https://asobgojrhatjpazgwnjp.supabase.co
+          KEY: sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9
+        run: |
+          if curl -sf -X POST -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}' "$SB/rest/v1/rpc/public_shop_log" -o /tmp/shop.json; then
+            python3 - <<'PY'
+          import json, datetime
+          rows = json.load(open("/tmp/shop.json"))
+          if rows:
+              cars = [[r["month"], r.get("year") or "", r["make"], r.get("model") or "", r.get("jobs") or []] for r in rows]
+              json.dump({"updated": datetime.date.today().isoformat(), "cars": cars}, open("site/www/assets/shop.json", "w"), separators=(",", ":"))
+              print(len(cars), "cars")
+          PY
+          else
+            echo "Couldn't read the car list; keeping the saved one."
+          fi
       - name: Build the demo portal (sample data only, runs in the visitor's browser)
         run: python3 tools/demo/build_demo.py
       - name: Check portal files

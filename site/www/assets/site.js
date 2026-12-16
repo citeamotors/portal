@@ -208,7 +208,12 @@
   if (sr){
     var MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
     var mname = function(m){ var p = m.split("-"); return MON[+p[1] - 1] + " " + p[0]; };
-    fetch("assets/shop.json", {cache: "no-cache"}).then(function(r){ return r.json(); }).then(function(d){
+    // live from the shop's records (only month, car and kind of work); the saved list is the fallback
+    var live = fetch(SB + "/rest/v1/rpc/public_shop_log", {method: "POST", headers: {apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json"}, body: "{}"})
+      .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+      .then(function(rows){ if (!rows || !rows.length) throw 0; return {cars: rows.map(function(x){ return [x.month, x.year || "", x.make, x.model || "", x.jobs || []]; })}; });
+    Promise.race([live, new Promise(function(_, no){ setTimeout(no, 4000); })])
+      .catch(function(){ return fetch("assets/shop.json", {cache: "no-cache"}).then(function(r){ return r.json(); }); }).then(function(d){
       var cars = d.cars, mk = "All", job = "All", pg = 1, PER = 15;
       cars.forEach(function(c, i){ c.n = cars.length - i; });
       var count = {}; cars.forEach(function(c){ count[c[2]] = (count[c[2]] || 0) + 1; });
