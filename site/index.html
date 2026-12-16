@@ -6870,8 +6870,10 @@ html.lg .btn:hover::after{opacity:1}
     let pa=$("#printArea"); if(!pa){ pa=document.createElement("div"); pa.id="printArea"; document.body.appendChild(pa); }
     pa.innerHTML=receiptHTML(d);
     // let the photos finish loading so they make it onto the PDF
-    const imgs=[...pa.querySelectorAll("img")].filter(im=>!im.complete);
-    if(imgs.length) await Promise.race([Promise.all(imgs.map(im=>new Promise(r=>{ im.onload=im.onerror=r; }))), new Promise(r=>setTimeout(r,2500))]);
+    // only wait for real photos (the logo is built in and always shows); any wait means Safari no longer counts this as the click
+    let waited=!!d._waited;
+    const imgs=[...pa.querySelectorAll("img")].filter(im=>!im.complete&&!/^data:/.test(im.getAttribute("src")||""));
+    if(imgs.length){ waited=true; await Promise.race([Promise.all(imgs.map(im=>new Promise(r=>{ im.onload=im.onerror=r; }))), new Promise(r=>setTimeout(r,2500))]); }
     const old=document.title; document.title=`Citea Motors ${d.stage==="invoice"?"receipt":"estimate"} - ${((d.snapshot||{}).vehicle)||""}`.trim();
     // phones open the print sheet after print() returns, so only undo this once printing is really over
     // (the class only changes the printed page, never the screen)
@@ -6883,6 +6885,19 @@ html.lg .btn:hover::after{opacity:1}
       return;
     }
     document.body.classList.add("print-inv"); window.addEventListener("afterprint",done);
+    // Safari (Mac, iPhone, iPad) only opens the print window straight from a click. After waiting for photos,
+    // ask for one more tap so the print window always opens.
+    const ua=navigator.userAgent, safari=/Safari\//.test(ua)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(ua) || (/iPhone|iPad/.test(ua));
+    if(waited&&safari){
+      const ov=document.createElement("div"); ov.className="no-print";
+      ov.setAttribute("style","position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:20px");
+      ov.innerHTML='<div role="dialog" aria-label="Ready to print" style="background:#fff;color:#111;max-width:340px;width:100%;padding:22px;border-radius:4px;font:15px/1.4 system-ui,sans-serif"><b style="display:block;font-size:17px;margin-bottom:6px">Ready to print</b><span>The '+(d.stage==="invoice"?"invoice":"estimate")+' is ready.</span><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button type="button" data-x class="btn ghost">Cancel</button><button type="button" data-p class="btn">Print</button></div></div>';
+      document.body.appendChild(ov);
+      ov.querySelector("[data-x]").onclick=()=>{ ov.remove(); done(); };
+      ov.querySelector("[data-p]").onclick=()=>{ ov.remove(); window.print(); };
+      ov.querySelector("[data-p]").focus();
+      return;
+    }
     window.print();
   }
   return {printReceipt, receiptHTML};
@@ -6933,14 +6948,14 @@ html.lg .btn:hover::after{opacity:1}
     if(printCustReceipt.busy) return; printCustReceipt.busy=true; toast("Opening print\u2026");
     try{
       const ap=validApproval(live);
-      let photos=[];
+      let photos=[], waited=false;
       // estimates print right away without photos; invoices include up to 6 inspection photos
       try{ const ph=fin?((((db.worksheets||{})[live.id]||{}).data||{}).photos||[]).filter(p=>p.kind!=="after").map(p=>p.path).slice(0,6):[];
-        if(ph.length){ const {data}=await photoStore("ws-photos").createSignedUrls(ph,3600); photos=(data||[]).filter(x=>x.signedUrl).map(x=>x.signedUrl); } }catch(e){}
+        if(ph.length){ waited=true; const {data}=await photoStore("ws-photos").createSignedUrls(ph,3600); photos=(data||[]).filter(x=>x.signedUrl).map(x=>x.signedUrl); } }catch(e){}
       const d={stage:["completed","picked_up"].includes(live.status)?"invoice":"repair", snapshot:custSnapshot(live), photos,
         approval:ap?{status:"approved",at:ap.decided_at,total:ap.approved_total,signer:ap.signer_name}:null,
         payments:paysOf(live).map(p=>({amount:p.amount,fee:p.fee,discount:p.discount,surcharge:Number(p.surcharge||0),method:p.method,kind:p.kind,at:p.created_at})),
-        pay:{cash_discount_pct:cashDiscPct()}, pre:(((db.worksheets||{})[live.id]||{}).data||{}).pre||null};
+        pay:{cash_discount_pct:cashDiscPct()}, pre:(((db.worksheets||{})[live.id]||{}).data||{}).pre||null, _waited:waited};
       await CustReceipt.printReceipt(d);
     }catch(e){ toast("Couldn't print the receipt: "+(e.message||e)); }
     finally{ printCustReceipt.busy=false; }
