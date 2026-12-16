@@ -165,6 +165,18 @@
       if(!p || !pin || pin.pin !== pw) return J({error: "wrong"});
       var s = session(p.id); return J({access_token: s.access_token, refresh_token: s.refresh_token, must_change: false});
     }
+    if(name === "stax"){
+      // pretend Stax: links are made here; nothing is charged
+      var sa = body.action;
+      if(sa === "status") return J({connected: true, owner: me && me.role === "owner", company: "Citea Motors (demo)", sandbox: true});
+      if(sa === "setup_webhook") return J({ok: true, events: []});
+      if(sa === "create"){ var amt = Math.round(Number(body.amount) * 100) / 100; if(!(amt >= 1)) return J({error: "Enter an amount between $1 and $50,000."}, 400);
+        var row = {id: uuid(), wo_id: body.wo_id, invoice_id: "demo-" + Date.now(), amount: amt, url: "https://example.com/demo-pay-link", kind: body.kind === "deposit" ? "deposit" : "payment", status: "open", paid_amount: 0, created_by: me && me.id, created_at: nowIso()};
+        T("stax_links").push(row); persist(); return J({link: row, phone: "", email: "", name: ""}); }
+      if(sa === "check") return J({ok: true, recorded: []});
+      if(sa === "cancel"){ var l = T("stax_links").find(function(x){ return x.id === body.id; }); if(l) l.status = "cancelled"; persist(); return J({ok: true}); }
+      return J({error: "Not available in the demo."}, 400);
+    }
     if(name === "mail-api"){
       // a pretend mailbox so the Email page can be tried; nothing is really sent
       var now = Date.now(), H = 3600000;
