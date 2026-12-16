@@ -1640,6 +1640,7 @@
   .em-quote{margin-top:10px;font-size:13px}.em-quote summary{cursor:pointer;color:var(--steel)}
   @media (max-width:900px){.em-grid{grid-template-columns:1fr;height:auto;min-height:0}.em-folders{display:flex;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--hairline)}.em-folders button{width:auto;flex:none;gap:6px;padding-left:10px!important}
     .em-list{border-right:0}.em-read{display:none;min-height:70vh}.em.reading .em-list{display:none}.em.reading .em-read{display:flex}.em.reading .em-folders{display:none}.em-back{display:inline-flex}.em-acct{display:none}}
+  .sl-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--hairline)}.sl-acts{display:flex;gap:6px;flex-wrap:wrap}
   .se-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
   .se-wrap{border:1px solid var(--hairline);background:#E9E9E6;display:flex;justify-content:center}
   .se-wrap iframe{display:block;width:100%;height:calc(100vh - 290px);min-height:520px;border:0;background:#fff}
@@ -6105,6 +6106,7 @@ html.lg .btn:hover::after{opacity:1}
 
       ${shop?`<div class="set-sh">Shop</div>
       <div class="set-grid">
+        ${me.dbRole==="owner"?staxCard():""}
         <div class="card"><h2>${owner?"Rates &amp; tax":"Labor rates"}</h2><p class="set-desc">Labor is never taxed. A work order with its own rate keeps it.</p>
           <div class="two"><div><label>Labor rate ($/hr)</label><input id="sStd" class="mono" inputmode="decimal" value="${S.rateStd}"></div>
             <div><label>Tesla rate ($/hr)</label><input id="sTesla" class="mono" inputmode="decimal" value="${S.rateTesla}"></div></div>
@@ -6650,6 +6652,95 @@ html.lg .btn:hover::after{opacity:1}
     });
   }
   // Take payment: card through Square, or record cash / Zelle
+  /* ---------- Stax pay links: the customer pays online; the payment lands on the work order by itself ---------- */
+  async function staxCall(action, body){
+    const {data,error}=await sb.functions.invoke("stax",{body:{action,...(body||{})}});
+    if(error){ let m=error.message; try{ const b=await error.context.json(); if(b&&b.error) m=b.error; }catch(e){} throw new Error(m); }
+    if(data&&data.error) throw new Error(data.error);
+    return data;
+  }
+  async function staxRefreshPays(woId){
+    const {data}=await sb.from("payments").select("*").eq("wo_id",woId);
+    if(data){ db.payments=(db.payments||[]).filter(p=>p.wo_id!==woId).concat(data); }
+  }
+  function staxLinks(j, after){
+    const bal=Math.max(0,r2(woTotals(j).total-paidOf(j)));
+    const ST={open:["Waiting for payment",""],paid:["Paid","green"],cancelled:["Cancelled","gray"]};
+    modal(`<h2>Pay link</h2><p class="muted" style="margin-top:0">Balance due <b class="mono">${money(bal)}</b>. The customer pays by card on a secure Stax page, and the payment is added to this work order by itself, usually within 5 minutes.</p>
+      <div class="two"><div><label for="slAmt">Amount</label><input id="slAmt" class="mono" inputmode="decimal" value="${bal?bal.toFixed(2):""}"></div>
+        <div style="display:flex;align-items:flex-end"><label class="agree" style="display:flex;gap:8px;align-items:center;font-size:13.5px;text-transform:none;letter-spacing:0;color:var(--ink);margin:0 0 10px"><input type="checkbox" id="slDep" style="width:18px;height:18px"> This is a deposit</label></div></div>
+      <div class="err" id="slErr"></div>
+      <div class="row end" style="margin-top:8px"><button class="btn" id="slMake" type="button">Create pay link</button></div>
+      <div id="slList" style="margin-top:16px"><div class="muted">Loading links…</div></div>
+      <div class="row end" style="margin-top:14px"><button class="btn ghost" id="slCheck" type="button">Check for payment now</button><button class="btn ghost" data-close type="button">Done</button></div>`, root=>{
+      const q=s=>root.querySelector(s);
+      const paint=async()=>{ const {data,error}=await sb.from("stax_links").select("*").eq("wo_id",j.id).order("created_at",{ascending:false});
+        const el=q("#slList"); if(!el) return;
+        if(error){ el.innerHTML=`<div class="err">Couldn't load links: ${esc(error.message)}</div>`; return; }
+        if(!data.length){ el.innerHTML=""; return; }
+        el.innerHTML=`<label>Links on this work order</label>`+data.map(l=>{ const [t,c]=ST[l.status]||[l.status,""];
+          return `<div class="sl-row"><div><b class="mono">${money(l.amount)}</b>${l.kind==="deposit"?' <span class="muted">deposit</span>':""} <span class="pill ${c}">${t}${l.status==="open"&&Number(l.paid_amount)>0?" · "+money(l.paid_amount)+" paid":""}</span>
+            <div class="muted" style="font-size:12px">${esc(new Date(l.created_at).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}${l.paid_at?" · paid "+esc(new Date(l.paid_at).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})):""}</div></div>
+            ${l.status==="open"?`<div class="sl-acts"><button class="btn ghost sm" type="button" data-copy="${esc(l.url)}">Copy link</button><a class="btn ghost sm" href="${esc(staxSms(j,l))}">Text</a><button class="btn ghost sm" type="button" data-mail="${esc(l.id)}">Email</button><button class="btn ghost sm" type="button" data-cancel="${esc(l.id)}">Cancel</button></div>`:""}</div>`; }).join("");
+        el.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(b.dataset.copy):Promise.reject()).then(()=>toast("Link copied"),()=>prompt("Copy this link:",b.dataset.copy)); });
+        el.querySelectorAll("[data-mail]").forEach(b=>b.onclick=()=>{ const l=data.find(x=>x.id===b.dataset.mail); staxEmail(j,l); });
+        el.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=async()=>{ if(!confirm("Cancel this pay link? The customer won't be able to pay on it anymore.")) return; b.disabled=true;
+          try{ await staxCall("cancel",{id:b.dataset.cancel}); logAct("action","Stax pay link cancelled · wo "+j.number); toast("Pay link cancelled"); }catch(e){ toast(e.message); } paint(); });
+      };
+      paint();
+      q("#slMake").onclick=async()=>{ const b=q("#slMake"), a=r2(parseFloat(String(q("#slAmt").value).replace(/[^0-9.]/g,""))||0);
+        q("#slErr").textContent=""; if(!(a>=1)){ q("#slErr").textContent="Enter the amount."; return; }
+        if(a>bal+0.004&&!q("#slDep").checked&&!confirm(`That's more than the ${money(bal)} balance. Create it anyway?`)) return;
+        b.disabled=true; b.textContent="Creating…";
+        try{ const r=await staxCall("create",{wo_id:j.id,amount:a,kind:q("#slDep").checked?"deposit":"payment"});
+          logAct("action","Stax pay link "+money(a)+" · wo "+j.number);
+          await paint(); toast("Pay link ready. Copy, text or email it to the customer.");
+          (navigator.clipboard?navigator.clipboard.writeText(r.link.url):Promise.reject()).then(()=>toast("Pay link ready and copied"),()=>{});
+        }catch(e){ q("#slErr").textContent=e.message; }
+        b.disabled=false; b.textContent="Create pay link"; };
+      q("#slCheck").onclick=async()=>{ const b=q("#slCheck"); b.disabled=true; b.textContent="Checking…";
+        try{ const r=await staxCall("check",{wo_id:j.id}); await staxRefreshPays(j.id); await paint();
+          const got=(r.recorded||[]).reduce((s,x)=>s+Number(x.amount||0),0);
+          toast(got?`Payment of ${money(got)} received and added`:"No new payment yet"); if(got&&after) after();
+        }catch(e){ toast(e.message); }
+        b.disabled=false; b.textContent="Check for payment now"; };
+    });
+  }
+  function staxMsg(j,l){ const c=custOf(j)||{}, first=String(c.name||"").trim().split(/\s+/)[0];
+    return `Hi${first?" "+first:""}, this is Citea Motors. Here's your secure link to pay ${money(l.amount)} for your ${[j.year,j.make,j.model].filter(Boolean).join(" ")||"vehicle"}${l.kind==="deposit"?" deposit":""}: ${l.url}`; }
+  function staxSms(j,l){ const c=custOf(j)||{}, ph=String(c.phone||"").replace(/[^\d+]/g,""); return `sms:${ph}${/iP(hone|ad|od)|Mac/.test(navigator.userAgent)?"&":"?"}body=${encodeURIComponent(staxMsg(j,l))}`; }
+  async function staxEmail(j,l){
+    const c=custOf(j)||{};
+    const go=()=>emailCompose({});
+    try{ if(!viewEmail.status) viewEmail.status=await mailCall("status"); }catch(e){ viewEmail.status=null; }
+    if(!viewEmail.status||!viewEmail.status.connected){ location.href=`mailto:${encodeURIComponent(c.email||"")}?subject=${encodeURIComponent("Your Citea Motors payment link")}&body=${encodeURIComponent(staxMsg(j,l))}`; return; }
+    if(viewEmail.sig==null){ const {data}=await sb.from("mail_settings").select("signature").eq("id",1).maybeSingle(); viewEmail.sig=(data&&data.signature)||""; }
+    closeModal(); go();
+    setTimeout(()=>{ const to=$("#cmTo"), s=$("#cmSubj"), b=$("#cmBody"); if(to) to.value=c.email||""; if(s) s.value="Your Citea Motors payment link";
+      if(b) b.innerHTML=`<p>${esc(staxMsg(j,l).replace(l.url,"")).replace(/:\s*$/,":")}</p><p><a href="${esc(l.url)}">Pay ${esc(money(l.amount))} securely</a></p><p>Thank you!</p>`; },60);
+  }
+  function staxCard(){
+    queueMicrotask(staxWire);
+    return `<div class="card" id="staxCard"><h2>Stax payments</h2><p class="set-desc">Send customers a link to pay by card online. Payments are added to the work order by themselves.</p><div id="staxBody"><div class="muted">Checking…</div></div></div>`;
+  }
+  async function staxWire(){
+    const box=$("#staxBody"); if(!box) return;
+    let st; try{ st=await staxCall("status"); }catch(e){ box.innerHTML=`<div class="err">${esc(e.message)}</div>`; return; }
+    if(!$("#staxBody")) return;
+    box.innerHTML=`${st.connected?`<div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill green">Connected</span>${st.sandbox?'<span class="pill">Sandbox (test mode)</span>':""}<span class="muted">${esc(st.company||"")}</span></div>`:`<p class="muted" style="margin:0 0 6px">${st.error?esc(st.error):"Not connected."}</p>`}
+      <label for="staxKey">${st.connected?"Replace the API key":"Stax API key"}</label><input id="staxKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="${st.connected?"Saved. Paste a new one to change it":"From Stax: Settings › API Keys"}">
+      <div class="hint">Use the sandbox key to try it with test cards first, then swap in the live key. The key is stored locked away on the server; nobody can read it back.</div>
+      <div class="set-save"><span class="hint" id="staxMsg"></span>${st.connected?'<button class="btn ghost" id="staxOff" type="button">Disconnect</button>':""}<button class="btn" id="staxSave" type="button">Save and connect</button></div>`;
+    $("#staxSave").onclick=async()=>{ const k=$("#staxKey").value.trim(), m=$("#staxMsg"); if(!k){ m.textContent="Paste the API key first."; return; }
+      $("#staxSave").disabled=true; m.textContent="Connecting…";
+      const {error}=await sb.rpc("stax_set_key",{p_key:k}); if(error){ m.textContent=error.message; $("#staxSave").disabled=false; return; }
+      $("#staxKey").value="";
+      try{ const s2=await staxCall("status"); if(!s2.connected) throw new Error(s2.error||"Stax didn't accept that key."); await staxCall("setup_webhook").catch(()=>{}); logAct("action","Stax connected"); toast("Stax connected"); }catch(e){ m.textContent=e.message; }
+      staxWire(); };
+    if($("#staxOff")) $("#staxOff").onclick=async()=>{ if(!confirm("Disconnect Stax? Pay links already sent stop updating until it's connected again.")) return;
+      const {error}=await sb.rpc("stax_disconnect"); if(error){ toast(error.message); return; } logAct("action","Stax disconnected"); staxWire(); };
+  }
+
   function takePayment(j, after){
     const bal=Math.max(0,r2(woTotals(j).total-paidOf(j))), sq=!!SET().squareAppId;
     modal(`<h2>Take payment</h2><p class="muted" style="margin-top:0">Balance due <b class="mono">${money(bal)}</b>. For a split payment, take each part on its own.</p>
@@ -6657,11 +6748,13 @@ html.lg .btn:hover::after{opacity:1}
         <button class="btn start" id="tpSquare" type="button" ${sq?"":"disabled"}><b>Charge card with Square</b><small>${sq?"Only available on a phone or tablet with the Square app":"Add the Square Application ID in Settings first"}</small></button>
         <button class="btn ghost" id="tpCash" type="button"><b>Cash</b><small>Record cash received</small></button>
         <button class="btn ghost" id="tpZelle" type="button"><b>Zelle</b><small>Record a Zelle payment</small></button>
+        <button class="btn ghost" id="tpStax" type="button"><b>Send a pay link</b><small>The customer pays by card online with Stax</small></button>
       </div>
       <div class="row end" style="margin-top:12px"><button class="btn ghost" data-close type="button">Cancel</button></div>`, root=>{
       root.querySelector("#tpSquare").onclick=()=>{ closeModal(); sqCharge(j); };
       root.querySelector("#tpCash").onclick=()=>recordPayment(j, after, "cash");
       root.querySelector("#tpZelle").onclick=()=>recordPayment(j, after, "zelle");
+      root.querySelector("#tpStax").onclick=()=>staxLinks(j, after);
     });
   }
   function recordPayment(j, after, only){
