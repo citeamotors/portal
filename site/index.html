@@ -1638,7 +1638,7 @@
   .em-ed{border:1px solid var(--hairline);padding:10px;min-height:120px;background:#fff;color:#111;font-size:15px;line-height:1.5;outline:none;overflow:auto;max-height:50vh;border-radius:var(--r,4px)}.em-ed:focus{border-color:var(--ink)}.em-body{min-height:200px}.em-ed img{max-width:100%}
   .em-sigprev{margin-top:10px;font-size:12.5px}.em-sigprev .em-frame,#sigPrev .em-frame,.em-quote .em-frame{min-height:0;border:1px solid var(--hairline)}
   .em-quote{margin-top:10px;font-size:13px}.em-quote summary{cursor:pointer;color:var(--steel)}
-  @media (max-width:900px){.em-grid{grid-template-columns:1fr;height:auto;min-height:0}.em-folders{display:flex;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--hairline)}.em-folders button{width:auto;flex:none;gap:6px}
+  @media (max-width:900px){.em-grid{grid-template-columns:1fr;height:auto;min-height:0}.em-folders{display:flex;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--hairline)}.em-folders button{width:auto;flex:none;gap:6px;padding-left:10px!important}
     .em-list{border-right:0}.em-read{display:none;min-height:70vh}.em.reading .em-list{display:none}.em.reading .em-read{display:flex}.em.reading .em-folders{display:none}.em-back{display:inline-flex}.em-acct{display:none}}
   .se-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
   .se-wrap{border:1px solid var(--hairline);background:#E9E9E6;display:flex;justify-content:center}
@@ -3800,15 +3800,20 @@ html.lg .btn:hover::after{opacity:1}
     $("#emSig").onclick=emailSignature;
     if($("#emSet")) $("#emSet").onclick=()=>{ S.setup=true; viewEmail(); };
     let qt; $("#emQ").oninput=e=>{ clearTimeout(qt); qt=setTimeout(()=>{ S.q=e.target.value.trim(); S.list=null; S.open=null; loadList(); },400); };
-    const folderName=f=>({Inbox:"Inbox",Sent:"Sent",Drafts:"Drafts",Spam:"Spam",Trash:"Trash",Outbox:"Outbox",Templates:"Templates"}[f.type]||f.name);
+    // Zoho gives folders inside the Inbox the Inbox type too, so go by each folder's own name and path
+    const fParts=f=>String(f.path||("/"+f.name)).split("/").filter(Boolean);
+    const folderName=f=>f.name||fParts(f).slice(-1)[0]||"Folder";
+    const TOP=["inbox","sent","drafts","snoozed","archive","spam","trash"];
+    const fRank=f=>{ const t=(fParts(f)[0]||"").toLowerCase(), i=TOP.indexOf(t); return i<0?TOP.length:i; };
+    const isInbox=f=>fParts(f).length<=1&&(f.type==="Inbox"||String(f.name).toLowerCase()==="inbox");
     const paintFolders=()=>{ const el=$("#emFolders"); if(!el) return;
-      const order=["Inbox","Sent","Drafts","Spam","Trash"], fs=(S.folders||[]).filter(f=>f.type!=="Outbox"&&f.type!=="Templates").sort((a,b)=>((order.indexOf(a.type)+1)||99)-((order.indexOf(b.type)+1)||99));
-      el.innerHTML=fs.map(f=>`<button type="button" data-fid="${esc(f.id)}" class="${!S.q&&f.id===S.folder?"on":""}"><span>${esc(folderName(f))}</span>${f.unread&&f.type!=="Sent"&&f.type!=="Trash"?`<b>${f.unread}</b>`:""}</button>`).join("");
+      const fs=(S.folders||[]).filter(f=>f.type!=="Outbox"&&f.type!=="Templates").sort((a,b)=>fRank(a)-fRank(b)||fParts(a).join("/").localeCompare(fParts(b).join("/")));
+      el.innerHTML=fs.map(f=>`<button type="button" data-fid="${esc(f.id)}" class="${!S.q&&f.id===S.folder?"on":""}" style="padding-left:${10+14*Math.min(4,fParts(f).length-1)}px"${fParts(f).length>1?` title="${esc(fParts(f).join(" › "))}"`:""}><span>${esc(folderName(f))}</span>${f.unread&&f.type!=="Sent"&&f.type!=="Trash"?`<b>${f.unread}</b>`:""}</button>`).join("");
       el.querySelectorAll("[data-fid]").forEach(b=>b.onclick=()=>{ S.folder=b.dataset.fid; S.q=""; $("#emQ").value=""; S.list=null; S.open=null; paintFolders(); loadList(); }); };
     const paintList=()=>{ const el=$("#emList"); if(!el) return;
       if(!S.list){ el.innerHTML='<div class="empty">Loading…</div>'; return; }
       if(!S.list.length){ el.innerHTML=`<div class="empty">${S.q?"Nothing matches that search.":"No email here."}</div>`; return; }
-      const sent=(S.folders||[]).find(f=>f.id===S.folder&&(f.type==="Sent"||f.type==="Drafts"));
+      const sent=(S.folders||[]).find(f=>f.id===S.folder&&(f.type==="Sent"||f.type==="Drafts")&&fParts(f).length<=1);
       el.innerHTML=S.list.map((m,i)=>`<button type="button" class="em-item ${m.unread?"unread":""} ${S.open&&S.open.id===m.id?"on":""}" data-i="${i}">
           <div class="em-l1"><span class="em-who">${esc(sent?("To: "+mailName(m.to)):(mailDecode(m.sender)||mailName(m.from)))}</span><span class="em-when">${esc(mailWhen(m.time))}</span></div>
           <div class="em-subj">${m.attach?'<span class="em-clip" aria-label="Has attachment">📎</span>':""}${esc(mailDecode(m.subject)||"(no subject)")}</div>
@@ -3849,7 +3854,7 @@ html.lg .btn:hover::after{opacity:1}
     };
     S.reload=()=>{ S.list=null; loadList(); mailCall("folders").then(r=>{ S.folders=r.folders||[]; paintFolders(); }).catch(()=>{}); };
     if(S.folders){ paintFolders(); if(S.list) paintList(); else loadList(); if(S.open) openMsg(S.open); }
-    else mailCall("folders").then(r=>{ if(tab!=="email") return; S.folders=r.folders||[]; const inbox=S.folders.find(f=>f.type==="Inbox")||S.folders[0]; S.folder=S.folder||(inbox&&inbox.id); paintFolders(); loadList(); })
+    else mailCall("folders").then(r=>{ if(tab!=="email") return; S.folders=r.folders||[]; const inbox=S.folders.find(isInbox)||S.folders.find(f=>f.type==="Inbox")||S.folders[0]; S.folder=S.folder||(inbox&&inbox.id); paintFolders(); loadList(); })
       .catch(e=>{ if(e.notConnected){ S.status.connected=false; viewEmail(); return; } $("#emList").innerHTML=`<div class="empty">Couldn't load email: ${esc(e.message)}</div>`; });
   }
 
