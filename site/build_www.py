@@ -712,7 +712,7 @@ shop = '''
 <span class="bar" aria-hidden="true"></span>
 <h1 class="shop-h">Vehicles we've cared for.</h1>
 <p class="lead">We take pride in every vehicle we service and are committed to transparent repairs.</p>
-<p class="shop-live"><span class="live-dot" aria-hidden="true"></span><span><b>Live from our shop.</b> This list comes straight from the work orders in our team portal and updates on its own as each car is picked up, so every vehicle here is one we actually worked on. We show only the month, the vehicle and the type of work, never anything about the owner.</span></p>
+<p class="shop-live"><span class="live-dot" aria-hidden="true"></span><span><b>Live from our shop.</b> This list comes straight from the work orders in our team portal and updates on its own as each car is picked up, so every vehicle here is one we actually worked on.</span></p>
 <dl class="shop-stats"><div><dt>Vehicles serviced</dt><dd data-stat="cars">–</dd></div><div><dt>Makes</dt><dd data-stat="makes">–</dd></div><div><dt>Since</dt><dd data-stat="since">–</dd></div></dl>
 </div></section>
 <section class="shop-list"><div class="wrap">
