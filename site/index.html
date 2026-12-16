@@ -2879,6 +2879,7 @@ html.lg .btn:hover::after{opacity:1}
   bindLoginForm();
   async function logout(){
     if(me) try{ await Promise.race([sb.from("app_activity").insert({user_id:me.id,session_id:actSession,kind:"logout",detail:"",user_agent:navigator.userAgent.slice(0,300)}),new Promise(r=>setTimeout(r,1500))]); }catch(e){}
+    await Promise.race([pushOff(),new Promise(r=>setTimeout(r,1500))]);
     loggingOut=true; try{ if(channel) sb.removeChannel(channel); channel=null; await sb.auth.signOut({scope:"local"}); }catch(e){} loggingOut=false; hideSignedOut();
     me=null; lastPw=""; clearInterval(tick); clearInterval(chromeTick); $("#app").classList.add("hidden"); $("#login").classList.remove("hidden"); resetLoginForm(); bindLoginForm();
   }
@@ -6014,6 +6015,57 @@ html.lg .btn:hover::after{opacity:1}
   }
   try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ let m="light"; try{ m=localStorage.getItem("citea-theme")||"light"; }catch(e){} if(m==="auto") applyTheme("auto"); }); }catch(e){}
   const sampleCount=()=>["customers","vehicles","jobs","appointments","inventory"].reduce((s,k)=>s+db[k].filter(o=>o.isSample).length,0);
+  /* ---------- phone notifications (web push) ----------
+     Each team member turns them on per phone in Settings. The database wakes the push-send
+     function when a website lead or a team message is saved. */
+  const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+  const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  const pushKey=s=>{ const p="=".repeat((4-s.length%4)%4), b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(b,c=>c.charCodeAt(0)); };
+  async function pushSub(){ if(!pushOK()) return null; const r=await navigator.serviceWorker.getRegistration("./"); return r?await r.pushManager.getSubscription():null; }
+  async function pushOff(){ try{ const s=await pushSub(); if(s){ await sb.from("push_subscriptions").delete().eq("endpoint",s.endpoint); await s.unsubscribe(); } }catch(e){} }
+  function pushCard(){
+    const leadsToo=me.role==="manager"&&canPage("leads");
+    queueMicrotask(pushWire);
+    return `<div class="card" id="pushCard"><h2>Phone notifications</h2><p class="set-desc">Get a notification on this phone or computer${leadsToo?" when a lead comes in from the website or":" when"} someone sends you a message in the portal, even when the portal is closed.</p>
+      <div id="pushBody"><div class="muted">Checking…</div></div></div>`;
+  }
+  async function pushWire(){
+    const box=$("#pushBody"); if(!box) return;
+    const leadsToo=me.role==="manager"&&canPage("leads");
+    if(isIOS()&&!isApp()){ box.innerHTML=`<div class="muted" style="font-size:13.5px">On iPhone and iPad, notifications only work from the Home Screen app:<ol style="margin:8px 0 0 18px;padding:0"><li>Open this page in Safari.</li><li>Tap Share, then <b>Add to Home Screen</b>.</li><li>Open <b>Citea</b> from your Home Screen, sign in, and come back to Settings.</li></ol></div>`; return; }
+    if(!pushOK()){ box.innerHTML=`<div class="muted" style="font-size:13.5px">This browser can't show notifications. Use Chrome, Edge, Safari or Firefox, or the Home Screen app on a phone.</div>`; return; }
+    if(Notification.permission==="denied"){ box.innerHTML=`<div class="muted" style="font-size:13.5px">Notifications are blocked for this site. Allow them in this browser's site settings (or the phone's Settings › Notifications), then come back here.</div>`; return; }
+    const s=await pushSub(); let row=null;
+    if(s){ const {data}=await sb.from("push_subscriptions").select("id,prefs").eq("endpoint",s.endpoint).maybeSingle(); row=data||null; }
+    const on=!!row, pr=(row&&row.prefs)||{leads:true,messages:true};
+    const sw=(k,l,d)=>`<div class="lg-set"><div class="t"><b id="pl_${k}">${l}</b><span>${d}</span></div><button class="lg-sw" type="button" role="switch" data-pushpref="${k}" aria-labelledby="pl_${k}" aria-checked="${pr[k]!==false}"${on?"":" disabled"}></button></div>`;
+    box.innerHTML=`<div class="row" style="gap:10px;flex-wrap:wrap"><span class="pill ${on?"green":""}">${on?"On for this device":"Off on this device"}</span><span class="spacer"></span>
+        ${on?`<button class="btn ghost sm" type="button" id="pushTest">Send a test</button><button class="btn ghost sm" type="button" id="pushOffBtn">Turn off</button>`:`<button class="btn sm" type="button" id="pushOnBtn">Turn on for this device</button>`}</div>
+      ${leadsToo?sw("leads","Website leads","Service requests, questions and job applications from citeamotors.com."):""}
+      ${sw("messages","Messages","Messages and tasks a team member sends you in the portal.")}
+      <div class="hint" id="pushMsg" style="margin-top:8px"></div>`;
+    const msg=t=>{ const m=$("#pushMsg"); if(m) m.textContent=t; };
+    const onB=$("#pushOnBtn"); if(onB) onB.onclick=async()=>{ onB.disabled=true; onB.textContent="Turning on…";
+      try{
+        if(await Notification.requestPermission()!=="granted"){ msg("Notifications weren't allowed. Tap Turn on again and choose Allow."); onB.disabled=false; onB.textContent="Turn on for this device"; return; }
+        const reg=await navigator.serviceWorker.register("sw.js",{scope:"./"}); await navigator.serviceWorker.ready;
+        const {data:key,error:ke}=await sb.rpc("push_public_key"); if(ke||!key) throw new Error("Notifications aren't set up on the server yet.");
+        let sub=await reg.pushManager.getSubscription(); if(sub){ try{ await sb.from("push_subscriptions").delete().eq("endpoint",sub.endpoint); }catch(e){} await sub.unsubscribe(); }
+        sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKey(key)});
+        const j=sub.toJSON(), dev=(isIOS()?"iPhone/iPad":/Android/.test(navigator.userAgent)?"Android":/Mac/.test(navigator.userAgent)?"Mac":/Windows/.test(navigator.userAgent)?"Windows":"Browser");
+        const {error}=await sb.from("push_subscriptions").insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:dev,prefs:{leads:leadsToo,messages:true}});
+        if(error) throw error;
+        logAct("notifications","turned on ("+dev+")"); toast("Notifications are on for this device."); pushWire();
+      }catch(e){ msg("Couldn't turn on notifications: "+(e.message||e)); onB.disabled=false; onB.textContent="Turn on for this device"; } };
+    const offB=$("#pushOffBtn"); if(offB) offB.onclick=async()=>{ offB.disabled=true; await pushOff(); toast("Notifications are off for this device."); pushWire(); };
+    const tB=$("#pushTest"); if(tB) tB.onclick=async()=>{ tB.disabled=true; msg("Sending…");
+      const {data,error}=await sb.functions.invoke("push-send",{body:{type:"test"}});
+      msg(error?"Couldn't send the test: "+error.message:data&&data.sent?"Sent. It should show up in a few seconds.":"Nothing was sent. Turn notifications off and on again."); tB.disabled=false; };
+    box.querySelectorAll("[data-pushpref]").forEach(b=>b.onclick=async()=>{ if(!row) return; const k=b.dataset.pushpref, v=b.getAttribute("aria-checked")!=="true";
+      b.setAttribute("aria-checked",v); pr[k]=v; const {error}=await sb.from("push_subscriptions").update({prefs:pr}).eq("id",row.id);
+      if(error){ b.setAttribute("aria-checked",!v); msg("Couldn't save: "+error.message); } });
+  }
   function viewSettings(){
     let mode="light"; try{ mode=localStorage.getItem("citea-theme")||"light"; }catch(e){}
     const S=SET(), owner=isFin(), mgr=me.role==="manager";
@@ -6022,6 +6074,7 @@ html.lg .btn:hover::after{opacity:1}
     $("#view").innerHTML=`<div class="set-wrap">
       <div class="set-sh">Your account</div>
       <div class="set-grid">
+        ${pushCard()}
         <div class="card"><h2>Appearance</h2><p class="set-desc">Saved on this device only.</p>
           <div class="theme-pick">
             ${[["light","Light","l"],["dark","Dark","d"],["auto","Match device","a"]].map(([k,l,c])=>`<button data-theme-set="${k}" class="${mode===k?"on":""}" type="button"><span class="sw ${c}"></span>${l}</button>`).join("")}
