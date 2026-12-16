@@ -1742,6 +1742,15 @@ html[data-theme="dark"] ::placeholder{color:#9A9A98!important}
 input:focus,select:focus,textarea:focus{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(212,0,0,.16)!important}
 .nav button.on{background:var(--paper)!important}
 .avatar{background:linear-gradient(135deg,#1A1A1A,#000)!important;color:#fff!important}
+
+/* slight rounded corners on boxes and buttons, matching the website (4px). The Liquid Glass theme keeps its own. */
+html:not(.lg){--r:4px}
+html:not(.lg) :is(.card,.ro-top,.stats,.cal,.vid,.job,.agenda,.vehrow,.wocard,.khead,.totals,.now-job,.labor,.job-block,.veh-photo,.sidebar,.appt,.ag-item,.modal,.btn,.td-act,.clock-btn,.jact,.chip,.seg,.pill,.wo-adv,.dnav,.tabbar button.on,.nav-ind,.avatar,.check,.nd-btns button,input,select,textarea,.toast,.empty,.set-grid>*,.notify-card,.upq,.em-grid,.em-ed,.em-tools button,.em-copy code){border-radius:var(--r)!important}
+html:not(.lg) :is(input[type=checkbox],input[type=radio]){border-radius:revert!important}
+html:not(.lg) :is(button:not(.lg-sw):not(.linkbtn),.count,.count-chip,.bell-n,.labor-total,.lead,.cal-head,.set-stat,.tag,.badge,.role-row,.qbtn,.fifo-btn,.icon-btn){border-radius:var(--r)!important}
+/* joined button groups and strips: round the outside only */
+html:not(.lg) :is(.scope-tog,.ps-tog,.jtabs,.seg,.stats){border-radius:var(--r)!important;overflow:hidden}
+html:not(.lg) :is(.scope-tog,.ps-tog,.seg,.stats,.jtabs)>:is(button:not(.lg-sw):not(.linkbtn),*){border-radius:0!important}
 </style>
 <style id="liquid-glass">
 /* Citea Motors team portal - Liquid Glass theme (Dec 2026).
