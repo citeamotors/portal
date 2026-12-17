@@ -140,7 +140,7 @@ def rep(a, b):
     s = s.replace(a, b, 1)
 SUPA = re.search(r'<script src="https://cdn\.jsdelivr\.net/npm/@supabase/supabase-js[^"]*"></script>', s).group(0)
 rep(SUPA, '<meta name="robots" content="noindex">\n<script>window.__DEMO_SEED__=' + json.dumps(seed, separators=(",", ":")).replace("</", "<\\/") + ';</script>\n'
-    '<script src="demo-mock.js"></script>\n' + SUPA +
+    '<script src="demo-track.js"></script>\n<script src="demo-mock.js"></script>\n' + SUPA +
     '\n<script>(function(){var o=window.supabase.createClient;window.supabase.createClient=function(){return window.__citeaDemoPatchClient(o.apply(this,arguments));};})();</script>')
 rep('storageKey:"citea-team-auth"', 'storageKey:"citea-demo-auth"')
 s = re.sub(r"<title>[^<]*</title>", "<title>Citea Motors Team Portal (Demo)</title>", s, count=1)
@@ -153,6 +153,7 @@ i = s.rfind("</body>"); s = s[:i] + bar + "\n" + s[i:]
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(s)
 shutil.copy(os.path.join(HERE, "demo-mock.js"), os.path.join(OUT, "demo-mock.js"))
+shutil.copy(os.path.join(HERE, "demo-track.js"), os.path.join(OUT, "demo-track.js"))
 for f in ("favicon.ico", "favicon.svg", "apple-touch-icon.png", "logo-dark.svg"):
     if os.path.exists(os.path.join(ROOT, "site", f)): shutil.copy(os.path.join(ROOT, "site", f), os.path.join(OUT, f))
 print("demo built:", os.path.join(OUT, "index.html"), len(s), "bytes")

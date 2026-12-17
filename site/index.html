@@ -4134,21 +4134,23 @@ html.lg .btn:hover::after{opacity:1}
 
   /* ---------- Website traffic: visits, time on pages, clicks, sources (owners and managers) ---------- */
   const fmtStay=ms=>{ ms=Number(ms)||0; if(ms<1000) return "0s"; const s=Math.round(ms/1000); if(s<60) return s+"s"; const m=Math.floor(s/60), r=s%60; return m<60?`${m}m ${String(r).padStart(2,"0")}s`:`${Math.floor(m/60)}h ${m%60}m`; };
-  const pageName=p=>{ p=String(p||""); if(!p||p==="index.html"||p==="www") return "Home"; return p.replace(/\.html$/,"").replace(/-/g," ").replace(/^./,c=>c.toUpperCase()).replace(/\bev\b/i,"EV").replace(/\btpms\b/i,"TPMS").replace(/\bac\b/i,"A/C").replace(/\babs\b/i,"ABS"); };
+  const pageName=p=>{ p=String(p||""); if(p.indexOf("demo:")===0) return p.slice(5)||"Demo"; if(!p||p==="index.html"||p==="www") return "Home"; return p.replace(/\.html$/,"").replace(/-/g," ").replace(/^./,c=>c.toUpperCase()).replace(/\bev\b/i,"EV").replace(/\btpms\b/i,"TPMS").replace(/\bac\b/i,"A/C").replace(/\babs\b/i,"ABS"); };
   function viewTraffic(){
     if(!me||me.role!=="manager"){ show(homeTab()); return; }
-    const S=viewTraffic; S.range=S.range||"30";
+    const S=viewTraffic; S.range=S.range||"30"; S.scope=S.scope||"site"; const demo=S.scope==="demo";
     const today=new Date(), iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
     const days=S.range==="today"?1:+S.range, from=new Date(today); from.setDate(today.getDate()-(days-1));
     $("#view").innerHTML=`<div class="tr">
-      <div class="row tr-top"><div class="jtabs" style="margin:0">${[["today","Today"],["7","7 days"],["30","30 days"],["90","90 days"],["365","12 months"]].map(([k,l])=>`<button type="button" data-trr="${k}" class="${S.range===k?"on":""}">${l}</button>`).join("")}</div>
+      <div class="row tr-top"><div class="jtabs" style="margin:0">${[["site","Website"],["demo","Demo portal"]].map(([k,l])=>`<button type="button" data-trs="${k}" class="${S.scope===k?"on":""}">${l}</button>`).join("")}</div><div class="jtabs" style="margin:0">${[["today","Today"],["7","7 days"],["30","30 days"],["90","90 days"],["365","12 months"]].map(([k,l])=>`<button type="button" data-trr="${k}" class="${S.range===k?"on":""}">${l}</button>`).join("")}</div>
         <span class="spacer"></span><span class="muted" style="font-size:12.5px">Team members signed in to the portal aren't counted.</span></div>
       <div id="trBody"><div class="card"><div class="empty">Loading…</div></div></div></div>`;
     $("#view").querySelectorAll("[data-trr]").forEach(b=>b.onclick=()=>{ S.range=b.dataset.trr; viewTraffic(); });
-    sb.rpc("site_stats",{p_from:iso(from),p_to:iso(today)}).then(({data,error})=>{
+    $("#view").querySelectorAll("[data-trs]").forEach(b=>b.onclick=()=>{ S.scope=b.dataset.trs; viewTraffic(); });
+    sb.rpc("site_stats",{p_from:iso(from),p_to:iso(today),p_scope:S.scope}).then(({data,error})=>{
       if(tab!=="traffic") return; const el=$("#trBody"); if(!el) return;
       if(error){ el.innerHTML=`<div class="card"><div class="empty">Couldn't load traffic: ${esc(error.message)}</div></div>`; return; }
       const d=data||{}, V=+d.visits||0;
+      if(!V&&demo){ el.innerHTML=`<div class="card"><div class="empty">Nobody has tried the demo portal in this period yet. Counting started ${esc(new Date("2026-12-17T12:00").toLocaleDateString([], {month:"long",day:"numeric"}))}. Demo link: teams.citeamotors.com/demo/</div></div>`; return; }
       if(!V){ el.innerHTML=`<div class="card"><div class="empty">No visits in this period yet. Counting started ${esc(new Date("2026-12-17").toLocaleDateString([], {month:"long",day:"numeric"}))}; numbers fill in as people visit citeamotors.com.</div></div>`; return; }
       const pct=(a,b)=>b?Math.round(a*100/b)+"%":"–";
       const tiles=[["Visits",V.toLocaleString()],["People",(+d.visitors||0).toLocaleString(),`${pct(+d.new_visitors||0,+d.visitors||0)} new`],["Avg. visit",fmtStay(d.avg_visit_ms)],["Pages per visit",(V?(d.views/V):0).toFixed(1)],["Left after one page",pct(+d.one_page||0,V)]];
@@ -4160,12 +4162,13 @@ html.lg .btn:hover::after{opacity:1}
       const list=(rows,cols,empty)=>rows.length?`<div class="tr-tbl" role="table"><div class="tr-r tr-h" role="row">${cols.map(c=>`<span role="columnheader" class="${c.num?"num":""}">${c.h}</span>`).join("")}</div>${rows.map(r=>`<div class="tr-r" role="row">${cols.map(c=>`<span role="cell" class="${c.num?"num mono":""}">${c.f(r)}</span>`).join("")}</div>`).join("")}</div>`:`<div class="muted">${empty}</div>`;
       const barCell=(n,top,txt)=>`<div class="tr-cell"><span>${txt}</span><i style="width:${top?Math.max(2,Math.round(n*100/top)):0}%"></i></div>`;
       const P=d.pages||[], pTop=Math.max(1,...P.map(x=>+x.views)), C=d.clicks||[], cTop=Math.max(1,...C.map(x=>+x.n)), SR=d.sources||[], sTop=Math.max(1,...SR.map(x=>+x.visits)), DV=d.devices||[], LD=d.landing||[], lTop=Math.max(1,...LD.map(x=>+x.visits));
-      const link=p=>`<a href="www/${esc(p==="index.html"?"":p)}" target="_blank" rel="noopener">${esc(pageName(p))}</a>`;
+      const link=p=>String(p).indexOf("demo:")===0?`<a href="demo/" target="_blank" rel="noopener">${esc(pageName(p))}</a>`:`<a href="www/${esc(p==="index.html"?"":p)}" target="_blank" rel="noopener">${esc(pageName(p))}</a>`;
       el.innerHTML=`<div class="tr-tiles">${tiles.map(([l,v,s])=>`<div class="card tr-tile"><div class="tr-l">${l}</div><div class="tr-v mono">${v}</div>${s?`<div class="muted tr-s">${s}</div>`:""}</div>`).join("")}</div>
         <div class="card tr-cc"><h3 style="margin:0 0 10px">Visits per day</h3><div class="tr-chart" style="--n:${W}" role="img" aria-label="Visits per day, ${series.length} days, most ${max}">${bars}</div>
           <div class="tr-axis muted"><span>${esc(new Date(series[0].d+"T12:00").toLocaleDateString([], {month:"short",day:"numeric"}))}</span><span>Most in a day: ${max}</span><span>${esc(new Date(series[series.length-1].d+"T12:00").toLocaleDateString([], {month:"short",day:"numeric"}))}</span></div><div class="tr-tip" id="trTip" hidden></div></div>
         <div class="tr-grid">
-          <div class="card"><h3>Pages</h3><p class="muted tr-note">Average time is per visit to that page, only while it was on screen.</p>${list(P,[{h:"Page",f:r=>barCell(+r.views,pTop,link(r.page))},{h:"Views",num:1,f:r=>(+r.views).toLocaleString()},{h:"Avg. time",num:1,f:r=>fmtStay(r.avg_ms)}],"No page views.")}</div>
+          ${demo?`<div class="card"><h3>Which login they tried</h3>${list(d.logins||[],[{h:"Login",f:r=>esc(String(r.label||"").replace(/^Demo login: /,""))},{h:"Sign-ins",num:1,f:r=>(+r.n).toLocaleString()},{h:"People",num:1,f:r=>(+r.people).toLocaleString()}],"Nobody has signed in yet; they only looked at the sign-in page.")}</div>`:""}
+          <div class="card"><h3>${demo?"Screens":"Pages"}</h3><p class="muted tr-note">Average time is per visit to that page, only while it was on screen.</p>${list(P,[{h:"Page",f:r=>barCell(+r.views,pTop,link(r.page))},{h:"Views",num:1,f:r=>(+r.views).toLocaleString()},{h:"Avg. time",num:1,f:r=>fmtStay(r.avg_ms)}],"No page views.")}</div>
           <div class="card"><h3>What people click</h3><p class="muted tr-note">Buttons and links, most clicked first.</p>${list(C,[{h:"Clicked",f:r=>barCell(+r.n,cTop,`${esc(r.label||r.target||"")}<small class="muted"> · on ${esc(pageName(r.page))}</small>`)},{h:"Clicks",num:1,f:r=>(+r.n).toLocaleString()}],"No clicks yet.")}</div>
           <div class="card"><h3>Where visitors came from</h3>${list(SR,[{h:"Source",f:r=>barCell(+r.visits,sTop,esc(r.src))},{h:"Visits",num:1,f:r=>(+r.visits).toLocaleString()}],"No visits.")}</div>
           <div class="card"><h3>First page they saw</h3>${list(LD,[{h:"Page",f:r=>barCell(+r.visits,lTop,link(r.page))},{h:"Visits",num:1,f:r=>(+r.visits).toLocaleString()}],"No visits.")}
