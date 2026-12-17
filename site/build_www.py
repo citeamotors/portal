@@ -496,7 +496,7 @@ tesla = f'''
 <section class="hero simple"><div class="wrap"><div>
 <div class="bar"></div><h1 class="display">Independent<br>Tesla service.</h1>
 <p class="auth under">Authenticated independent Tesla repair shop</p>
-<p class="lead">Service for Model 3, Model Y, Model S and Model X in Las Vegas, without the wait.</p>
+<p class="lead">We provide dealer-grade service for all Tesla models: Model 3, Y, S, X and Cybertruck, without the long dealer wait times.</p>
 <div class="btns"><a class="btn" href="schedule.html">Schedule a service</a><a class="btn line" href="tel:+17029072107">Call (702) 907-2107</a></div>
 </div></div></section>
 <section class="section paper"><div class="wrap">
