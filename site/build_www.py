@@ -397,7 +397,7 @@ home = f'''
 
 <section class="section paper wg" id="how"><div class="wrap">
 <div class="head">
-<div class="bar"></div><h2 class="display">The white glove offering.</h2>
+<div class="bar wg-bar"></div><h2 class="display">The <em>white glove</em> offering.</h2>
 <p class="lead">Five steps, from and to your driveway.</p>
 </div>
 <ol class="wg-steps">
