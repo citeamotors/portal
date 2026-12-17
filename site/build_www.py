@@ -33,7 +33,7 @@ from svc_data import SVC_ICON, SERVICES, APPROVE
 ICON.update(SVC_ICON)
 def ico(k, size=30): return f'<svg class="ico" width="{size}" height="{size}" viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</svg>'
 
-NAV = [("auto-repair.html", "Service"), ("tesla-repair.html", "Tesla and EV"), ("about.html", "About"), ("careers.html", "Careers"), ("contact.html", "Contact")]
+NAV = [("auto-repair.html", "Service"), ("tesla-repair.html", "Tesla"), ("rivian-repair.html", "EV"), ("about.html", "About"), ("careers.html", "Careers"), ("contact.html", "Contact")]
 
 # Tesla services: each gets its own page and a link under Tesla repair in the menu.
 # (slug, menu name, icon, page title, lead, signs, what we do, good to know)
@@ -96,6 +96,14 @@ def rot(make):
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www/assets/menu", make)
     return [f"assets/menu/{make}/{f}" for f in sorted(os.listdir(d)) if f.endswith(".webp")]
 TESLA_ROT, RIVIAN_ROT, LUCID_ROT = rot("tesla"), rot("rivian"), rot("lucid")
+# Tesla menu subsections: services picked by their icon key, in this order.
+def TESLA_GROUP(*keys): return [(f"{x[0]}.html", x[1]) for k in keys for x in TESLA_SVC if x[2] == k]
+TESLA_GROUPS = [  # (anchor id, title, photo filter, service icon keys)
+    ("tesla-tires", "Tires and wheels", lambda i: "model-y" in i, ("talign", "trot", "tpsi", "ttire", "ttpms")),
+    ("tesla-brakes", "Brakes and suspension", lambda i: "model-3" in i, ("tbrake", "tarm")),
+    ("tesla-battery", "Battery, A/C and cooling", lambda i: "model-y" not in i and "model-3" not in i, ("t12v", "tcool", "tac")),
+]
+VCHK = '<span class="vchk" aria-hidden="true"></span>'
 
 # Header menu: each item opens a panel of cards (photo, title, links) and a list of links on the right.
 # Photos marked None show a placeholder tile until we have the right picture.
@@ -103,11 +111,13 @@ MEGA = [
     ("service", "Service", [
         (img, cat, f"auto-repair.html#{cat.lower().replace(' ', '-')}", [(f"{x[0]}.html", x[1]) for x in items]) for cat, img, items in SERVICES
     ], [("All services", "auto-repair.html"), ("Vehicles we've serviced", "shop.html"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
-    ("ev", "Tesla and EV", [
-        (TESLA_ROT, "Tesla repair", "tesla-repair.html", TESLA_SVC_LINKS),
+    ("tesla", "Tesla", [
+        ([i for i in TESLA_ROT if f(i)], title, f"tesla-repair.html#{gid}", TESLA_GROUP(*keys)) for gid, title, f, keys in TESLA_GROUPS
+    ], [("Tesla service and repair", "tesla-repair.html"), ("Schedule Tesla service", "schedule.html"), ("White glove offering", "schedule.html#white-glove"), ("Vehicles we've serviced", "shop.html")]),
+    ("ev", "EV", [
         (RIVIAN_ROT, "Rivian repair", "rivian-repair.html", True),
         (LUCID_ROT, "Lucid repair", "lucid-repair.html", True),
-    ], [("Tesla and EV service", "tesla-repair.html"), ("Rivian repair", "rivian-repair.html"), ("Lucid repair", "lucid-repair.html"), ("Hybrid service", "auto-repair.html"), ("White glove offering", "schedule.html#white-glove")]),
+    ], [("Rivian repair", "rivian-repair.html"), ("Lucid repair", "lucid-repair.html"), ("Hybrid service", "auto-repair.html"), ("White glove offering", "schedule.html#white-glove")]),
     ("more", "More", [
         (None, "Vehicles we've serviced", "shop.html", False),
         (None, "About Citea Motors", "about.html", False),
@@ -115,14 +125,14 @@ MEGA = [
     ], [("Contact", "contact.html"), ("Service terms", "service-terms.html")]),
 ]
 
-LANDING = {"service": "auto-repair.html", "ev": "tesla-repair.html"}
+LANDING = {"service": "auto-repair.html", "tesla": "tesla-repair.html"}
 
 def mega_html():
     btns, panels, sheet = [], [], []
     for key, label, cards, links in MEGA:
         land = LANDING.get(key)
         dh = f' data-href="{land}"' if land else ""
-        btns.append(f'<button class="nv" type="button" aria-expanded="false" aria-controls="mg-{key}"{dh}>{label}</button>')
+        btns.append(f'<button class="nv" type="button" aria-expanded="false" aria-controls="mg-{key}"{dh}>{label}{VCHK if key == "tesla" else ""}</button>')
         cs = []
         for img, title, href, book in cards:
             if isinstance(img, list):
@@ -138,14 +148,14 @@ def mega_html():
                 bk = '<p><a href="schedule.html">Book</a></p>' if book else ''
             badge = '<p class="auth sm">Authenticated independent Tesla repair shop</p>' if href == "tesla-repair.html" else ''
             cs.append(f'<div class="mg-card">{pic}<h3><a href="{href}">{title}</a></h3>{badge}{bk}</div>')
-        side = "".join(f'<a href="{h}">{t}</a>' for t, h in links)
+        side = ('<p class="auth sm">Authenticated independent Tesla repair shop</p>' if key == "tesla" else "") + "".join(f'<a href="{h}">{t}</a>' for t, h in links)
         panels.append(f'<div class="mega" id="mg-{key}" hidden><div class="mg-cards{" four" if len(cards) > 3 else ""}">{"".join(cs)}</div><div class="mg-list">{side}</div></div>')
         seen, rows = set(), []
         for _, title, href, _b in cards:
             if href not in seen: seen.add(href); rows.append(f'<a href="{href}">{title}</a>')
         for t, h in links:
             if h not in seen: seen.add(h); rows.append(f'<a href="{h}">{t}</a>')
-        head = f'<a class="ms-h" href="{land}">{label}</a>' if land else f'<p class="ms-h">{label}</p>'
+        head = f'<a class="ms-h" href="{land}">{label}{VCHK if key == "tesla" else ""}</a>' if land else f'<p class="ms-h">{label}</p>'
         sheet.append(f'<div class="ms-group">{head}{"".join(rows)}</div>')
     return "".join(btns), "".join(panels), "".join(sheet)
 
@@ -299,7 +309,7 @@ def page(fname, title, desc, body, ld=False):
 <div><img src="assets/logo-white.svg" alt="Citea Motors: Service, Sales, Collision" width="200" height="64"><p class="tagline">Your car, taken care of.</p></div>
 <div><h4>Visit</h4><p>3274 Palm Parkway<br>Las Vegas, NV 89104</p><p>Mon – Fri <span class="mono">7:00 AM – 5:00 PM</span><br>Sat &amp; Sun by appointment</p></div>
 <div><h4>Contact</h4><ul><li><a href="tel:+17029072107">(702) 907-2107</a></li><li><a href="sms:+17029072107">Text us</a></li><li><a href="mailto:service@citeamotors.com">service@citeamotors.com</a></li></ul></div>
-<div><h4>Company</h4><ul><li><a href="auto-repair.html">Service and repair</a></li><li><a href="tesla-repair.html">Tesla and EV</a></li><li><a href="about.html">About</a></li><li><a href="careers.html">Careers</a></li><li><a href="https://teams.citeamotors.com/">Team portal</a></li></ul></div>
+<div><h4>Company</h4><ul><li><a href="auto-repair.html">Service and repair</a></li><li><a href="tesla-repair.html">Tesla</a></li><li><a href="rivian-repair.html">EV</a></li><li><a href="about.html">About</a></li><li><a href="careers.html">Careers</a></li><li><a href="https://teams.citeamotors.com/">Team portal</a></li></ul></div>
 </div>
 <div class="legal"><span>© <span data-year>2026</span> Citea Motors LLC. Independent repair shop, not affiliated with Tesla, Inc. or any vehicle manufacturer.</span><span><a href="service-terms.html">Service terms</a></span></div>
 </div></footer>
@@ -493,9 +503,9 @@ tesla = f'''
 <div class="head"><h2>Tesla service and repair.</h2><p class="auth">Authenticated independent Tesla repair shop</p></div>
 <div class="rows">{"".join(f"<div><h3>{a}</h3><p>{b}</p></div>" for a, b in t_rows)}</div>
 </div></section>
-<section class="section"><div class="wrap">
+<section class="section" id="tesla-services"><div class="wrap">
 <div class="head"><h2>Tesla services.</h2><p class="auth">Authenticated independent Tesla repair shop</p></div>
-<ul class="tsvc">{"".join(f'<li><a href="{slug}.html">{ico(i, 26)}<span>{name}</span></a></li>' for slug, name, i, *_ in TESLA_SVC)}</ul>
+{"".join(f'<h3 class="tsvc-h" id="{gid}">{title}</h3><ul class="tsvc">' + "".join(f'<li><a href="{slug}.html">{ico(i, 26)}<span>{name}</span></a></li>' for k in keys for slug, name, i, *_ in TESLA_SVC if i == k) + '</ul>' for gid, title, f, keys in TESLA_GROUPS)}
 </div></section>
 {CLOSE}
 '''
