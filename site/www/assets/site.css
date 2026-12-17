@@ -764,3 +764,13 @@ a[href$="#white-glove"]::after{content:"";display:inline-block;width:9px;height:
 .vchk{display:inline-block;width:15px;height:15px;margin:-3px 0 0 7px;vertical-align:middle;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 18 18'%3E%3Cpath d='M8 0l2 1.6 2.5-.2.6 2.5 2.2 1.3-1 2.3 1 2.3-2.2 1.3-.6 2.5-2.5-.2L8 16l-2-1.6-2.5.2-.6-2.5L.7 10.8l1-2.3-1-2.3 2.2-1.3.6-2.5 2.5.2z' fill='%231D9BF0' stroke='%231D9BF0' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M4.9 8.2l2.1 2.1 4.1-4.4' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .mg-list .auth.sm{margin:0 0 10px;white-space:normal}
 .tsvc-h{font-size:22px;margin:40px 0 12px;scroll-margin-top:100px}.tsvc-h:first-of-type{margin-top:0}
+/* home: a quiet gold touch on the white glove heading */
+.wg .wg-bar{background:linear-gradient(90deg,#8A6A22,#D9B35A,#F6E7B9,#D9B35A,#8A6A22);background-size:200% 100%}
+.wg .head h2 em{font-style:normal;position:relative;background:linear-gradient(100deg,#8A6A22 0%,#B8913F 30%,#E9CF85 45%,#B8913F 60%,#8A6A22 100%);background-size:250% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.wg .head h2 em::after{content:"";position:absolute;top:.02em;right:-.32em;width:.22em;height:.22em;background:linear-gradient(135deg,#FFF6D8,#D9B35A 55%,#B8913F);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:.9}
+@media (prefers-reduced-motion:no-preference){
+  .wg .head h2 em{animation:wgHomeSheen 7s ease-in-out infinite}
+  .wg .wg-bar{animation:wgSheen 6s linear infinite}
+  .wg .head h2 em::after{animation:twk 3.2s ease-in-out infinite}
+}
+@keyframes wgHomeSheen{0%,55%{background-position:100% 0}85%,100%{background-position:0 0}}
