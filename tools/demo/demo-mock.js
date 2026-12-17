@@ -138,6 +138,15 @@
   function rpc(name, a, me){
     var ok = function(x){ persist(); return J(Object.assign({ok: true}, x || {})); };
     var wo = function(id){ return T("work_orders").find(function(w){ return w.id === id; }); };
+    if(name === "site_stats"){ var days = [], d0 = new Date(a.p_from + "T12:00"), d1 = new Date(a.p_to + "T12:00"), v = 0, k = 0;
+      for(var t = new Date(d0); t <= d1; t.setDate(t.getDate() + 1)){ k++; var n = 8 + ((k * 7) % 13) + (t.getDay() === 0 ? -6 : 0); v += n; days.push({d: t.toISOString().slice(0, 10), visits: n, views: n * 3}); }
+      return J({visits: v, visitors: Math.round(v * .8), new_visitors: Math.round(v * .6), views: v * 3, avg_visit_ms: 142000, one_page: Math.round(v * .38), daily: days,
+        pages: [{page: "index.html", views: v, visits: v, avg_ms: 41000}, {page: "tesla.html", views: Math.round(v * .5), visits: Math.round(v * .4), avg_ms: 63000}, {page: "brake-service.html", views: Math.round(v * .3), visits: Math.round(v * .25), avg_ms: 52000}, {page: "shop.html", views: Math.round(v * .2), visits: Math.round(v * .18), avg_ms: 88000}],
+        landing: [{page: "index.html", visits: Math.round(v * .6)}, {page: "tesla.html", visits: Math.round(v * .25)}],
+        clicks: [{label: "Call (702) 555-0100", target: "tel:", page: "index.html", n: 41}, {label: "Schedule service", target: "contact.html", page: "tesla.html", n: 22}, {label: "Text us", target: "sms:", page: "index.html", n: 9}],
+        sources: [{src: "Google", visits: Math.round(v * .55)}, {src: "Direct", visits: Math.round(v * .3)}, {src: "Yelp", visits: Math.round(v * .1)}],
+        devices: [{device: "phone", visits: Math.round(v * .7)}, {device: "computer", visits: Math.round(v * .27)}, {device: "tablet", visits: Math.round(v * .03)}]}); }
+    if(name === "site_visitor_path") return J([{t: nowIso(), kind: "view", page: "index.html", src: "Google", device: "phone"}, {t: nowIso(), kind: "time", page: "index.html", ms: 34000}, {t: nowIso(), kind: "click", page: "index.html", label: "Tesla"}, {t: nowIso(), kind: "view", page: "tesla.html"}, {t: nowIso(), kind: "time", page: "tesla.html", ms: 71000}]);
     if(name === "tech_set_status"){ var w = wo(a.p_id); if(!w) return J({error: "not_found"});
       w.status = a.p_status; w.done = a.p_status === "completed"; w.completed_at = a.p_status === "completed" ? (w.completed_at || Date.now()) : null; w.updated_at = nowIso();
       if(a.p_status === "completed") T("job_time").forEach(function(t){ if(t.job_id === w.id && !t.end_ms) t.end_ms = Date.now(); });
