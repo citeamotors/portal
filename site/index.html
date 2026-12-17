@@ -6508,6 +6508,27 @@ html.lg .btn:hover::after{opacity:1}
       list=ph.filter(p=>u[p]).map(p=>u[thumbPath(p)]?{f:u[p],t:u[thumbPath(p)]}:u[p]); }
     const {error}=await sb.from("customer_links").update({photos:list}).eq("id",r.id); if(!error) r.photos=list;
   }
+  // photos follow on their own: when anyone on the job adds or removes a photo, the customer's page gets the new set
+  // (prices and work still only change when the shop publishes them)
+  const autoPhotoT={};
+  function autoPublishPhotos(wo){
+    if(!wo) return; clearTimeout(autoPhotoT[wo]);
+    autoPhotoT[wo]=setTimeout(async()=>{
+      try{
+        let photos=null;
+        try{ const {data}=await sb.from("worksheets").select("data").eq("wo_id",wo).maybeSingle(); if(data&&data.data) photos=data.data.photos||[]; }catch(e){}
+        if(!photos) return;   // couldn't read the photo list: leave the customer's page as it is
+        const ph=photos.filter(p=>p&&p.kind!=="after"&&p.path).map(p=>p.path);
+        let list=[];
+        if(ph.length){ const {data}=await photoStore("ws-photos").createSignedUrls([...ph,...ph.map(thumbPath)],30*24*3600);
+          const u={}; (data||[]).forEach(x=>{ if(x.signedUrl&&!x.error) u[x.path]=x.signedUrl; });
+          list=ph.filter(p=>u[p]).map(p=>u[thumbPath(p)]?{f:u[p],t:u[thumbPath(p)]}:u[p]);
+          if(list.length<ph.length) return; }   // a photo isn't reachable yet: try again on the next change rather than drop it
+        const {data,error}=await sb.rpc("link_photos_set",{p_wo:wo,p_photos:list});
+        if(!error&&data&&db.custLinks&&db.custLinks[wo]) db.custLinks[wo].photos=list;
+      }catch(e){}
+    },2500);
+  }
   function syncCustLink(){}   // kept for old callers: nothing reaches the customer until it's published
   // make the link ahead of time so texting opens instantly (the customer sees nothing until we text them)
   function prepCustLink(j){ if(!j||me.role!=="manager"||!j.customerId||((db.custLinks||{})[j.id])) return; ensureCustLink(j).then(()=>markCustStale(j)).catch(()=>{}); }
@@ -9420,7 +9441,7 @@ html.lg .btn:hover::after{opacity:1}
     const nt=$("#wsNotes"); if(nt) nt.oninput=()=>{ D().notes=nt.value; wsSave(); };
     $("#view").querySelectorAll(".ws input, .ws textarea").forEach(e=>e.addEventListener("blur",()=>{ if(wsData&&wsData._pending){ const p=wsData._pending; setTimeout(()=>wsRemote(p),50); } }));
     $("#view").querySelectorAll("[data-wsadd]").forEach(inp=>inp.onchange=async()=>{ const kind=inp.dataset.wsadd; const fs=[...inp.files]; inp.value=""; const n=await queuePhotos(j.id,fs,kind); if(n) toast(`${n} photo${n>1?"s":""} uploading \u2014 keep working`); });
-    $("#view").querySelectorAll("[data-wsdel]").forEach(b=>b.onclick=()=>{ D().photos=D().photos.filter(p=>p.path!==b.dataset.wsdel); D().removedPhotos=[...new Set([...(D().removedPhotos||[]),b.dataset.wsdel])]; wsSave(); renderWorksheetKeep(); photoStore("ws-photos").remove([b.dataset.wsdel,thumbPath(b.dataset.wsdel)]); });
+    $("#view").querySelectorAll("[data-wsdel]").forEach(b=>b.onclick=()=>{ D().photos=D().photos.filter(p=>p.path!==b.dataset.wsdel); D().removedPhotos=[...new Set([...(D().removedPhotos||[]),b.dataset.wsdel])]; wsSave(); renderWorksheetKeep(); photoStore("ws-photos").remove([b.dataset.wsdel,thumbPath(b.dataset.wsdel)]); const w=wsOpenId; setTimeout(()=>autoPublishPhotos(w),3000); });
     preBind(); wsLoadThumbs();
   }
   // ---- pre-repair inspection & test drive: the car's condition when we received it, before any work
@@ -9641,7 +9662,7 @@ html.lg .btn:hover::after{opacity:1}
   }
   function upqDrop(it){ UPQ.list=UPQ.list.filter(x=>x!==it); upqTx("readwrite",st=>st.delete(it.id)).catch(()=>{}); }
   let upqDoneT=null; const upqDoneWo=new Set();
-  function upqDone(wo){ upqDoneWo.add(wo); clearTimeout(upqDoneT); upqDoneT=setTimeout(()=>{ upqDoneWo.clear(); if(wsOpenId) renderWorksheetKeep(); else scheduleRender(); },600); }
+  function upqDone(wo){ upqDoneWo.add(wo); clearTimeout(upqDoneT); upqDoneT=setTimeout(()=>{ upqDoneWo.forEach(autoPublishPhotos); upqDoneWo.clear(); if(wsOpenId) renderWorksheetKeep(); else scheduleRender(); },600); }
   function upqChip(){
     const c=$("#upqChip"); if(!c) return; const n=UPQ.list.length, stuck=UPQ.list.filter(x=>x.tries>=2).length, waitWo=UPQ.list.filter(x=>x.stage==="attach"&&x.next>Date.now()&&!x.err).length;
     c.classList.toggle("hidden",!n); c.classList.toggle("bad",!!stuck);
