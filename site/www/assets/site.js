@@ -1,3 +1,65 @@
+/* Website traffic for the team portal: pages viewed, time on each page, clicks, where visitors
+   came from and phone or computer. A random id per browser; no names, no IP addresses, nothing
+   shared with anyone. Off for the team (signed in to the portal on this browser), for robots,
+   inside the portal's editor, and for browsers that ask not to be tracked. */
+(function(){
+  var SB = "https://asobgojrhatjpazgwnjp.supabase.co", KEY = "sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9";
+  var ls = function(k, v){ try{ if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } };
+  var rid = function(){ var s = ""; while (s.length < 16) s += Math.random().toString(36).slice(2); return s.slice(0, 16); };
+  try{
+    if (window.top !== window || /[?&]edit=1/.test(location.search) || navigator.webdriver) return;
+    if (/bot|crawl|spider|slurp|lighthouse|headless|preview|facebookexternalhit/i.test(navigator.userAgent)) return;
+    if (navigator.globalPrivacyControl || navigator.doNotTrack === "1" || ls("citea-staff") === "1") return;
+  }catch(e){ return; }
+  var isNew = false, vid = ls("citea-vid");
+  if (!vid || !/^[a-z0-9]{8,40}$/.test(vid)){ vid = rid(); ls("citea-vid", vid); isNew = true; }
+  window.citeaVisitor = vid;
+  var now = Date.now(), ses = null; try{ ses = JSON.parse(ls("citea-sid") || "null"); }catch(e){}
+  var fresh = !ses || !ses.id || now - (ses.t || 0) > 30 * 60000;
+  if (fresh) ses = {id: rid(), t: now};
+  var touch = function(){ ses.t = Date.now(); ls("citea-sid", JSON.stringify(ses)); }; touch();
+  var page = (location.pathname.split("/").pop() || "index.html").slice(0, 120);
+  var ua = navigator.userAgent, w = Math.min(screen.width, screen.height);
+  var device = /iPad|Tablet/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || (/Android/.test(ua) && !/Mobi/.test(ua)) ? "tablet" : (/Mobi|iPhone|Android/.test(ua) || w < 500) ? "phone" : "computer";
+  var src = null;
+  if (fresh){
+    var q = location.search.match(/[?&]utm_source=([^&#]+)/);
+    var ref = ""; try{ ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; }catch(e){}
+    var NAMES = {google: "Google", bing: "Bing", yahoo: "Yahoo", duckduckgo: "DuckDuckGo", yelp: "Yelp", facebook: "Facebook", instagram: "Instagram", "t.co": "X (Twitter)", "x.com": "X (Twitter)", tiktok: "TikTok", youtube: "YouTube", reddit: "Reddit", nextdoor: "Nextdoor", chatgpt: "ChatGPT", openai: "ChatGPT", perplexity: "Perplexity", maps: "Maps", tesla: "Tesla"};
+    if (q) { try{ src = decodeURIComponent(q[1]); }catch(e){ src = q[1]; } src = src.replace(/\+/g, " ").slice(0, 60); }
+    else if (ref && ref !== location.hostname.replace(/^www\./, "")) src = ref;
+    else src = "Direct";
+    var low = src.toLowerCase(); for (var k in NAMES) if (low.indexOf(k) >= 0){ src = NAMES[k]; break; }
+  }
+  var queue = [];
+  var add = function(e){ e.vid = vid; e.sid = ses.id; e.page = e.page || page; queue.push(e); if (queue.length >= 30) flush(); };
+  var flush = function(){
+    if (!queue.length) return; var batch = queue.splice(0, 40); touch();
+    try{ fetch(SB + "/rest/v1/rpc/site_track", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY}, body: JSON.stringify({p_events: batch})}).catch(function(){}); }catch(e){}
+  };
+  add({kind: "view", src: src, device: device, "new": isNew && fresh});
+  // time on the page: only while it's on screen
+  var shown = document.visibilityState === "visible" ? Date.now() : 0, acc = 0;
+  var tally = function(){ if (shown){ acc += Date.now() - shown; shown = document.visibilityState === "visible" ? Date.now() : 0; } if (acc >= 1000){ add({kind: "time", ms: Math.min(acc, 1800000)}); } acc = 0; };
+  document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible"){ shown = Date.now(); touch(); } else { tally(); shown = 0; flush(); } });
+  addEventListener("pagehide", function(){ tally(); flush(); });
+  setInterval(function(){ if (document.visibilityState === "visible"){ tally(); flush(); } }, 30000);
+  setTimeout(flush, 1500);
+  // clicks on links and buttons
+  document.addEventListener("click", function(ev){
+    var el = ev.target && ev.target.closest && ev.target.closest("a,button,summary,[data-track]"); if (!el) return;
+    var href = el.getAttribute("href") || "", label = el.getAttribute("data-track") || el.getAttribute("aria-label") || el.textContent || el.getAttribute("title") || "";
+    label = label.replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!label){ var im = el.querySelector("img[alt]"); if (im) label = ("Photo: " + im.alt).slice(0, 80); }
+    if (/^tel:/.test(href)) label = label && !/^\+?\d/.test(label) ? label + " (call)" : "Call the shop";
+    else if (/^sms:/.test(href)) label = label ? label + " (text)" : "Text the shop";
+    var target = href ? href.replace(location.origin, "").slice(0, 200) : "";
+    if (!label && !target) return;
+    add({kind: "click", label: label || target, target: target});
+    if (href && !/^#/.test(href)) flush();
+  }, true);
+})();
+
 /* Citea Motors website: menu, the hero update, and forms that land in the team portal. */
 (function(){
   var SB = "https://asobgojrhatjpazgwnjp.supabase.co", KEY = "sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9";
@@ -334,6 +396,7 @@
       var fd = new FormData(f), data = {}, btn = $("button[type=submit]", f), er = $(".err", f), label = btn.textContent;
       fd.forEach(function(v, k){ if (["name", "phone", "email", "message", "website"].indexOf(k) < 0 && String(v).trim()){ data[k] = data[k] ? data[k] + ", " + v : v; } });
       data.page = here;
+      if (window.citeaVisitor) data._visitor = window.citeaVisitor;
       var phone = String(fd.get("phone") || ""), email = String(fd.get("email") || "");
       var say = function(t){ if (!er){ er = document.createElement("p"); er.className = "err"; er.setAttribute("role", "alert"); btn.before(er); } er.textContent = t; };
       if (String(fd.get("name") || "").trim().length < 2) return say("Please add your name.");
