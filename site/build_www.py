@@ -117,7 +117,8 @@ MEGA = [
     ("ev", "EV", [
         (RIVIAN_ROT, "Rivian repair", "rivian-repair.html", True),
         (LUCID_ROT, "Lucid repair", "lucid-repair.html", True),
-    ], [("Rivian repair", "rivian-repair.html"), ("Lucid repair", "lucid-repair.html"), ("Hybrid service", "auto-repair.html"), ("White glove offering", "schedule.html#white-glove")]),
+        ("ico:leaf", "Hybrid service", "hybrid-maintenance.html", True),  # swap for real hybrid photos when we have them
+    ], [("Rivian repair", "rivian-repair.html"), ("Lucid repair", "lucid-repair.html"), ("Hybrid service", "hybrid-maintenance.html"), ("White glove offering", "schedule.html#white-glove")]),
     ("more", "More", [
         (None, "Vehicles we've serviced", "shop.html", False),
         (None, "About Citea Motors", "about.html", False),
@@ -138,6 +139,8 @@ def mega_html():
             if isinstance(img, list):
                 pic = "".join(f'<img src="{i}" alt="" loading="lazy" width="1000" height="563"{" class=on" if not k else ""}>' for k, i in enumerate(img))
                 pic = f'<a class="mg-pic mg-rot" href="{href}" aria-label="{title}">{pic}</a>'
+            elif img and img.startswith("ico:"):
+                pic = f'<a class="mg-pic mg-icon" href="{href}" tabindex="-1" aria-hidden="true">{ico(img[4:], 64)}</a>'
             elif img:
                 pic = f'<a class="mg-pic" href="{href}" tabindex="-1" aria-hidden="true"><img src="{img}" alt="" loading="lazy" width="1000" height="563"></a>'
             else:

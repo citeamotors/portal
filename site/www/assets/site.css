@@ -774,3 +774,4 @@ a[href$="#white-glove"]::after{content:"";display:inline-block;width:9px;height:
   .wg .head h2 em::after{animation:twk 3.2s ease-in-out infinite}
 }
 @keyframes wgHomeSheen{0%,55%{background-position:100% 0}85%,100%{background-position:0 0}}
+.mg-icon{display:flex;align-items:center;justify-content:center;aspect-ratio:1000/563;background:#fff}.mg-icon .ico{width:72px;height:72px;color:var(--red);stroke-width:1.3}
