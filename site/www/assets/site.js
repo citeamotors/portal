@@ -187,15 +187,25 @@
     refresh();
   }
 
-  // home hero: scrolling swings around the Tesla Model X, opens the hood and moves in on the front bay
+  // home hero: scrolling moves around the car, opens the hood and moves in on the bay.
+  // Two cars take turns, swapping every hour by the visitor's clock: the Tesla Model X on even hours, the Subaru STI on odd hours.
   var hs = $(".hero-scroll"), cv = hs && $(".hs-canvas", hs), cx = cv && cv.getContext && cv.getContext("2d");
   if (hs && cx && !still){
-    var N = 97, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), end = $(".hs-end", hs), card = $(".hs-card", hs), bar = $(".hs-prog i", hs);
-    var px = Math.min(innerWidth, 2560) * (window.devicePixelRatio || 1), set = px > 1440 ? "d" : px > 1000 ? "t" : "m";
+    var CARS = [
+      { dir: "hero-x", n: 97, w: [1000, 1440, 1920], h: 1080, alt: "A white Tesla Model X in a white studio", kick: "Tesla Model X \u00b7 Under the hood", fit: 0.66, up: 0.8, push: 0 },
+      { dir: "hero-sti", n: 95, w: [1000, 1800, 2560], h: 1440, alt: "A white 2006 Subaru WRX STI with gold wheels in a white studio", kick: "EJ257 \u00b7 2.5L turbo flat-four", fit: 1, up: 0.5, push: 0.14 }
+    ];
+    var car = CARS[new Date().getHours() % 2], N = car.n, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), end = $(".hs-end", hs), card = $(".hs-card", hs), bar = $(".hs-prog i", hs);
+    var px = Math.min(innerWidth, 2560) * (window.devicePixelRatio || 1), set = px > car.w[1] ? "d" : px > car.w[0] ? "t" : "m";
     var imgs = [], ready = [];
-    var load = function(i){ var im = new Image(); im.decoding = "async"; im.onload = function(){ ready[i] = true; if (Math.abs(i - frame) < 2) draw(); }; im.src = "assets/hero-x/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im; };
+    var load = function(i){ var im = new Image(); im.decoding = "async"; im.onload = function(){ ready[i] = true; if (Math.abs(i - frame) < 2) draw(); }; im.src = "assets/" + car.dir + "/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im; };
     var clamp = function(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }, ease = function(v){ return v * v * (3 - 2 * v); };
     var p = 0, target = 0, raf = 0, frame = 0, W = 0, H = 0;
+    if (car.dir !== "hero-x"){
+      var st = $(".hs-still", hs), kk = $(".hs-kicker", hs), b = "assets/" + car.dir + "/";
+      if (st){ st.srcset = b + "m/01.webp " + car.w[0] + "w, " + b + "t/01.webp " + car.w[1] + "w, " + b + "d/01.webp " + car.w[2] + "w"; st.src = b + "d/01.webp"; st.alt = car.alt; st.width = car.w[2]; st.height = car.h; }
+      if (kk) kk.textContent = car.kick;
+    }
     hs.classList.add("anim");
     // a reload would put the visitor back mid-hero before the frames are loaded: always start the motion from the top
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -210,11 +220,12 @@
       if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
     };
     var near = function(i){ for (var k = i; k >= 0; k--) if (ready[k]) return imgs[k]; for (k = i + 1; k < N; k++) if (ready[k]) return imgs[k]; return null; };
-    var feather = function(x, y, dw, dh, ch, a){
+    var feather = function(x, y, dw, dh, ch, a, top){
       var f = Math.round(Math.min(dw, dh) * 0.06), g;
       cx.globalAlpha = a;
       if (x > -1){ g = cx.createLinearGradient(x, 0, x + f, 0); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.fillRect(x, y, f, dh); }
       if (x + dw < W + 1){ g = cx.createLinearGradient(x + dw, 0, x + dw - f, 0); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.fillRect(x + dw - f, y, f, dh); }
+      if (y > top + 1){ g = cx.createLinearGradient(0, y, 0, y + f); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.fillRect(x, y, dw, f); }
       if (y + dh < ch + 1){ g = cx.createLinearGradient(0, y + dh, 0, y + dh - f); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.fillRect(x, y + dh - f, dw, f); }
     };
     var paint = function(im, alpha, objY, grow){
@@ -223,9 +234,9 @@
       var portrait = W / vh < 1.25;
       // on phones the bottom action bar covers the last stretch of the screen: keep the car above it
       var mb = $(".mbar"), lift = mb && mb.offsetHeight ? mb.offsetHeight * (cv.width / Math.max(1, media.clientWidth)) : 0;
-      var cover = Math.max(W / iw, vh / ih), s = portrait ? (W / iw) + (Math.max(cover, (W / iw) * 1.2) - W / iw) * grow : vh / ih + (cover - vh / ih) * grow;
+      var cover = Math.max(W / iw, vh / ih), s = portrait ? (W / iw) + (Math.max(cover * car.fit, (W / iw) * 1.2) - W / iw) * grow : vh / ih + (cover - vh / ih) * grow;
       var dw = iw * s, dh = ih * s;
-      var x = (W - dw) / 2, y = portrait ? ch - vh + (vh - dh - lift * (1 - grow)) * (1 - 0.5 * grow) : ch - vh + (vh - dh) * objY;
+      var x = (W - dw) / 2, y = portrait ? ch - vh + (vh - dh - lift * (1 - grow)) * (1 - car.up * grow) : ch - vh + (vh - dh) * objY;
       if (portrait){
         // phones: start with the car centred in the open space between the headline and the action bar
         var k = cv.width / Math.max(1, media.clientWidth), top_ = intro.offsetTop + intro.offsetHeight;
@@ -234,12 +245,12 @@
         y = y0 + (y - y0) * grow;
       }
       cx.globalAlpha = alpha; cx.drawImage(im, x, y, dw, dh);
-      if (portrait || dw < W - 1) feather(x, y, dw, dh, ch, alpha);
+      if (portrait || dw < W - 1) feather(x, y, dw, dh, ch, alpha, ch - vh);
     };
     var draw = function(){
       var fx = clamp((p - 0.06) / 0.80) * (N - 1), f0 = Math.floor(fx), mix = fx - f0;
       frame = f0;
-      var grow = ease(clamp((p - 0.10) / 0.45)), zoom = 1 + 0.14 * ease(clamp((p - 0.80) / 0.20)), objY = 0.30 + 0.20 * grow;
+      var grow = ease(clamp((p - 0.10) / 0.45)), zoom = 1 + (stage.clientWidth / stage.clientHeight >= 1.25 ? 0.14 : car.push) * ease(clamp((p - 0.80) / 0.20)), objY = 0.30 + 0.20 * grow;
       var intro_ = clamp(p / 0.10), end_ = clamp((p - 0.86) / 0.08);
       var wide = stage.clientWidth / stage.clientHeight >= 1.25;
       media.style.setProperty("--hs-h", ((wide ? 70 : 62) + (wide ? 30 : 38) * grow).toFixed(2) + "%");
