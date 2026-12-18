@@ -3171,7 +3171,11 @@ html.lg .btn:hover::after{opacity:1}
     };
     list.onmousemove=e=>{ const it=e.target.closest(".pal-it"); if(it&&+it.dataset.i!==palSel){ palSel=+it.dataset.i; mark(); } };
     list.onclick=e=>{ const it=e.target.closest(".pal-it"); if(it) pick(+it.dataset.i); };
-    root.querySelector(".pal-bg").onclick=close;
+    // close only on a real tap on the dimmed background: the tap that opened search (mouse up or the phone's
+    // follow-up click) can land on the background a moment later, and that used to close it right away
+    const bg=root.querySelector(".pal-bg"), opened=Date.now(); let downOnBg=false;
+    bg.onpointerdown=()=>{ downOnBg=Date.now()-opened>250; };
+    bg.onclick=()=>{ if(downOnBg) close(); downOnBg=false; };
     q.value=q0||""; palSel=0; draw(); setTimeout(()=>q.focus(),20);
   }
   document.addEventListener("keydown",e=>{
@@ -3184,6 +3188,8 @@ html.lg .btn:hover::after{opacity:1}
     box.classList.add("hidden"); q.oninput=null; q.onblur=null; q.onkeydown=null; q.readOnly=true;
     q.placeholder=me&&me.role==="manager"?"Search or jump to…":"Search your cars or pages…";
     q.setAttribute("aria-haspopup","dialog");
+    // open on the press itself, without letting the search box take focus first (that opened and then closed it)
+    q.onmousedown=e=>{ e.preventDefault(); openPalette(""); };
     q.onfocus=q.onclick=e=>{ e.preventDefault(); q.blur(); openPalette(""); };
     if(!$("#gsearch .gq-k")){ const k=document.createElement("kbd"); k.className="gq-k"; k.textContent=KEY_HINT; $("#gsearch").appendChild(k); }
   }
