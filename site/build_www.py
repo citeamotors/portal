@@ -244,7 +244,7 @@ def editable(fname, html):
     def img(m):
         attrs = m.group(1) or ""
         src = re.search(r'\ssrc="([^"]+)"', attrs)
-        if not src or "data-noedit" in attrs or "hero-sti/d/" in src.group(1): return m.group(0)  # the scrolling hero is an animation
+        if not src or "data-noedit" in attrs or "hero-x/d/" in src.group(1): return m.group(0)  # the scrolling hero is an animation
         k = hashlib.md5(src.group(1).encode()).hexdigest()[:10]
         attrs += f' data-ei="{k}"'
         v = _get(fname, k, "src")
@@ -344,7 +344,7 @@ home = f'''
 <section class="hero-scroll" aria-label="Citea Motors">
 <div class="hs-stage">
 <div class="hs-media">
-<img class="hs-still" src="assets/hero-sti/d/01.webp" srcset="assets/hero-sti/m/01.webp 1000w, assets/hero-sti/t/01.webp 1800w, assets/hero-sti/d/01.webp 2560w" sizes="100vw" alt="A white 2006 Subaru WRX STI with gold wheels in a white studio" width="2560" height="1440" fetchpriority="high">
+<img class="hs-still" src="assets/hero-x/d/01.webp" srcset="assets/hero-x/m/01.webp 1000w, assets/hero-x/t/01.webp 1440w, assets/hero-x/d/01.webp 1920w" sizes="100vw" alt="A white Tesla Model X in a white studio" width="1920" height="1080" fetchpriority="high">
 <canvas class="hs-canvas" aria-hidden="true"></canvas>
 </div>
 <div class="hs-intro">
@@ -354,7 +354,7 @@ home = f'''
 </div>
 <div class="hs-end">
 <i class="hs-bar" aria-hidden="true"></i>
-<p class="hs-kicker">EJ257 · 2.5L turbo flat-four</p>
+<p class="hs-kicker">Tesla Model X · Under the hood</p>
 <h2>You see what we see.</h2>
 <p>Every vehicle gets a full inspection with honest recommendations, no upsells.</p>
 <div class="btns"><a class="btn light" href="schedule.html">Schedule a service</a><a class="btn line" href="shop.html">Vehicles we've serviced</a></div>
