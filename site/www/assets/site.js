@@ -193,7 +193,7 @@
   if (hs && cx && !still){
     var CARS = [
       { dir: "hero-x", n: 97, w: [1000, 1440, 1920], h: 1080, alt: "A white Tesla Model X in a white studio", kick: "Tesla Model X \u00b7 Under the hood", fit: 0.66, up: 0.8, push: 0 },
-      { dir: "hero-sti", n: 95, w: [1000, 1800, 2560], h: 1440, alt: "A white 2006 Subaru WRX STI with gold wheels in a white studio", kick: "EJ257 \u00b7 2.5L turbo flat-four", fit: 1, up: 0.5, push: 0.14 }
+      { dir: "hero-sti", n: 95, w: [1000, 1800, 2560], h: 1440, alt: "A white 2006 Subaru WRX STI with gold wheels in a white studio", kick: "EJ257 \u00b7 2.5L turbo flat-four", fit: 0.66, up: 0.8, push: 0 }
     ];
     var car = CARS[new Date().getHours() % 2], N = car.n, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), end = $(".hs-end", hs), card = $(".hs-card", hs), bar = $(".hs-prog i", hs);
     var px = Math.min(innerWidth, 2560) * (window.devicePixelRatio || 1), set = px > car.w[1] ? "d" : px > car.w[0] ? "t" : "m";
