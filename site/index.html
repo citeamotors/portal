@@ -1648,6 +1648,23 @@
   .se-side{border:1px solid var(--hairline);padding:14px;position:sticky;top:80px;max-height:calc(100vh - 100px);overflow:auto}
   .se-side h3{font-size:14px;margin:14px 0 6px}.se-side h3:first-child{margin-top:0}.se-side p{font-size:12.5px;margin:6px 0 0}.se-side input:not([type=file]){width:100%}
   .se-thumb{display:block;width:100%;max-height:170px;object-fit:contain;background:#F3F3F1;margin-bottom:8px}
+  .se-side textarea,.se-side select{width:100%}.se-side textarea{min-height:84px;resize:vertical}
+  .se-side label.se-f{display:block;font-size:12.5px;color:var(--steel);margin:10px 0 4px}
+  .se-side label.se-c{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:8px 0 0}.se-side label.se-c input{width:auto;margin:0}
+  .se-rows{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+  .se-row{display:flex;align-items:center;gap:6px;border:1px solid var(--hairline);padding:6px 8px;font-size:13px}
+  .se-row.on{border-color:var(--red)}.se-row>button.se-nm{flex:1;min-width:0;background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .se-ib{flex:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--hairline);color:var(--ink);font:inherit;font-size:13px;line-height:1;cursor:pointer;padding:0}
+  .se-ib:hover{border-color:var(--ink)}.se-ib:disabled{opacity:.3;cursor:default;border-color:var(--hairline)}
+  .se-ph{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:start;border:1px solid var(--hairline);padding:6px}
+  .se-ph img{width:64px;height:48px;object-fit:cover;background:#F3F3F1;display:block}.se-ph .se-pb{display:flex;gap:4px;margin-top:4px}
+  .se-pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+  .se-pics button{padding:0;border:1px solid var(--hairline);background:#F3F3F1;cursor:pointer;aspect-ratio:4/3;overflow:hidden}.se-pics button:hover{border-color:var(--red)}
+  .se-pics img{width:100%;height:100%;object-fit:cover;display:block}
+  .se-kinds{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .se-kinds button{display:block;width:100%;text-align:left;background:none;border:1px solid var(--hairline);padding:9px 10px;font:inherit;color:var(--ink);cursor:pointer}
+  .se-kinds button:hover{border-color:var(--red)}.se-kinds b{display:block;font-size:13.5px}.se-kinds span{display:block;font-size:12px;color:var(--steel);margin-top:2px}
+  .se-step{border:1px solid var(--hairline);padding:6px;display:flex;flex-direction:column;gap:4px}.se-step textarea{min-height:52px}
   .se select{min-height:40px}
   @media (max-width:1000px){.se-grid{grid-template-columns:1fr}.se-side{position:static;max-height:none}}
 </style>
@@ -3762,9 +3779,10 @@ html.lg .btn:hover::after{opacity:1}
   }
   const LEAD_KIND={contact:"Message",availability:"Car question",trade:"Sell / trade",service:"Service request",test_drive:"Test drive",job_application:"Job application"};
   /* ---------- edit website (owners) ----------
-     Shows a page of citeamotors.com where owners can change text, links, photos, photo
-     descriptions and hide or show whole sections. Saved changes go to site_content (photos to
-     the site-media bucket); the site shows them right away and the deploy writes them in. */
+     Shows a page of citeamotors.com where text, links, photos and photo descriptions can be
+     changed, whole sections hidden, shown, moved, added or removed, photo sets added to a
+     section, and the main-page car chosen. Saved changes go to site_content (photos to the
+     site-media bucket); the site shows them right away and the deploy writes them in. */
   /* ---------- Email: the shop's Zoho mailbox, for owners and managers ---------- */
   async function mailCall(action, body){
     const {data,error}=await sb.functions.invoke("mail-api",{body:{action,...(body||{})}});
@@ -4005,7 +4023,9 @@ html.lg .btn:hover::after{opacity:1}
       });
       return;
     }
-    S.page=S.page||"index.html"; S.device=S.device||"desk"; S.pending=S.pending||{}; S.sel=null;
+    S.page=S.page||"index.html"; S.device=S.device||"desk"; S.pending=S.pending||{}; S.sel=null; S.selKey=null; S.adding=false;
+    // kinds that belong to one page and hold a small JSON value: added sections, section order, photo sets, the main-page car
+    const ORDER_K="0000000000", HERO_K="0000000001", PAGE_KINDS={block:1,order:1,gallery:1,hero:1};
     const KIND_ORIG={text:"data-orig",href:"data-orighref",src:"data-origsrc",alt:"data-origalt",hide:"data-orighide"};
     const label=f=>f==="index.html"?"Home":f.replace(/\.html$/,"").replace(/-/g," ").replace(/^./,c=>c.toUpperCase()).replace(/\bac\b/i,"A/C").replace(/\babs\b/i,"ABS").replace(/\btpms\b/i,"TPMS").replace(/\bev\b/i,"EV").replace(/\b12v\b/i,"12V");
     $("#view").innerHTML=`<div class="card se">
@@ -4013,9 +4033,10 @@ html.lg .btn:hover::after{opacity:1}
         <select id="sePage" aria-label="Page" style="width:auto;min-width:240px">${S.pages.map(f=>`<option value="${esc(f)}"${f===S.page?" selected":""}>${esc(label(f))}</option>`).join("")}</select>
         <span class="spacer"></span><div class="jtabs" style="margin:0">${[["desk","Computer"],["phone","Phone"]].map(([k,l])=>`<button type="button" data-sedev="${k}" class="${S.device===k?"on":""}">${l}</button>`).join("")}</div>
         <a class="btn ghost sm" href="www/${esc(S.page)}" target="_blank" rel="noopener">Open page</a></div>
-      <p class="muted" style="margin:0 0 10px;font-size:13.5px">Click any text, button, link or photo on the page. Type to change text right where it is; links, photos and sections are changed in the panel. Nothing changes on the website until you press Save.</p>
+      <p class="muted" style="margin:0 0 10px;font-size:13.5px">Click any text, button, link or photo on the page. Type to change text right where it is; links, photos and sections are changed in the panel on the right, where you can also add, move and remove sections. Nothing changes on the website until you press Save.</p>
       <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="jtabs" style="margin:0">${[["all","Change it on every page"],["one","Change it on this page only"]].map(([k,l])=>`<button type="button" data-sescope="${k}" class="${(S.everywhere!==false)===(k==="all")?"on":""}">${l}</button>`).join("")}</div></div>
+        <button class="btn ghost sm" type="button" id="seAdd">Add a section</button>
         <span class="spacer"></span><span class="muted" id="seN" style="font-size:13px"></span>
         <button class="btn ghost sm" type="button" id="seDiscard">Discard</button><button class="btn sm" type="button" id="seSave">Save changes</button></div>
       <div class="se-grid"><div class="se-wrap ${S.device}"><iframe id="seFrame" title="Website page being edited" src="www/${esc(S.page)}?edit=1"></iframe></div>
@@ -4032,48 +4053,172 @@ html.lg .btn:hover::after{opacity:1}
     const norm=(kind,v)=>kind==="text"?clean(v):String(v);
     const setP=(kind,el,v)=>{ const id=kind+"|"+keyOf(el); if(norm(kind,v)===norm(kind,saved(kind,el))) delete S.pending[id]; else S.pending[id]={kind,k:keyOf(el),html:v,original:orig(kind,el)}; };
     const count=()=>{ const n=Object.keys(S.pending).length; $("#seN").textContent=n?n+(n===1?" change not saved":" changes not saved"):"No unsaved changes"; $("#seSave").disabled=!n; $("#seDiscard").disabled=!n; };
-    const rowsNow=()=>{ const ids=new Set(Object.keys(S.pending)); return S.rows.filter(r=>!(r.page===S.page&&ids.has((r.kind||"text")+"|"+r.k))).concat(Object.values(S.pending).map(p=>({k:p.k,page:S.page,kind:p.kind,html:p.html}))); };
+    const rowsNow=()=>{ const ids=new Set(Object.keys(S.pending)); return S.rows.filter(r=>!(r.page===S.page&&ids.has((r.kind||"text")+"|"+r.k))).concat(Object.values(S.pending).filter(p=>!p.del).map(p=>({k:p.k,page:S.page,kind:p.kind,html:p.html}))); };
+    const jsaved=(kind,k)=>{ const r=S.rows.find(x=>x.k===k&&x.kind===kind&&x.page===S.page); return r?r.html:null; };
+    const jcur=(kind,k)=>{ const p=S.pending[kind+"|"+k], v=p?(p.del?null:p.html):jsaved(kind,k); if(v==null) return null; try{ return JSON.parse(v); }catch(e){ return null; } };
+    const jset=(kind,k,obj)=>{ const id=kind+"|"+k, sv=jsaved(kind,k), v=obj==null?null:JSON.stringify(obj);
+      if(v!=null&&v.length>8000){ toast("That's too much for one section. Split it into two sections."); return false; }
+      if(v===sv) delete S.pending[id]; else if(v==null) S.pending[id]={kind,k,del:true,html:"",original:""}; else S.pending[id]={kind,k,html:v,original:""};
+      return true; };
+    const newKey=()=>{ const a=new Uint8Array(5); crypto.getRandomValues(a); let k=[...a].map(x=>x.toString(16).padStart(2,"0")).join(""); if(k===ORDER_K||k===HERO_K) k="a"+k.slice(1); return k; };
+    const secKey=s=>s.dataset.es||s.dataset.eb;
+    const secs=()=>{ const m=D()&&D().querySelector("main"); return m?[...m.children].filter(c=>c.tagName==="SECTION"):[]; };
+    const blockKeys=()=>rowsNow().filter(r=>r.kind==="block"&&r.page===S.page).map(r=>r.k).sort();
+    const defOrder=()=>secs().filter(x=>x.dataset.es).sort((a,b)=>(+a.dataset.pos)-(+b.dataset.pos)).map(secKey).concat(blockKeys());
+    const setOrder=keys=>{ const def=defOrder(); jset("order",ORDER_K,jsaved("order",ORDER_K)==null&&keys.length===def.length&&keys.every((k,i)=>k===def[i])?null:keys); };
+    const secName=x=>{ if(x.classList.contains("hero-scroll")) return "Main car"; const h=x.querySelector("h1,h2,h3"); const t=h?h.textContent.trim().replace(/\s+/g," "):""; return t?t.slice(0,44):(x.dataset.eb?"New section":"Section"); };
+    const heroNow=()=>jcur("hero",HERO_K)||{m:"rotate",h:1};
+    const KINDS=[["textphoto","Text and a photo","A heading and a few lines next to one photo."],["gallery","Photo gallery","A heading over a grid of photos."],["banner","Banner","One wide photo with a heading over it."],
+      ["steps","Steps","A numbered list, like how a visit works."],["cta","Call to action","A black band with a heading and one button."],["text","Text only","A heading and a few lines."]];
+    const NEW={textphoto:()=>({t:"textphoto",h:"New section",p:"Write a few lines here.",img:"",alt:"",flip:0,btn:"",href:"schedule.html",bg:""}),gallery:()=>({t:"gallery",h:"Photos",p:"",ph:[],bg:""}),
+      banner:()=>({t:"banner",img:"",alt:"",h:"New banner",p:"",btn:"",href:"schedule.html"}),steps:()=>({t:"steps",h:"How it works",p:"",it:[{h:"Step one",p:""},{h:"Step two",p:""},{h:"Step three",p:""}],bg:""}),
+      cta:()=>({t:"cta",h:"Ready when you are.",p:"",btn:"Schedule a service",href:"schedule.html"}),text:()=>({t:"text",h:"New section",p:"Write a few lines here.",bg:""})};
+    const FIELDS={textphoto:[["h","Heading","t"],["p","Text","ta"],["img","Photo","img"],["alt","Photo description","t"],["flip","Put the photo on the left","cb"],["btn","Button label (leave empty for no button)","t"],["href","Button goes to","href"],["bg","Background","bg"]],
+      gallery:[["h","Heading","t"],["p","Text under the heading","ta"],["ph","Photos","photos"],["bg","Background","bg"]],
+      banner:[["img","Photo","img"],["alt","Photo description","t"],["h","Heading","t"],["p","Line under the heading","t"],["btn","Button label (leave empty for no button)","t"],["href","Button goes to","href"]],
+      steps:[["h","Heading","t"],["p","Text under the heading","ta"],["it","Steps","steps"],["bg","Background","bg"]],
+      cta:[["h","Heading","t"],["p","Line under the heading","t"],["btn","Button label","t"],["href","Button goes to","href"]],
+      text:[["h","Heading","t"],["p","Text","ta"],["bg","Background","bg"]]};
+    const upload=async file=>{ const blob=await shrinkPhoto(file), path=new Date().toISOString().slice(0,10)+"/"+Math.random().toString(36).slice(2,10)+".webp";
+      const {error}=await sb.storage.from("site-media").upload(path,blob,{contentType:"image/webp",upsert:false}); if(error) throw error;
+      return sb.storage.from("site-media").getPublicUrl(path).data.publicUrl; };
+    const abs=v=>{ try{ return new URL(v,D().baseURI).href; }catch(e){ return ""; } };
+    const pick=el=>{ const d=D(); if(!d) return; d.querySelectorAll(".se-sel").forEach(x=>x.classList.remove("se-sel")); S.adding=false; S.sel=el||null; S.selKey=el&&el.tagName==="SECTION"?secKey(el):null; if(el) el.classList.add("se-sel"); side(); };
+    const move=(key,dir)=>{ const all=secs(), keys=all.map(secKey), i=keys.indexOf(key), j=i+dir;
+      if(i<0||j<0||j>=keys.length||all[i].classList.contains("hero-scroll")||all[j].classList.contains("hero-scroll")) return;
+      keys.splice(j,0,keys.splice(i,1)[0]); setOrder(keys); paint();
+      const n=D().querySelector('[data-es="'+key+'"],[data-eb="'+key+'"]'); if(n) n.scrollIntoView({block:"center"}); };
+    const photosHtml=list=>`<div class="se-rows" data-phlist>${(list||[]).map((ph,i)=>`<div class="se-ph"><img src="${esc(abs(ph.s))}" alt=""><div><input data-pha="${i}" value="${esc(ph.a||"")}" placeholder="What the photo shows" aria-label="Photo description">
+      <div class="se-pb"><button class="se-ib" type="button" data-phm="${i}|-1" aria-label="Move earlier"${i===0?" disabled":""}>&#8593;</button><button class="se-ib" type="button" data-phm="${i}|1" aria-label="Move later"${i===list.length-1?" disabled":""}>&#8595;</button><button class="se-ib" type="button" data-phx="${i}" aria-label="Remove this photo">&#10005;</button></div></div></div>`).join("")}</div>
+      <label class="btn ghost sm" style="display:inline-flex;cursor:pointer;margin-top:8px">Add photos<input data-phadd type="file" accept="image/*" multiple hidden></label><span class="muted" data-phup style="font-size:12.5px;margin-left:8px"></span>`;
+    const photosWire=(box,get,set)=>{ const done=l=>{ if(set(l)!==false) paint(); };
+      box.querySelectorAll("[data-pha]").forEach(i=>i.onchange=()=>{ const l=get(); l[+i.dataset.pha].a=i.value.trim().slice(0,300); done(l); });
+      box.querySelectorAll("[data-phm]").forEach(b=>b.onclick=()=>{ const [i,d]=b.dataset.phm.split("|").map(Number), l=get(); if(i+d<0||i+d>=l.length) return; l.splice(i+d,0,l.splice(i,1)[0]); done(l); });
+      box.querySelectorAll("[data-phx]").forEach(b=>b.onclick=()=>{ const l=get(); l.splice(+b.dataset.phx,1); done(l); });
+      const f=box.querySelector("[data-phadd]"), up=box.querySelector("[data-phup]");
+      if(f) f.onchange=async()=>{ const files=[...f.files]; if(!files.length) return; let l=get(); if(l.length+files.length>24){ toast("A section holds up to 24 photos."); return; }
+        try{ for(let n=0;n<files.length;n++){ up.textContent="Uploading "+(n+1)+" of "+files.length+"\u2026"; l.push({s:await upload(files[n]),a:""}); } done(l); }
+        catch(e){ up.textContent=""; toast("Couldn't upload the photo: "+(e.message||e)); if(l.length!==get().length) done(l); } }; };
     const paint=()=>{ const d=D(); if(!d||!W().citeaApply) return; const act=d.activeElement&&d.activeElement.isContentEditable?d.activeElement:null;
       const keep=act&&act.innerHTML; W().citeaApply(rowsNow()); if(act) act.innerHTML=keep;
+      if(S.page==="index.html"&&W().citeaHero) W().citeaHero(heroNow());
+      if(S.selKey){ const n=d.querySelector('[data-es="'+S.selKey+'"],[data-eb="'+S.selKey+'"]'); S.sel=n||null; if(!n) S.selKey=null; }
+      d.querySelectorAll(".se-sel").forEach(x=>x.classList.remove("se-sel")); if(S.sel&&S.sel.isConnected) S.sel.classList.add("se-sel");
+      d.querySelectorAll("[data-eb]").forEach(el=>el.classList.toggle("se-dirty",!!S.pending["block|"+el.dataset.eb]));
       d.querySelectorAll("[data-e],[data-ei],[data-es]").forEach(el=>{ const k=keyOf(el); el.classList.toggle("se-dirty",Object.keys(S.pending).some(id=>id.endsWith("|"+k))); });
       d.querySelectorAll("[data-es]").forEach(el=>el.classList.toggle("se-hid",cur("hide",el)==="1"));
       side(); list(); count(); };
     const PICKS=()=>[["schedule.html","Schedule a service page"],["tel:+17029072107","Call (702) 907-2107"],["sms:+17029072107","Text (702) 907-2107"],["mailto:service@citeamotors.com","Email service@citeamotors.com"],...S.pages.map(f=>[f,label(f)+" page"])];
+    const heroHtml=()=>{ const c=heroNow(); return `<h3>Main page car</h3><p class="muted">The car that turns and opens its hood as people scroll.</p>
+      ${[["rotate","Take turns"],["x","Tesla Model X only"],["sti","Subaru STI only"]].map(([v,l])=>`<label class="se-c"><input type="radio" name="seHero" value="${v}"${c.m===v?" checked":""}> ${l}</label>`).join("")}
+      <label class="se-f" for="seHeroH">When they take turns, swap every</label><select id="seHeroH"${c.m==="rotate"?"":" disabled"}>${[1,2,3,4,6,8,12,24].map(h=>`<option value="${h}"${+c.h===h?" selected":""}>${h===1?"hour":h===24?"day":h+" hours"}</option>`).join("")}</select>
+      <p class="muted">Each visitor sees the car for the hour on their own clock.</p>`; };
+    const heroWire=()=>{ const go=()=>{ const r=document.querySelector("input[name=seHero]:checked"), m=r?r.value:"rotate", h=+($("#seHeroH")?$("#seHeroH").value:1)||1;
+        jset("hero",HERO_K,jsaved("hero",HERO_K)==null&&m==="rotate"&&h===1?null:{m,h:m==="rotate"?h:1}); paint(); };
+      document.querySelectorAll("input[name=seHero]").forEach(r=>r.onchange=go); const hh=$("#seHeroH"); if(hh) hh.onchange=go; };
+    function sideHome(box){ const d=D(), all=secs(), parts=[];
+      parts.push(`<div class="muted" style="font-size:13.5px">Click something on the page to change it, or use the lists below.</div>`);
+      if(S.page==="index.html"&&d&&d.querySelector(".hero-scroll")) parts.push(heroHtml());
+      parts.push(`<h3>Sections on this page</h3><p class="muted">Use the arrows to move a section up or down. Click a name to change it.</p><div class="se-rows">${all.map((x,i)=>{ const k=secKey(x), fix=x.classList.contains("hero-scroll"), hid=x.dataset.es&&cur("hide",x)==="1";
+        return `<div class="se-row"><button class="se-nm" type="button" data-sesel="${esc(k)}">${esc(secName(x))}${hid?" (hidden)":""}</button><button class="se-ib" type="button" data-semv="${esc(k)}|-1" aria-label="Move up"${fix||i===0||all[i-1].classList.contains("hero-scroll")?" disabled":""}>&#8593;</button><button class="se-ib" type="button" data-semv="${esc(k)}|1" aria-label="Move down"${fix||i===all.length-1?" disabled":""}>&#8595;</button></div>`; }).join("")}</div>
+        <button class="btn ghost sm" type="button" id="seAdd2" style="margin-top:8px">Add a section</button>`);
+      const ims=d?[...d.querySelectorAll("img[data-ei]")]:[]; S.imgs=ims;
+      const grp=(name,list)=>list.length?`<h3>${name}</h3><div class="se-pics">${list.map(im=>`<button type="button" data-sepic="${ims.indexOf(im)}" title="${esc(cur("alt",im)||"Photo")}"><img src="${esc(abs(cur("src",im)))}" alt="" loading="lazy"></button>`).join("")}</div>`:"";
+      const inMenu=im=>!!im.closest("header,.mega,#nav"), inFoot=im=>!!im.closest("footer");
+      parts.push(grp("Photos on this page",ims.filter(im=>!inMenu(im)&&!inFoot(im)))+grp("Top menu photos",ims.filter(inMenu))+grp("Bottom of the page",ims.filter(inFoot)));
+      if(ims.some(inMenu)) parts.push(`<p class="muted">Menu photos show on every page. Click one to replace it.</p>`);
+      box.innerHTML=parts.join(""); heroWire();
+      box.querySelectorAll("[data-sesel]").forEach(b=>b.onclick=()=>{ const n=D().querySelector('[data-es="'+b.dataset.sesel+'"],[data-eb="'+b.dataset.sesel+'"]'); if(n){ pick(n); n.scrollIntoView({block:"center"}); } });
+      box.querySelectorAll("[data-semv]").forEach(b=>b.onclick=()=>{ const [k,dir]=b.dataset.semv.split("|"); move(k,+dir); });
+      box.querySelectorAll("[data-sepic]").forEach(b=>b.onclick=()=>{ const im=S.imgs[+b.dataset.sepic]; if(im){ pick(im); if(im.offsetParent) im.scrollIntoView({block:"center"}); } });
+      const a2=$("#seAdd2"); if(a2) a2.onclick=()=>{ S.adding=true; side(); }; }
+    function sideAdd(box){ const after=S.selKey&&D().querySelector('[data-es="'+S.selKey+'"],[data-eb="'+S.selKey+'"]');
+      box.innerHTML=`<h3>Add a section</h3><p class="muted">${after?"It goes right under the section you picked: "+esc(secName(after))+".":"It goes at the bottom of the page. You can move it after."}</p>
+        <div class="se-kinds">${KINDS.map(([k,n,dsc])=>`<button type="button" data-sekind="${k}"><b>${n}</b><span>${dsc}</span></button>`).join("")}</div><button class="btn ghost sm" type="button" id="seAddX" style="margin-top:10px">Cancel</button>`;
+      $("#seAddX").onclick=()=>{ S.adding=false; side(); };
+      box.querySelectorAll("[data-sekind]").forEach(b=>b.onclick=()=>{ const k=newKey(), keys=secs().map(secKey), i=S.selKey?keys.indexOf(S.selKey):-1;
+        if(blockKeys().length>=30){ toast("A page holds up to 30 added sections."); return; }
+        if(!jset("block",k,NEW[b.dataset.sekind]())) return; keys.splice(i<0?keys.length:i+1,0,k); setOrder(keys);
+        S.adding=false; S.sel=null; S.selKey=k; paint(); const n=D().querySelector('[data-eb="'+k+'"]'); if(n) n.scrollIntoView({block:"center"}); }); }
+    function blockForm(k){ const dta=jcur("block",k); if(!dta) return "";
+      const kn=KINDS.find(x=>x[0]===dta.t), f=FIELDS[dta.t]||[];
+      return `<h3>${kn?esc(kn[1]):"Section"}</h3>`+f.map(([key,label,type])=>{
+        if(type==="t") return `<label class="se-f">${label}</label><input data-bf="${key}" maxlength="${key==="btn"?80:200}" value="${esc(dta[key]||"")}">`;
+        if(type==="ta") return `<label class="se-f">${label}</label><textarea data-bf="${key}">${esc(dta[key]||"")}</textarea>`;
+        if(type==="cb") return `<label class="se-c"><input type="checkbox" data-bf="${key}"${dta[key]?" checked":""}> ${label}</label>`;
+        if(type==="bg") return `<label class="se-f">${label}</label><select data-bf="${key}">${[["","White"],["paper","Light grey"],["ink","Black"]].map(([v,l])=>`<option value="${v}"${(dta[key]||"")===v?" selected":""}>${l}</option>`).join("")}</select>`;
+        if(type==="href") return `<label class="se-f">${label}</label><input data-bf="${key}" data-bhref list="sePicks" value="${esc(dta[key]||"")}" placeholder="page, phone or web address"><datalist id="sePicks">${PICKS().map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</datalist>`;
+        if(type==="img") return `<label class="se-f">${label}</label>${dta[key]?`<img class="se-thumb" src="${esc(abs(dta[key]))}" alt="">`:`<p class="muted" style="margin:0 0 6px">No photo yet.</p>`}<label class="btn ghost sm" style="display:inline-flex;cursor:pointer">${dta[key]?"Replace photo":"Add a photo"}<input data-bimg="${key}" type="file" accept="image/*" hidden></label>${dta[key]?` <button class="btn ghost sm" type="button" data-bimgx="${key}">Remove photo</button>`:""}<span class="muted" data-bup style="font-size:12.5px;margin-left:8px"></span>`;
+        if(type==="photos") return `<label class="se-f">${label}</label><div data-bph>${photosHtml(dta.ph||[])}</div>`;
+        if(type==="steps") return `<label class="se-f">${label}</label><div class="se-rows">${(dta.it||[]).map((it,i)=>`<div class="se-step"><input data-sth="${i}" value="${esc(it.h||"")}" placeholder="Step heading" aria-label="Step ${i+1} heading"><textarea data-stp="${i}" placeholder="A line or two" aria-label="Step ${i+1} text">${esc(it.p||"")}</textarea><div><button class="se-ib" type="button" data-stx="${i}" aria-label="Remove this step">&#10005;</button></div></div>`).join("")}</div><button class="btn ghost sm" type="button" data-stadd style="margin-top:8px"${(dta.it||[]).length>=8?" disabled":""}>Add a step</button>`;
+        return ""; }).join(""); }
+    function blockWire(box,k){ const get=()=>jcur("block",k)||{}, put=dta=>{ if(jset("block",k,dta)!==false) paint(); else side(); };
+      box.querySelectorAll("[data-bf]").forEach(i=>i.onchange=()=>{ const dta=get(), key=i.dataset.bf; let v=i.type==="checkbox"?(i.checked?1:0):i.value;
+        if(typeof v==="string") v=(i.tagName==="TEXTAREA"?v.replace(/\r/g,"").replace(/\n{2,}/g,"\n").trim():v.trim()).slice(0,i.tagName==="TEXTAREA"?3000:key==="btn"?80:200);
+        if(i.hasAttribute("data-bhref")&&v&&!W().citeaOk.href(v)){ toast("That link won't work. Use a page like schedule.html, https://..., tel:, sms: or mailto:."); i.value=dta[key]||""; return; }
+        dta[key]=v; put(dta); });
+      box.querySelectorAll("[data-bimg]").forEach(f=>f.onchange=async()=>{ const file=f.files[0]; if(!file) return; const up=box.querySelector("[data-bup]"); if(up) up.textContent="Uploading\u2026";
+        try{ const url=await upload(file), dta=get(); dta[f.dataset.bimg]=url; put(dta); }catch(e){ if(up) up.textContent=""; toast("Couldn't upload the photo: "+(e.message||e)); } });
+      box.querySelectorAll("[data-bimgx]").forEach(b=>b.onclick=()=>{ const dta=get(); dta[b.dataset.bimgx]=""; put(dta); });
+      const ph=box.querySelector("[data-bph]"); if(ph) photosWire(ph,()=>(get().ph||[]).map(x=>({s:x.s,a:x.a||""})),l=>{ const dta=get(); dta.ph=l; return jset("block",k,dta); });
+      const its=()=>(get().it||[]).map(x=>({h:x.h||"",p:x.p||""})), putIt=l=>{ const dta=get(); dta.it=l; put(dta); };
+      box.querySelectorAll("[data-sth]").forEach(i=>i.onchange=()=>{ const l=its(); l[+i.dataset.sth].h=i.value.trim().slice(0,120); putIt(l); });
+      box.querySelectorAll("[data-stp]").forEach(i=>i.onchange=()=>{ const l=its(); l[+i.dataset.stp].p=i.value.replace(/\r/g,"").trim().slice(0,600); putIt(l); });
+      box.querySelectorAll("[data-stx]").forEach(b=>b.onclick=()=>{ const l=its(); l.splice(+b.dataset.stx,1); putIt(l); });
+      const sa=box.querySelector("[data-stadd]"); if(sa) sa.onclick=()=>{ const l=its(); if(l.length>=8) return; l.push({h:"New step",p:""}); putIt(l); }; }
     function side(){ const box=$("#seSide"), el=S.sel; if(!box) return;
-      if(!el||!el.isConnected){ box.innerHTML=`<div class="muted" style="font-size:13.5px">Click something on the page to see what you can change about it.</div>`; return; }
-      const sec=el.closest("[data-es]"), parts=[];
+      if(S.adding){ sideAdd(box); return; }
+      if(!el||!el.isConnected){ sideHome(box); return; }
+      const sec=el.closest("[data-es],[data-eb]"), isBlock=!!(sec&&sec.dataset.eb), parts=[`<button class="btn ghost sm" type="button" id="seBack" style="margin-bottom:10px">&#8592; All sections and photos</button>`];
+      if(isBlock) parts.push(blockForm(sec.dataset.eb));
       if(el.dataset.e!==undefined){ parts.push(`<h3>Text</h3><p class="muted">Type right on the page. Enter finishes, Shift + Enter starts a new line, Esc cancels.</p>`);
         if(el.tagName==="A") parts.push(`<h3>Where it goes</h3><input id="seHref" list="sePicks" value="${esc(cur("href",el))}" placeholder="page, phone or web address"><datalist id="sePicks">${PICKS().map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</datalist><p class="muted">A page on this site (like schedule.html), a web address starting with https://, tel:+1 and a phone number, sms:, or mailto:.</p>`); }
-      if(el.dataset.ei!==undefined) parts.push(`<h3>Photo</h3><img class="se-thumb" src="${esc(new URL(cur("src",el),D().baseURI).href)}" alt=""><label class="btn sm" style="display:inline-flex;cursor:pointer">Replace photo<input id="seFile" type="file" accept="image/*" hidden></label><span class="muted" id="seUp" style="font-size:12.5px;margin-left:8px"></span>
+      if(el.dataset.ei!==undefined) parts.push(`<h3>Photo</h3><img class="se-thumb" src="${esc(new URL(cur("src",el),D().baseURI).href)}" alt=""><label class="btn sm" style="display:inline-flex;cursor:pointer">Replace photo<input id="seFile" type="file" accept="image/*" hidden></label><span class="muted" id="seUpMsg" style="font-size:12.5px;margin-left:8px"></span>
         <h3>Description</h3><input id="seAlt" value="${esc(cur("alt",el))}" placeholder="What the photo shows"><p class="muted">Read aloud to people who can't see the photo, and used by Google.</p>`);
-      if(sec){ const hid=cur("hide",sec)==="1"; parts.push(`<h3>Section</h3><p class="muted">${hid?"This whole section is hidden from visitors.":"The whole block this is in."}</p><button class="btn ghost sm" type="button" id="seHide">${hid?"Show this section again":"Hide this section"}</button>`); }
+      if(sec&&sec.classList.contains("hero-scroll")&&S.page==="index.html") parts.push(heroHtml());
+      if(sec){ const key=secKey(sec), all=secs(), i=all.indexOf(sec), fix=sec.classList.contains("hero-scroll"), hid=!isBlock&&cur("hide",sec)==="1";
+        parts.push(`<h3>${isBlock?"This section":"Section"}</h3><p class="muted">${hid?"This whole section is hidden from visitors.":esc(secName(sec))}</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost sm" type="button" id="seUp"${fix||i<=0||all[i-1].classList.contains("hero-scroll")?" disabled":""}>Move up</button><button class="btn ghost sm" type="button" id="seDown"${fix||i<0||i>=all.length-1?" disabled":""}>Move down</button>
+          ${isBlock?`<button class="btn ghost sm" type="button" id="seDel">Remove this section</button>`:`<button class="btn ghost sm" type="button" id="seHide">${hid?"Show this section again":"Hide this section"}</button>`}
+          <button class="btn ghost sm" type="button" id="seAddHere">Add a section under this one</button></div>`);
+        if(!isBlock&&!fix) parts.push(`<h3>Extra photos in this section</h3><p class="muted">Shown as a grid at the bottom of the section.</p><div id="seGal">${photosHtml(jcur("gallery",key)||[])}</div>`); }
       box.innerHTML=parts.join("");
+      const bk=$("#seBack"); if(bk) bk.onclick=()=>pick(null);
+      if(isBlock) blockWire(box,sec.dataset.eb);
+      if(sec){ const key=secKey(sec); heroWire();
+        const u=$("#seUp"); if(u) u.onclick=()=>move(key,-1); const dn=$("#seDown"); if(dn) dn.onclick=()=>move(key,1);
+        const ah=$("#seAddHere"); if(ah) ah.onclick=()=>{ S.selKey=key; S.adding=true; side(); };
+        const dl=$("#seDel"); if(dl) dl.onclick=()=>{ if(!confirm("Remove this section from the page?")) return; jset("block",key,null); setOrder(secs().map(secKey).filter(x=>x!==key)); S.sel=null; S.selKey=null; paint(); };
+        const g=$("#seGal"); if(g) photosWire(g,()=>(jcur("gallery",key)||[]).map(x=>({s:x.s,a:x.a||""})),l=>jset("gallery",key,l.length?l:null)); }
       const h=$("#seHref"); if(h) h.onchange=()=>{ const v=h.value.trim(); if(!W().citeaOk.href(v)){ toast("That link won't work. Use a page like schedule.html, https://..., tel:, sms: or mailto:."); h.value=cur("href",el); return; } setP("href",el,v); paint(); };
       const a=$("#seAlt"); if(a) a.onchange=()=>{ setP("alt",el,a.value.trim()); paint(); };
       const hb=$("#seHide"); if(hb) hb.onclick=()=>{ setP("hide",sec,cur("hide",sec)==="1"?"0":"1"); paint(); };
-      const f=$("#seFile"); if(f) f.onchange=async()=>{ const file=f.files[0]; if(!file) return; const up=$("#seUp"); up.textContent="Uploading…";
-        try{ const blob=await shrinkPhoto(file), path=new Date().toISOString().slice(0,10)+"/"+Math.random().toString(36).slice(2,10)+".webp";
-          const {error}=await sb.storage.from("site-media").upload(path,blob,{contentType:"image/webp",upsert:false}); if(error) throw error;
-          setP("src",el,sb.storage.from("site-media").getPublicUrl(path).data.publicUrl); el.removeAttribute("srcset"); paint(); }
+      const f=$("#seFile"); if(f) f.onchange=async()=>{ const file=f.files[0]; if(!file) return; const up=$("#seUpMsg"); up.textContent="Uploading…";
+        try{ setP("src",el,await upload(file)); el.removeAttribute("srcset"); paint(); }
         catch(e){ up.textContent=""; toast("Couldn't upload the photo: "+(e.message||e)); } };
     }
     async function shrinkPhoto(file){ const bmp=await createImageBitmap(file), sc=Math.min(1,2400/Math.max(bmp.width,bmp.height));
       const c=document.createElement("canvas"); c.width=Math.round(bmp.width*sc); c.height=Math.round(bmp.height*sc); c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
       return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("This photo couldn't be read.")),"image/webp",0.86)); }
     function list(){ const d=D(); if(!d) return; const keys=new Set([...d.querySelectorAll("[data-e],[data-ei],[data-es]")].map(keyOf));
-      const mine=S.rows.filter(r=>keys.has(r.k)&&(r.page===S.page||r.page==="*"));
+      const mine=S.rows.filter(r=>PAGE_KINDS[r.kind]?r.page===S.page:keys.has(r.k)&&(r.page===S.page||r.page==="*"));
+      const jv=r=>{ try{ return JSON.parse(r.html); }catch(e){ return null; } };
       const what=r=>{ const k=r.kind||"text"; return k==="text"?`<b>${esc(txt(r.html).slice(0,120))}</b><div class="muted" style="font-size:12.5px">Was: ${esc(txt(r.original||"").slice(0,120))}`
         :k==="href"?`<b>Link now goes to ${esc(r.html)}</b><div class="muted" style="font-size:12.5px">Was: ${esc(r.original||"")}`
         :k==="src"?`<b>Photo replaced</b> <img src="${esc(r.html)}" alt="" style="height:34px;vertical-align:middle;margin-left:6px"><div class="muted" style="font-size:12.5px">Was: ${esc(String(r.original||"").split("/").pop())}`
         :k==="alt"?`<b>Photo description: ${esc(r.html)}</b><div class="muted" style="font-size:12.5px">Was: ${esc(r.original||"(none)")}`
+        :k==="block"?`<b>Added section: ${esc(((KINDS.find(x=>x[0]===(jv(r)||{}).t)||[])[1]||"Section")+((jv(r)||{}).h?", "+String(jv(r).h).slice(0,80):""))}</b><div class="muted" style="font-size:12.5px">Putting back the original removes it`
+        :k==="order"?`<b>Sections moved</b><div class="muted" style="font-size:12.5px">Putting back the original restores the first order`
+        :k==="gallery"?`<b>Extra photos in a section: ${(jv(r)||[]).length}</b><div class="muted" style="font-size:12.5px">Putting back the original removes them`
+        :k==="hero"?`<b>Main page car: ${({x:"Tesla Model X only",sti:"Subaru STI only"})[(jv(r)||{}).m]||"take turns every "+((jv(r)||{}).h===1?"hour":((jv(r)||{}).h||1)+" hours")}</b><div class="muted" style="font-size:12.5px">The original takes turns every hour`
         :`<b>Section ${r.html==="1"?"hidden":"shown"}</b><div class="muted" style="font-size:12.5px">`; };
       $("#seList").innerHTML=mine.length?`<h3 style="margin:0 0 8px">Changed on this page</h3>${mine.map(r=>`<div class="row" style="gap:10px;padding:8px 0;border-top:1px solid var(--hairline);flex-wrap:wrap"><div style="flex:1;min-width:220px">${what(r)}${r.page==="*"?" · every page":" · this page only"}</div></div><button class="btn ghost sm" type="button" data-seundo="${esc(r.k)}|${esc(r.page)}|${esc(r.kind||"text")}">Put back the original</button></div>`).join("")}`:""; }
     fr.onload=()=>{ const d=D(); if(!d) return;
-      const st=d.createElement("style"); st.textContent="[data-e],[data-ei]{cursor:pointer;outline:1px dashed transparent;outline-offset:3px;transition:outline-color .15s}[data-e]:hover,[data-ei]:hover{outline-color:#D40000}[data-e][contenteditable]{outline:2px solid #D40000;cursor:text}.se-dirty{outline:2px solid #1D9BF0!important}.se-sel{outline:2px solid #D40000!important}section.se-hid,section[hidden]{display:block!important;opacity:.35;position:relative}section.se-hid::before{content:'Hidden from visitors';position:absolute;z-index:5;top:12px;left:12px;background:#111;color:#fff;font:600 12px/1 sans-serif;padding:7px 10px}.reveal,[data-reveal]{opacity:1!important;transform:none!important}";
+      const st=d.createElement("style"); st.textContent="[data-e],[data-ei]{cursor:pointer;outline:1px dashed transparent;outline-offset:3px;transition:outline-color .15s}[data-e]:hover,[data-ei]:hover{outline-color:#D40000}[data-e][contenteditable]{outline:2px solid #D40000;cursor:text}.se-dirty{outline:2px solid #1D9BF0!important}.se-sel{outline:2px solid #D40000!important}section.se-sel,section.se-dirty{outline-offset:-3px}[data-eb]{cursor:pointer}[data-eb]:hover{outline:1px dashed #D40000;outline-offset:-3px}section.se-hid,section[hidden]{display:block!important;opacity:.35;position:relative}section.se-hid::before{content:'Hidden from visitors';position:absolute;z-index:5;top:12px;left:12px;background:#111;color:#fff;font:600 12px/1 sans-serif;padding:7px 10px}.reveal,[data-reveal]{opacity:1!important;transform:none!important}";
       d.head.appendChild(st); paint();
       let before="";
-      const pick=el=>{ d.querySelectorAll(".se-sel").forEach(x=>x.classList.remove("se-sel")); S.sel=el; if(el) el.classList.add("se-sel"); side(); };
-      d.addEventListener("click",e=>{ const im=e.target.closest("[data-ei]"), el=!im&&e.target.closest("[data-e]");
+      d.addEventListener("click",e=>{ const blk=e.target.closest("[data-eb]"); if(blk){ e.preventDefault(); e.stopPropagation(); pick(blk); return; }
+        const im=e.target.closest("[data-ei]"), el=!im&&e.target.closest("[data-e]");
         if(im||el||e.target.closest("a")||e.target.closest("button[type=submit]")){ e.preventDefault(); e.stopPropagation(); }
         if(im){ pick(im); return; }
         if(el){ if(el.isContentEditable) return; pick(el); before=el.innerHTML; el.setAttribute("contenteditable","true"); el.focus(); return; }
@@ -4094,15 +4239,19 @@ html.lg .btn:hover::after{opacity:1}
     document.querySelectorAll("[data-sescope]").forEach(b=>b.onclick=()=>{ S.everywhere=b.dataset.sescope==="all"; document.querySelectorAll("[data-sescope]").forEach(x=>x.classList.toggle("on",x===b)); });
     document.querySelectorAll("[data-sedev]").forEach(b=>b.onclick=()=>{ S.device=b.dataset.sedev; document.querySelectorAll("[data-sedev]").forEach(x=>x.classList.toggle("on",x===b)); $(".se-wrap").className="se-wrap "+S.device; });
     $("#seDiscard").onclick=()=>{ S.pending={}; paint(); };
+    $("#seAdd").onclick=()=>{ S.adding=true; side(); };
     $("#seSave").onclick=async()=>{ const b=$("#seSave"); b.disabled=true; b.textContent="Saving…";
       const scope=S.everywhere!==false?"*":S.page, now=new Date().toISOString();
-      const rows=Object.values(S.pending).map(p=>({k:p.k,page:scope,kind:p.kind,html:p.html,original:p.original,updated_at:now}));
-      let {error}=await sb.from("site_content").upsert(rows,{onConflict:"k,page,kind"});
-      if(!error&&scope==="*"){ for(const r of rows){ if(S.rows.some(x=>x.k===r.k&&(x.kind||"text")===r.kind&&x.page===S.page)){ ({error}=await sb.from("site_content").delete().eq("page",S.page).eq("k",r.k).eq("kind",r.kind)); if(error) break; } } }
+      const all=Object.values(S.pending), gone=all.filter(p=>p.del);
+      const rows=all.filter(p=>!p.del).map(p=>({k:p.k,page:PAGE_KINDS[p.kind]?S.page:scope,kind:p.kind,html:p.html,original:p.original||"",updated_at:now}));
+      let error=null;
+      if(rows.length) ({error}=await sb.from("site_content").upsert(rows,{onConflict:"k,page,kind"}));
+      if(!error&&scope==="*"){ for(const r of rows){ if(r.page==="*"&&S.rows.some(x=>x.k===r.k&&(x.kind||"text")===r.kind&&x.page===S.page)){ ({error}=await sb.from("site_content").delete().eq("page",S.page).eq("k",r.k).eq("kind",r.kind)); if(error) break; } } }
+      if(!error){ for(const p of gone){ ({error}=await sb.from("site_content").delete().eq("page",S.page).eq("k",p.k).eq("kind",p.kind)); if(error) break; } }
       b.textContent="Save changes";
       if(error){ toast("Couldn't save: "+error.message); count(); return; }
       const res=await sb.from("site_content").select("k,page,kind,html,original,updated_at"); if(res.data) S.rows=res.data;
-      logAct("website",rows.length+" change"+(rows.length===1?"":"s")+" on "+label(S.page)); S.pending={}; paint();
+      logAct("website",all.length+" change"+(all.length===1?"":"s")+" on "+label(S.page)); S.pending={}; paint();
       toast("Saved. The change is live on citeamotors.com now."); };
     $("#seList").onclick=async e=>{ const b=e.target.closest("[data-seundo]"); if(!b) return; const [k,page,kind]=b.dataset.seundo.split("|");
       b.disabled=true; const {error}=await sb.from("site_content").delete().eq("k",k).eq("page",page).eq("kind",kind);
