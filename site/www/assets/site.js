@@ -187,13 +187,13 @@
     refresh();
   }
 
-  // home hero: scrolling turns the Subaru a full circle, opens the hood and moves in on the engine bay
+  // home hero: scrolling swings around the Tesla Model X, opens the hood and moves in on the front bay
   var hs = $(".hero-scroll"), cv = hs && $(".hs-canvas", hs), cx = cv && cv.getContext && cv.getContext("2d");
   if (hs && cx && !still){
-    var N = 95, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), end = $(".hs-end", hs), card = $(".hs-card", hs), bar = $(".hs-prog i", hs);
-    var px = Math.min(innerWidth, 2560) * (window.devicePixelRatio || 1), set = px > 1900 ? "d" : px > 1000 ? "t" : "m";
+    var N = 97, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), end = $(".hs-end", hs), card = $(".hs-card", hs), bar = $(".hs-prog i", hs);
+    var px = Math.min(innerWidth, 2560) * (window.devicePixelRatio || 1), set = px > 1440 ? "d" : px > 1000 ? "t" : "m";
     var imgs = [], ready = [];
-    var load = function(i){ var im = new Image(); im.decoding = "async"; im.onload = function(){ ready[i] = true; if (Math.abs(i - frame) < 2) draw(); }; im.src = "assets/hero-sti/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im; };
+    var load = function(i){ var im = new Image(); im.decoding = "async"; im.onload = function(){ ready[i] = true; if (Math.abs(i - frame) < 2) draw(); }; im.src = "assets/hero-x/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im; };
     var clamp = function(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }, ease = function(v){ return v * v * (3 - 2 * v); };
     var p = 0, target = 0, raf = 0, frame = 0, W = 0, H = 0;
     hs.classList.add("anim");
