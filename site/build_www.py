@@ -216,6 +216,103 @@ _A = re.compile(r"<a((?:\s[^>]*)?)>([^<]+)</a>")
 _IMG = re.compile(r"<img((?:\s[^>]*)?)>")
 _SEC = re.compile(r"<section((?:\s[^>]*)?)>")
 
+# ---------------------------------------------------------------- editor layout
+# Sections added in the portal's website editor, photo sets added to a section, the order of
+# sections and the main-page car. site.js builds the same thing in the browser (keep the two
+# alike); here it is written into the page so it is there before any script runs.
+_ORDER_K, _HERO_K = "0000000000", "0000000001"
+def _j(v):
+    try: return json.loads(v)
+    except (ValueError, TypeError): return None
+def _str(v, n): return v[:n] if isinstance(v, str) else ""
+def _esc(v): return _html.escape(v, quote=True)
+def _paras(t): return "".join(f"<p>{_esc(x.strip())}</p>" for x in re.split(r"\n+", _str(t, 3000)) if x.strip())
+def _pic(src, alt, cls=""):
+    if not isinstance(src, str) or not _ok_src(src): return ""
+    c = f' class="{cls}"' if cls else ""
+    return f'<img{c} src="{_esc(src)}" alt="{_esc(_str(alt, 300))}" loading="lazy" decoding="async" data-noedit>'
+def _btns(label, href, cls="btn"):
+    label, href = _str(label, 80).strip(), _str(href, 500).strip()
+    if not label or not _ok_href(href): return ""
+    return f'<div class="btns"><a class="{cls}" href="{_esc(href)}" data-noedit>{_esc(label)}</a></div>'
+def _grid(lst):
+    figs = [f"<figure>{i}</figure>" for i in (_pic(ph.get("s"), ph.get("a")) for ph in (lst if isinstance(lst, list) else [])[:24] if isinstance(ph, dict)) if i]
+    if not figs: return ""
+    return f'<div class="eg eg-{3 if len(figs) > 4 else len(figs)}">{"".join(figs)}</div>'
+def _head(h, p):
+    h, p = _str(h, 200).strip(), _str(p, 3000).strip()
+    if not h and not p: return ""
+    return '<div class="head">' + ("<h2 data-noedit>" + _esc(h) + "</h2>" if h else "") + _paras(p) + "</div>"
+def _block(k, d):
+    if not isinstance(d, dict): return ""
+    bg = {"paper": " paper", "ink": " ink"}.get(d.get("bg"), ""); t = d.get("t")
+    h = _str(d.get("h"), 200).strip()
+    if t == "textphoto":
+        img = _pic(d.get("img"), d.get("alt"))
+        cls = "section blk blk-split" + bg + (" flip" if d.get("flip") else "") + ("" if img else " nopic")
+        h2 = "<h2 data-noedit>" + _esc(h) + "</h2>" if h else ""
+        inner = (f'<div class="blk-txt"><div class="bar"></div>{h2}{_paras(d.get("p"))}'
+                 f'{_btns(d.get("btn"), d.get("href"), "btn light" if bg == " ink" else "btn")}</div>' + (f'<figure class="blk-pic">{img}</figure>' if img else ""))
+    elif t == "gallery":
+        cls = "section blk blk-gal" + bg; inner = _head(d.get("h"), d.get("p")) + _grid(d.get("ph"))
+    elif t == "banner":
+        lead = _str(d.get("p"), 600).strip()
+        h2 = '<h2 class="display" data-noedit>' + _esc(h) + "</h2>" if h else ""
+        lp = '<p class="lead">' + _esc(lead) + "</p>" if lead else ""
+        return (f'<section class="blk blk-banner" data-eb="{k}">{_pic(d.get("img"), d.get("alt"), "blk-bg")}<div class="wrap"><div class="blk-txt">'
+                f'{h2}{lp}{_btns(d.get("btn"), d.get("href"), "btn light")}</div></div></section>')
+    elif t == "steps":
+        items = "".join(f'<li><span class="blk-n">{i + 1:02d}</span><h3 data-noedit>{_esc(_str(it.get("h"), 120).strip())}</h3>{_paras(it.get("p"))}</li>'
+                        for i, it in enumerate([x for x in (d.get("it") if isinstance(d.get("it"), list) else [])[:8] if isinstance(x, dict)]))
+        cls = "section blk blk-steps" + bg; inner = _head(d.get("h"), d.get("p")) + f'<ol class="blk-st">{items}</ol>'
+    elif t == "cta":
+        lead = _str(d.get("p"), 600).strip()
+        cls = "section ink blk blk-cta"
+        lp = '<p class="lead">' + _esc(lead) + "</p>" if lead else ""
+        inner = (f'<div class="blk-txt"><div class="bar"></div><h2 class="display" data-noedit>{_esc(h)}</h2>{lp}</div>'
+                 f'<div>{_btns(d.get("btn"), d.get("href"), "btn light")}</div>')
+    elif t == "text":
+        cls = "section blk blk-text" + bg; inner = _head(d.get("h"), "") + f'<div class="blk-body">{_paras(d.get("p"))}</div>'
+    else: return ""
+    return f'<section class="{cls}" data-eb="{k}"><div class="wrap">{inner}</div></section>'
+
+def _layout(fname, body):
+    """Writes added sections, photo sets, the saved section order and the main-page car into a page."""
+    mine = {(k, kind): v for (pg, k, kind), v in _EDITS.items() if pg == fname and kind in ("block", "order", "gallery", "hero")}
+    gal = {k: v for (pg, k, kind), v in _EDITS.items() if pg == "*" and kind == "gallery"}
+    gal.update({k: v for (k, kind), v in mine.items() if kind == "gallery"})
+    if not mine and not gal: return body
+    hero = _j(mine.get((_HERO_K, "hero"))) if fname == "index.html" else None
+    if isinstance(hero, dict) and hero.get("m") in ("x", "sti", "rotate"):
+        cfg = json.dumps({"m": hero["m"], "h": max(1, min(24, int(hero.get("h") or 1) if str(hero.get("h") or 1).isdigit() else 1))}, separators=(",", ":"))
+        body = body.replace('<section class="hero-scroll"', f'<section class="hero-scroll" data-hero="{_esc(cfg)}"', 1)
+    a = body.find("<main"); b = body.find("</main>")
+    if a < 0 or b < 0: return body
+    a = body.find(">", a) + 1
+    parts = re.split(r"(<section\b.*?</section>)", body[a:b], flags=re.S)
+    secs = [x for x in parts if x.startswith("<section")]
+    rest = "".join(x for x in parts[1:] if not x.startswith("<section")).strip()
+    if not secs: return body
+    secs = [x.replace("<section", f'<section data-pos="{i}"', 1) for i, x in enumerate(secs)]
+    def key(x):
+        m = re.match(r'<section[^>]*\sdata-e[sb]="([0-9a-f]{10})"', x); return m.group(1) if m else ""
+    for k, v in gal.items():
+        g = _grid(_j(v))
+        if not g or not re.fullmatch(r"[0-9a-f]{10}", k): continue
+        for i, x in enumerate(secs):
+            if key(x) == k and 'data-es="' in x.split(">", 1)[0]:
+                secs[i] = x[:x.rfind("</section>")] + f'<div class="wrap eg-wrap" data-eg="{k}">{g}</div></section>'
+    for k in sorted(k for (k, kind) in mine if kind == "block"):
+        if re.fullmatch(r"[0-9a-f]{10}", k):
+            sec = _block(k, _j(mine[(k, "block")]))
+            if sec: secs.append(sec)
+    order = _j(mine.get((_ORDER_K, "order")))
+    if isinstance(order, list):
+        rank = lambda x: order.index(key(x)) if key(x) in order else -1
+        secs = sorted([x for x in secs if rank(x) >= 0], key=rank) + [x for x in secs if rank(x) < 0]
+    secs = [x for x in secs if 'class="hero-scroll"' in x.split(">", 1)[0]] + [x for x in secs if 'class="hero-scroll"' not in x.split(">", 1)[0]]
+    return body[:a] + parts[0] + "\n".join(secs) + ("\n" + rest if rest else "") + "\n" + body[b:]
+
 def editable(fname, html):
     """Marks what owners can change from the portal: text (data-e), links, photos (data-ei)
     and whole sections (data-es), and writes in any saved changes."""
@@ -263,7 +360,7 @@ def editable(fname, html):
         if _get(fname, k, "hide") == "1": attrs += " hidden"
         out.append(body[last:m.start()] + f"<section{attrs}>"); last = m.end()
     out.append(body[last:]); body = "".join(out)
-    body = _IMG.sub(img, _A.sub(link, _EL.sub(el, body)))
+    body = _layout(fname, _IMG.sub(img, _A.sub(link, _EL.sub(el, body))))
     return html[:a] + body + html[b:]
 
 def page(fname, title, desc, body, ld=False):

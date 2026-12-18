@@ -188,31 +188,54 @@
   }
 
   // home hero: scrolling moves around the car, opens the hood and moves in on the bay.
-  // Two cars take turns, swapping every hour by the visitor's clock: the Tesla Model X on even hours, the Subaru STI on odd hours.
+  // Which car shows is set in the portal's website editor: one car all the time, or the two taking turns
+  // every so many hours by the visitor's clock (the Tesla Model X goes first).
   var hs = $(".hero-scroll"), cv = hs && $(".hs-canvas", hs), cx = cv && cv.getContext && cv.getContext("2d");
   if (hs && cx && !still){
     var CARS = [
       { dir: "hero-x", n: 97, w: [1000, 1440, 1920], h: 1080, alt: "A white Tesla Model X in a white studio", kick: "Tesla Model X \u00b7 Under the hood", fit: 0.66, up: 0.8, push: 0 },
       { dir: "hero-sti", n: 95, w: [1000, 1800, 2560], h: 1440, alt: "A white 2006 Subaru WRX STI with gold wheels in a white studio", kick: "EJ257 \u00b7 2.5L turbo flat-four", fit: 0.66, up: 0.8, push: 0 }
     ];
-    var car = CARS[new Date().getHours() % 2], N = car.n, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), end = $(".hs-end", hs), card = $(".hs-card", hs), bar = $(".hs-prog i", hs);
-    var px = Math.min(innerWidth, 2560) * (window.devicePixelRatio || 1), set = px > car.w[1] ? "d" : px > car.w[0] ? "t" : "m";
+    // the saved choice: from the copy of the site's changes kept in this browser, else what the deploy wrote into the page
+    var heroCfg = function(){
+      var c = null, rows = null;
+      try { c = JSON.parse(hs.getAttribute("data-hero") || "null"); } catch(e){}
+      try { rows = JSON.parse(localStorage.getItem("citea-edits") || "null"); } catch(e){}
+      if (rows && rows.length !== undefined){ c = null; rows.forEach(function(r){ if (r && r.kind === "hero" && r.page === "index.html"){ try { c = JSON.parse(r.html); } catch(e){} } }); }
+      return c;
+    };
+    var pickCar = function(c){
+      var m = c && c.m, h = Math.max(1, Math.min(24, parseInt(c && c.h, 10) || 1));
+      if (m === "x") return CARS[0];
+      if (m === "sti") return CARS[1];
+      var d = new Date(), hrs = Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 3600000);
+      return CARS[Math.floor(hrs / h) % 2];
+    };
+    var car = pickCar(heroCfg()), N = car.n, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), end = $(".hs-end", hs), card = $(".hs-card", hs), bar = $(".hs-prog i", hs);
+    var px = Math.min(innerWidth, 2560) * (window.devicePixelRatio || 1), pickSet = function(){ return px > car.w[1] ? "d" : px > car.w[0] ? "t" : "m"; }, set = pickSet();
     var imgs = [], ready = [];
-    var load = function(i){ var im = new Image(); im.decoding = "async"; im.onload = function(){ ready[i] = true; if (Math.abs(i - frame) < 2) draw(); }; im.src = "assets/" + car.dir + "/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im; };
+    var load = function(i){ var im = new Image(); im.decoding = "async"; im.onload = function(){ if (imgs[i] !== im) return; ready[i] = true; if (Math.abs(i - frame) < 2) draw(); }; im.src = "assets/" + car.dir + "/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im; };
     var clamp = function(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }, ease = function(v){ return v * v * (3 - 2 * v); };
     var p = 0, target = 0, raf = 0, frame = 0, W = 0, H = 0;
-    if (car.dir !== "hero-x"){
+    var dress = function(){
       var st = $(".hs-still", hs), kk = $(".hs-kicker", hs), b = "assets/" + car.dir + "/";
       if (st){ st.srcset = b + "m/01.webp " + car.w[0] + "w, " + b + "t/01.webp " + car.w[1] + "w, " + b + "d/01.webp " + car.w[2] + "w"; st.src = b + "d/01.webp"; st.alt = car.alt; st.width = car.w[2]; st.height = car.h; }
-      if (kk) kk.textContent = car.kick;
-    }
+      if (kk){ kk.textContent = car.kick; if (kk.hasAttribute("data-orig")) kk.setAttribute("data-orig", car.kick); }
+    };
+    if (car.dir !== "hero-x") dress();
     hs.classList.add("anim");
     // a reload would put the visitor back mid-hero before the frames are loaded: always start the motion from the top
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     if (!location.hash) window.scrollTo(0, 0);
     window.addEventListener("pageshow", function(e){ if (e.persisted && !location.hash){ window.scrollTo(0, 0); onScroll(); } });
     load(0);
-    var rest = function(){ for (var i = 1; i < N; i++) load(i); };
+    var rest = function(){ for (var i = 1; i < N; i++) if (!imgs[i]) load(i); };
+    // the website editor previews another choice without a reload
+    window.citeaHero = function(c){
+      var next = pickCar(c); if (next === car) return;
+      car = next; N = car.n; set = pickSet(); imgs = []; ready = []; frame = 0;
+      dress(); load(0); rest(); onScroll(); draw();
+    };
     if (document.readyState === "complete") rest(); else window.addEventListener("load", rest);
     var size = function(){
       var r = media.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
@@ -468,9 +491,9 @@
   });
 })();
 
-/* Changes owners make in the team portal (Edit website): text, links, photos, photo
-   descriptions and hidden sections. Shown right away from Supabase; the deploy also writes
-   them into the pages. */
+/* Changes made in the team portal (Edit website): text, links, photos, photo descriptions,
+   hidden sections, added sections, the order of sections, photo sets added to a section and
+   the main-page car. Shown right away from Supabase; the deploy also writes them into the pages. */
 (function(){
   if (!document.querySelector("[data-e],[data-ei],[data-es]")) return;
   var SB = "https://asobgojrhatjpazgwnjp.supabase.co", KEY = "sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9";
@@ -492,6 +515,75 @@
   var okSrc = function(v){ return (v.indexOf(MEDIA) === 0 || v.indexOf("assets/") === 0) && !/["<]/.test(v); };
   var plain = function(v){ var d = document.createElement("div"); d.innerHTML = clean(v); return d.textContent; };
   var keep = function(el, a, orig){ if (!el.hasAttribute(orig)) el.setAttribute(orig, el.getAttribute(a) || ""); return el.getAttribute(orig); };
+
+  // ---- sections added in the editor, photo sets and section order. Everything is built with
+  // text nodes and checked links and photo addresses: saved content never runs as HTML.
+  var ORDER_K = "0000000000", main = document.querySelector("main");
+  var J = function(v){ try { return JSON.parse(v); } catch(e){ return null; } };
+  var str = function(v, n){ return typeof v === "string" ? v.slice(0, n) : ""; };
+  var mk = function(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  var pic = function(src, alt, cls){ if (typeof src !== "string" || !okSrc(src)) return null; var i = mk("img", cls); i.setAttribute("src", src); i.alt = str(alt, 300); i.loading = "lazy"; i.decoding = "async"; return i; };
+  var paras = function(box, t){ str(t, 3000).split(/\n+/).forEach(function(x){ x = x.trim(); if (x) box.appendChild(mk("p", "", x)); }); };
+  var btns = function(box, label, href, cls){ label = str(label, 80).trim(); href = str(href, 500).trim(); if (!label || !okHref(href)) return; var w = mk("div", "btns"), a = mk("a", cls || "btn", label); a.setAttribute("href", href); w.appendChild(a); box.appendChild(w); };
+  var grid = function(list){ var g = mk("div"), n = 0; (Array.isArray(list) ? list : []).slice(0, 24).forEach(function(ph){ var i = ph && pic(ph.s, ph.a); if (i){ var f = mk("figure"); f.appendChild(i); g.appendChild(f); n++; } }); if (!n) return null; g.className = "eg eg-" + (n > 4 ? 3 : n); return g; };
+  var head = function(box, h, p){ h = str(h, 200).trim(); p = str(p, 3000).trim(); if (!h && !p) return; var d = mk("div", "head"); if (h) d.appendChild(mk("h2", "", h)); if (p) paras(d, p); box.appendChild(d); };
+  var BG = {paper: " paper", ink: " ink"};
+  var block = function(k, d){
+    if (!d || typeof d !== "object") return null;
+    var s = mk("section"), w = mk("div", "wrap"), bg = BG[d.bg] || "", t = d.t, x, g, f;
+    s.setAttribute("data-eb", k);
+    if (t === "textphoto"){
+      s.className = "section blk blk-split" + bg + (d.flip ? " flip" : "");
+      x = mk("div", "blk-txt"); x.appendChild(mk("div", "bar")); if (str(d.h, 200).trim()) x.appendChild(mk("h2", "", str(d.h, 200).trim())); paras(x, d.p); btns(x, d.btn, d.href, bg === " ink" ? "btn light" : "btn"); w.appendChild(x);
+      g = pic(d.img, d.alt); if (g){ f = mk("figure", "blk-pic"); f.appendChild(g); w.appendChild(f); } else s.className += " nopic";
+    } else if (t === "gallery"){
+      s.className = "section blk blk-gal" + bg; head(w, d.h, d.p); g = grid(d.ph); if (g) w.appendChild(g);
+    } else if (t === "banner"){
+      s.className = "blk blk-banner"; g = pic(d.img, d.alt, "blk-bg"); if (g) s.appendChild(g);
+      x = mk("div", "blk-txt"); if (str(d.h, 200).trim()) x.appendChild(mk("h2", "display", str(d.h, 200).trim())); if (str(d.p, 600).trim()) x.appendChild(mk("p", "lead", str(d.p, 600).trim())); btns(x, d.btn, d.href, "btn light"); w.appendChild(x);
+    } else if (t === "steps"){
+      s.className = "section blk blk-steps" + bg; head(w, d.h, d.p); x = mk("ol", "blk-st");
+      (Array.isArray(d.it) ? d.it : []).slice(0, 8).forEach(function(it, i){ if (!it || typeof it !== "object") return; var li = mk("li"); li.appendChild(mk("span", "blk-n", (i < 9 ? "0" : "") + (i + 1))); li.appendChild(mk("h3", "", str(it.h, 120).trim())); paras(li, it.p); x.appendChild(li); });
+      w.appendChild(x);
+    } else if (t === "cta"){
+      s.className = "section ink blk blk-cta"; x = mk("div", "blk-txt"); x.appendChild(mk("div", "bar")); x.appendChild(mk("h2", "display", str(d.h, 200).trim())); if (str(d.p, 600).trim()) x.appendChild(mk("p", "lead", str(d.p, 600).trim())); w.appendChild(x);
+      f = mk("div"); btns(f, d.btn, d.href, "btn light"); w.appendChild(f);
+    } else if (t === "text"){
+      s.className = "section blk blk-text" + bg; head(w, d.h, ""); x = mk("div", "blk-body"); paras(x, d.p); w.appendChild(x);
+    } else return null;
+    s.appendChild(w); return s;
+  };
+  var layout = function(rows){
+    if (!main) return;
+    var secs = function(){ return Array.prototype.filter.call(main.children, function(c){ return c.tagName === "SECTION"; }); };
+    var key = function(s){ return s.getAttribute("data-es") || s.getAttribute("data-eb"); };
+    Array.prototype.slice.call(main.querySelectorAll("[data-eb],[data-eg]")).forEach(function(n){ n.parentNode.removeChild(n); });
+    secs().forEach(function(s, i){ if (!s.hasAttribute("data-pos")) s.setAttribute("data-pos", i); });
+    var order = null, gal = {}, blocks = [];
+    (rows || []).forEach(function(r){ if (r && r.kind === "gallery" && r.page === "*") gal[r.k] = r.html; });
+    (rows || []).forEach(function(r){
+      if (!r || r.page !== page) return;
+      if (r.kind === "block") blocks.push(r);
+      else if (r.kind === "order" && r.k === ORDER_K) order = J(r.html);
+      else if (r.kind === "gallery") gal[r.k] = r.html;
+    });
+    blocks.sort(function(a, b){ return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; }).forEach(function(r){ var s = block(r.k, J(r.html)); if (s) main.appendChild(s); });
+    Object.keys(gal).forEach(function(k){
+      var s = /^[0-9a-f]{10}$/.test(k) && main.querySelector('section[data-es="' + k + '"]'), g = s && grid(J(gal[k]));
+      if (g){ var w = mk("div", "wrap eg-wrap"); w.setAttribute("data-eg", k); w.appendChild(g); s.appendChild(w); }
+    });
+    var now = secs(), want = now.slice().sort(function(a, b){
+      var pa = a.hasAttribute("data-pos") ? +a.getAttribute("data-pos") : 1e6, pb = b.hasAttribute("data-pos") ? +b.getAttribute("data-pos") : 1e6;
+      return pa - pb || now.indexOf(a) - now.indexOf(b);
+    });
+    if (Array.isArray(order)){
+      var rank = function(s){ return order.indexOf(key(s)); }, base = want.slice();
+      want = base.filter(function(s){ return rank(s) >= 0; }).sort(function(a, b){ return rank(a) - rank(b); }).concat(base.filter(function(s){ return rank(s) < 0; }));
+    }
+    var hero = want.filter(function(s){ return s.classList.contains("hero-scroll"); })[0];   // the scrolling car always opens the page
+    if (hero) want = [hero].concat(want.filter(function(s){ return s !== hero; }));
+    if (want.some(function(s, i){ return s !== now[i]; })) want.forEach(function(s){ main.appendChild(s); });
+  };
   // rows: [{k, page, kind, html}]; a row for this page wins over one for every page ("*")
   var apply = function(rows){
     var m = {};
@@ -515,12 +607,15 @@
       if (!el.hasAttribute("data-orighide")) el.setAttribute("data-orighide", el.hidden ? "1" : "0");
       var v = get("hide", el.getAttribute("data-es")); el.hidden = v != null ? v === "1" : el.getAttribute("data-orighide") === "1";
     });
+    layout(rows);
   };
   window.citeaClean = clean; window.citeaApply = apply; window.citeaOk = {href: okHref, src: okSrc};
   if (/[?&]edit=1/.test(location.search)) return;   // the portal editor applies its own copy
   try { var c = JSON.parse(localStorage.getItem("citea-edits") || "null"); if (c) apply(c); } catch(e){}
   fetch(SB + "/rest/v1/site_content?select=k,page,kind,html", {headers: {apikey: KEY, Authorization: "Bearer " + KEY}})
     .then(function(r){ return r.ok ? r.json() : null; })
-    .then(function(rows){ if (!rows) return; try { localStorage.setItem("citea-edits", JSON.stringify(rows)); } catch(e){} apply(rows); })
+    .then(function(rows){ if (!rows) return; try { localStorage.setItem("citea-edits", JSON.stringify(rows)); } catch(e){} apply(rows);
+      // a newly saved main-page car shows on this visit too, as long as the visitor hasn't started scrolling
+      if (window.citeaHero && (window.pageYOffset || 0) < 8){ var hc = null; rows.forEach(function(r){ if (r && r.kind === "hero" && r.page === "index.html") hc = J(r.html); }); window.citeaHero(hc); } })
     .catch(function(){});
 })();
