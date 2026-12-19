@@ -2176,11 +2176,12 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const failures=[];
     if(sessionDead||!(await authOK())){ pushing=false; setSync("error","Logged out"); return; }
     try{
-      const plan=ORDER.map(k=>({t:SPEC[k].table,key:k,rows:rowsOf(k),pk:r=>r.id}));
+      // job time is history: the general save never deletes it (it only adds and updates)
+      const plan=ORDER.map(k=>({t:SPEC[k].table,key:k,rows:rowsOf(k),pk:r=>r.id,noDel:k==="jobTime"}));
       const x=extraRows(); for(const t in x) plan.push({t,key:t,rows:x[t],pk:PK[t]});
       // costs go up before the work orders that already exist on the server: the database won't complete a work order whose parts have no cost yet
       if(x.wo_costs&&snap.jobs){ const wi=plan.findIndex(p=>p.t==="work_orders"); if(wi>=0) plan.splice(wi,0,{t:"wo_costs",key:"wo_costs",rows:x.wo_costs.filter(r=>snap.jobs.has(r.wo_id)),pk:PK.wo_costs,noDel:true}); }
-      const dels=[];
+      const dels=[]; let needResync=false;
       for(const p of plan){
         const old=snap[p.key]||new Map(), seen=new Set(), up=[];
         for(const r of p.rows){ const id=p.pk(r), j=JSON.stringify(r); seen.add(id); if(old.get(id)!==j) up.push(r); }
@@ -2214,7 +2215,12 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
           // rows with different fields go up separately: in one batch a field one row doesn't have would be sent as empty (null)
           const groups={}; up.forEach(r=>{ const k=Object.keys(r).sort().join(","); (groups[k]=groups[k]||[]).push(r); });
           for(const g of Object.values(groups)){ const {error}=await sb.from(p.t).upsert(g); if(error) failures.push(error.message); else g.forEach(r=>{ old.set(p.pk(r),JSON.stringify(r)); markPushed(p.key,p.pk(r),r); }); } }
-        const gone=[...old.keys()].filter(id=>!seen.has(id)); if(gone.length&&!p.noDel) dels.push({p,old,gone});
+        const gone=[...old.keys()].filter(id=>!seen.has(id));
+        // a screen deletes one record at a time. Many missing at once means this device's copy is stale (asleep, half
+        // loaded): never delete those from the server. Forget them here and reload from the server instead.
+        if(gone.length>3&&p.t!=="video_views"){ gone.forEach(g=>old.delete(g)); logAct("action","Skipped deleting "+gone.length+" "+p.t+" rows (stale copy), reloading"); needResync=true; }
+        else if(gone.length&&!p.noDel) dels.push({p,old,gone});
+        else if(gone.length) gone.forEach(g=>old.delete(g));
         snap[p.key]=old;
       }
       for(const {p,old,gone} of dels.reverse()){
@@ -2222,6 +2228,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
         if(p.t==="video_views"){ for(const g of gone){ const [u,v]=g.split("|"); const {error}=await sb.from(p.t).delete().eq("user_id",u).eq("video_id",v); if(error) failures.push(error.message); else old.delete(g); } continue; }
         const col=p.t==="part_costs"?"part_id":p.t==="wo_costs"?"wo_id":"id"; const {error}=await q.in(col,gone); if(error) failures.push(error.message); else gone.forEach(g=>old.delete(g));
       }
+      if(needResync) setTimeout(()=>resync(),1500);
     }catch(e){ failures.push(e.message||String(e)); }
     const timeRefused=failures.filter(m=>/overlaps another clock-in|Clock-out time is before/.test(m||""));
     if(timeRefused.length){ for(let i=failures.length-1;i>=0;i--) if(timeRefused.includes(failures[i])) failures.splice(i,1);
