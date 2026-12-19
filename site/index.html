@@ -1328,6 +1328,7 @@
   .pre-card .pre-q b{font-size:15px;flex:1 1 180px}.pre-card .pre-yn{flex:0 0 auto}.pre-card .pre-yn button{min-width:72px}
   .pre-waive{margin:10px 0 8px;padding:10px 12px;background:#FFF4D6;border-left:4px solid #D9A400;font-size:13.5px;color:#111}
   .lb{position:fixed;inset:0;z-index:9990;background:#000;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
+  .tj-no{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--steel)}.tjd-bar-t .tj-no{font-size:inherit;color:inherit;font-weight:700}
   .lb-top{display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));color:#fff;font-size:14px;z-index:2}
   .lb-top .spacer{flex:1}
   .lb-x{width:44px;height:44px;border:0;background:#1F1F1F;color:#fff;font-size:28px;line-height:1;cursor:pointer}
@@ -1701,6 +1702,8 @@ h1,h2,h3,.page-head h2{font-weight:600!important;letter-spacing:-.005em}
   -webkit-backdrop-filter:var(--g-blur)!important;backdrop-filter:var(--g-blur)!important;
   border:1px solid var(--g-edge)!important;box-shadow:var(--g-shadow-lg),var(--g-spec)!important;border-radius:0!important
 }
+/* phones: a blurred top bar traps the fixed + button inside it, so keep the bar solid there */
+@media (max-width:900px){.topbar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--surface)!important}}
 #pal .pal-box{border-radius:4px!important;background:var(--surface)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .modal{border-radius:4px!important}
 .sidebar{background:var(--surface)!important;box-shadow:none!important;border:1px solid var(--g-edge)!important;border-radius:0!important}
@@ -3236,7 +3239,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     return `<button type="button" class="tjcard ${j.done?"done":""}" data-open="${j.id}">
       <div class="tj-pics"><div class="tj-car">${car?`<img src="${car}" alt="">`:carSil}</div>${key?`<div class="tj-key"><img src="${key}" alt="Key"></div>`:""}</div>
       <div class="tj-info">
-        <div class="tj-veh">${esc(vehOf(j)||j.title||"Shop task")}</div>
+        ${isWO(j)&&j.number?`<div class="tj-no mono">Invoice #${esc(String(j.number))}</div>`:""}<div class="tj-veh">${esc(vehOf(j)||j.title||"Shop task")}</div>
         ${j.vin?`<div class="tj-vin mono">${vinHTML(j.vin)}</div>`:""}
         ${names.length?`<div class="tj-jobs">${names.slice(0,4).map(n=>`<span>${esc(n)}</span>`).join("")}${names.length>4?`<span>+${names.length-4} more</span>`:""}</div>`:""}
         <div class="tj-st">${queuePill(j)}${j.done?'<span class="pill green">Done</span>':run?`<span class="pill work">\u25cf ${esc(userName(run.userId))} working</span>`:isWO(j)?techStatusPill(j):""}${j.priority==="high"?'<span class="pill red">Urgent</span>':""}${schedPill(j)}${me.role==="manager"?`<span class="muted" style="font-size:12px">${esc(crewNames(j))}</span>`:""}</div>
@@ -3349,7 +3352,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const tabT0=wo?((viewJobDetail.tabFor===j.id&&viewJobDetail.tab)||(j.done?"rep":!preDone(d)?"pre":allDone?"post":"rep")):"rep", tabT=tabT0==="insp"?"pre":tabT0, WI=wsItemsFor(j), inspN=WI.filter(([k])=>d.items[k]&&d.items[k].r).length+preCount(d), inspT=WI.length+PRE_ITEMS.length;
     if(wo){ viewJobDetail.tab=tabT; viewJobDetail.tabFor=j.id; } // stay on this tab while working through it;
     $("#view").innerHTML = `${clockBarHTML()}
-      <div class="tjd-bar"><div class="tjd-row"><button class="btn ghost sm" id="tjBack" type="button">\u2039 My jobs</button><span class="tjd-bar-t">${esc(vehOf(j)||j.title||"")}</span>${wo?`<span class="pill ${pct>=100?"green":"prog"}" id="wsPctPill">${pct}% done</span>`:""}</div>
+      <div class="tjd-bar"><div class="tjd-row"><button class="btn ghost sm" id="tjBack" type="button">\u2039 My jobs</button><span class="tjd-bar-t">${isWO(j)&&j.number?`<span class="mono tj-no">#${esc(String(j.number))}</span> `:""}${esc(vehOf(j)||j.title||"")}</span>${wo?`<span class="pill ${pct>=100?"green":"prog"}" id="wsPctPill">${pct}% done</span>`:""}</div>
         ${wo?`<div class="tjd-tabs t3"><button type="button" data-tjt="pre" class="${tabT==="pre"?"on":""}">Pre-repair <small class="${preOK?"ok":"need"}">${preN}/${preT}</small></button><button type="button" data-tjt="rep" class="${tabT==="rep"?"on":""}">Repair <small class="${allDone?"ok":"need"}">${groups.filter(gDone).length}/${groups.length}</small></button><button type="button" data-tjt="post" class="${tabT==="post"?"on":""}">Post-repair <small class="${postOK?"ok":"need"}">${postN}/${postT}</small></button></div>${waitBar}${histBtn(j)}`:""}</div>
       <div class="ws tjd-wrap">
       ${tabT==="pre"?stageBar("__pre","Pre-repair inspection",preOK)+preHTML(d,dis,j)+wsInspHTML(d,dis,j,"pre")+`<div class="tjd-next"><button class="btn ghost" data-tjt="rep" type="button">Go to repair \u203a</button></div>`
