@@ -33,7 +33,7 @@ from svc_data import SVC_ICON, SERVICES, APPROVE
 ICON.update(SVC_ICON)
 def ico(k, size=30): return f'<svg class="ico" width="{size}" height="{size}" viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</svg>'
 
-NAV = [("auto-repair.html", "Service"), ("tesla-repair.html", "Tesla"), ("rivian-repair.html", "EV"), ("about.html", "About"), ("careers.html", "Careers"), ("contact.html", "Contact")]
+NAV = [("auto-repair.html", "Service"), ("tesla-repair.html", "Tesla Service"), ("rivian-repair.html", "EV"), ("about.html", "About"), ("careers.html", "Careers"), ("contact.html", "Contact")]
 
 # Tesla services: each gets its own page and a link under Tesla repair in the menu.
 # (slug, menu name, icon, page title, lead, signs, what we do, good to know)
@@ -91,7 +91,7 @@ TESLA_SVC = [
 ]
 TESLA_SVC_LINKS = [(f"{slug}.html", name) for slug, name, *_ in TESLA_SVC]
 
-# Photos for the rotating menu tiles (site.js shows a different random one each hour).
+# Photos for the rotating menu tiles (site.js steps to the next one each hour).
 def rot(make):
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www/assets/menu", make)
     return [f"assets/menu/{make}/{f}" for f in sorted(os.listdir(d)) if f.endswith(".webp")]
@@ -111,7 +111,7 @@ MEGA = [
     ("service", "Service", [
         (img, cat, f"auto-repair.html#{cat.lower().replace(' ', '-')}", [(f"{x[0]}.html", x[1]) for x in items]) for cat, img, items in SERVICES
     ], [("All services", "auto-repair.html"), ("Vehicles we've serviced", "shop.html"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
-    ("tesla", "Tesla", [
+    ("tesla", "Tesla Service", [
         ([i for i in TESLA_ROT if f(i)], title, f"tesla-repair.html#{gid}", TESLA_GROUP(*keys)) for gid, title, f, keys in TESLA_GROUPS
     ], [("Tesla service and repair", "tesla-repair.html"), ("Schedule Tesla service", "schedule.html"), ("White glove offering", "schedule.html#white-glove"), ("Vehicles we've serviced", "shop.html")]),
     ("ev", "EV", [
@@ -409,7 +409,7 @@ def page(fname, title, desc, body, ld=False):
 <div><img src="assets/logo-white.svg" alt="Citea Motors: Service, Sales, Collision" width="200" height="64"><p class="tagline">Your car, taken care of.</p></div>
 <div><h4>Visit</h4><p>3274 Palm Parkway<br>Las Vegas, NV 89104</p><p>Mon – Fri <span class="mono">7:00 AM – 5:00 PM</span><br>Sat &amp; Sun by appointment</p></div>
 <div><h4>Contact</h4><ul><li><a href="tel:+17029072107">(702) 907-2107</a></li><li><a href="sms:+17029072107">Text us</a></li><li><a href="mailto:service@citeamotors.com">service@citeamotors.com</a></li></ul></div>
-<div><h4>Company</h4><ul><li><a href="auto-repair.html">Service and repair</a></li><li><a href="tesla-repair.html">Tesla</a></li><li><a href="rivian-repair.html">EV</a></li><li><a href="about.html">About</a></li><li><a href="careers.html">Careers</a></li><li><a href="https://teams.citeamotors.com/">Team portal</a></li></ul></div>
+<div><h4>Company</h4><ul><li><a href="auto-repair.html">Service and repair</a></li><li><a href="tesla-repair.html">Tesla Service</a></li><li><a href="rivian-repair.html">EV</a></li><li><a href="about.html">About</a></li><li><a href="careers.html">Careers</a></li><li><a href="https://teams.citeamotors.com/">Team portal</a></li></ul></div>
 </div>
 <div class="legal"><span>© <span data-year>2026</span> Citea Motors LLC. Independent repair shop, not affiliated with Tesla, Inc. or any vehicle manufacturer.</span><span><a href="service-terms.html">Service terms</a></span></div>
 </div></footer>
