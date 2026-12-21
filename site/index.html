@@ -6408,6 +6408,13 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       if(data){ db.estimates=db.estimates||[]; if(!db.estimates.some(x=>x.id===data.id)) db.estimates.push(data); }
     };
     const have=(db.custLinks||{})[j.id];
+    // the customer already signed off once and has their link: just update that page, no new text
+    // (the new work waits there for their approval; the link is the same one they already have)
+    if(have&&!have.revoked_at&&quietUpdate(j)){
+      try{ const r=await publishCustLink(j); markCustStale(j); await track(r); toast("Customer portal updated \u00b7 the new work is waiting for their approval on the same link"); }
+      catch(e){ toast("Couldn't update the customer portal: "+(e.message||e)); }
+      return;
+    }
     if(have&&!have.revoked_at){
       textModal(upd?"Send updated estimate":"Send for approval", c, msgFor(STATUS_URL(have.token)), intro, ()=>{ j.custTextAt=Date.now(); save(); }, {auto:true});
       publishCustLink(j).then(r=>{ markCustStale(j); return track(r); }).catch(e=>{ const h=$("#txHint"); if(h) h.textContent="Customer page not updated: "+(e.message||e); });
@@ -6546,7 +6553,9 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   const needsReapproval = j => isWO(j) && !isOwnCar(j) && ["approved","in_progress","waiting_parts","qc"].includes(j.status) && !!lastApproval(j) && !validApproval(j);
   // once the customer has approved something, a new or changed job goes out as an updated estimate
   const hadApproval = j => (db.estimates||[]).some(r=>r.wo_id===j.id&&r.status==="approved");
-  const custBtnLabel = j => j.status==="estimate" ? (hadApproval(j)?"Send updated estimate for approval":"Send estimate for approval") : needsReapproval(j) ? "Send updated estimate for approval" : j.status==="completed" ? "Notify customer: vehicle is ready" : "Send customer their portal";
+  // signed off before and already has their link: a new or changed job only updates that page (no new text)
+  const quietUpdate = j => hadApproval(j) && !!((db.custLinks||{})[j.id]) && !db.custLinks[j.id].revoked_at;
+  const custBtnLabel = j => (j.status==="estimate"||needsReapproval(j)) && quietUpdate(j) ? "Update customer portal" : j.status==="estimate" ? (hadApproval(j)?"Send updated estimate for approval":"Send estimate for approval") : needsReapproval(j) ? "Send updated estimate for approval" : j.status==="completed" ? "Notify customer: vehicle is ready" : "Send customer their portal";
   function custBtnNote(j){
     const l=(db.custLinks||{})[j.id], bits=[], when=v=>new Date(v).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
     if(j.readyTextAt&&j.status==="completed") bits.push("Pickup text sent "+when(j.readyTextAt)); else if(j.custTextAt) bits.push("Texted "+when(j.custTextAt));
