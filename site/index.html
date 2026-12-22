@@ -7361,10 +7361,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
         <td style="text-align:right;white-space:nowrap">${me.role==="manager"&&u.active&&isLocked(u)?`<button class="btn sm" data-unlock="${u.id}">Unlock</button> `:""}${isFin()?'<span class="muted">\u203a</span>':""}</td></tr>`; }).join("")}
       </tbody></table></div>
     </div>
-    ${me.role==="manager"?autoAssignCard():""}
     ${(()=>{ const since=Date.now()-14*86400000, rows=[]; db.punches.filter(p=>p.in>=since&&p.geo).sort((a,b)=>b.in-a.in).forEach(p=>["in","out"].forEach(k=>{ const g=p.geo[k]; if(g&&!g.inside) rows.push(`<tr><td>${esc(userName(p.userId))}</td><td>${new Date(g.at).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</td><td>Clock ${k}</td><td>${geoPill(g)}</td></tr>`); }));
       return `<div class="card" style="margin-top:14px"><h2>Clocked in or out away from the shop \u00b7 last 14 days</h2>${rows.length?`<div class="tablewrap"><table><thead><tr><th>Team member</th><th>When</th><th></th><th>Where &amp; reason</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:'<div class="muted">Everyone clocked in and out at the shop.</div>'}<div class="hint">The shop area is about 200 ft around 3274 Palm Parkway.</div></div>`; })()}`;
-    if(me.role==="manager") bindAutoAssign();
     const au=$("#addUser"); if(au) au.onclick=()=>userModal(null);
     $("#view").querySelectorAll("[data-member]").forEach(r=>{ const go=e=>{ if(e.target.closest("button")) return; viewTeam.open=r.dataset.member; viewTeam(); window.scrollTo(0,0); }; r.onclick=go; r.onkeydown=e=>{ if(e.key==="Enter") go(e); }; });
     $("#view").querySelectorAll("[data-desk]").forEach(b=>b.onclick=async()=>{ const u=db.allUsers.find(x=>x.id===b.dataset.desk); if(!u) return; const to=u.roleId==="frontdesk"?"tech":"frontdesk"; b.disabled=true;
@@ -8882,11 +8880,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
 
           <div class="card tech-card" data-msec="jobs">
             <div class="card-head"><h2>Technicians</h2></div>
-            <div class="two" style="grid-template-columns:minmax(0,1fr)">              <div><label>Lead technician</label><select id="wTech"><option value="" ${!j.assignee?"selected":""}>Pick automatically</option>${db.users.filter(u=>worksOnCars(u)||u.id===j.assignee).map(u=>`<option value="${u.id}" ${u.id===j.assignee?"selected":""}>${esc(u.name)}</option>`).join("")}</select></div>
+            <div class="two" style="grid-template-columns:minmax(0,1fr)">              <div><label>Lead technician</label><select id="wTech"><option value="" ${!j.assignee?"selected":""}>Not assigned</option>${db.users.filter(u=>worksOnCars(u)||u.id===j.assignee).map(u=>`<option value="${u.id}" ${u.id===j.assignee?"selected":""}>${esc(u.name)}</option>`).join("")}</select></div>
             </div>
-            ${(()=>{ const q=(db.queue||{})[j.id]; const line=q?(q.started?"Started, so it stays with them until it's done.":`#${q.rank} in ${esc(userName(q.user_id))}'s line.`):"";
-              return j.pinned&&j.assignee?`<div class="hint" style="margin:6px 0 10px">Assigned by hand, so it stays with ${esc(userName(j.assignee))}. ${line} Pick \u201cPick automatically\u201d to let the shop balance it again.</div>`
-                :j.assignee?`<div class="hint" style="margin:6px 0 10px">Assigned automatically. It can move to whoever will get to it first until someone starts it. ${line}</div>`:""; })()}
             <label>Also working on this job</label>
               <div class="crew">${db.users.filter(u=>u.id!==j.assignee&&(worksOnCars(u)||(j.techs||[]).includes(u.id))).map(u=>`<label class="crew-pick ${(j.techs||[]).includes(u.id)?"on":""}"><input type="checkbox" data-crew="${u.id}" ${(j.techs||[]).includes(u.id)?"checked":""}>${esc(u.name)}</label>`).join("")}</div>
           </div>
