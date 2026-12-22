@@ -1089,6 +1089,13 @@
   .ntf-list{padding:8px}
   .tax-ex{display:flex;font-size:12.5px;margin:2px 0 6px;color:var(--steel)}
   .fee-row{cursor:pointer;font-weight:400}
+  /* fee rows are <label>s: lay them out like the other total rows (label left, amount right) */
+  .totals .t-body>label.tl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;font-size:13.5px;border-bottom:1px solid var(--hairline)}
+  .totals .t-body>label.tl>span:first-child{flex:1 1 auto;min-width:0}
+  /* payment rows: long processor ids wrap inside the card instead of pushing the amount and Refund past the edge */
+  .totals .t-body>div.tl.pay-line{gap:10px}
+  .pay-line>span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+  .pay-line>span:last-child small{white-space:normal;text-align:right}
   .qpill{background:#fff;border:1px solid var(--hairline);color:var(--ink)}
   .qpill.next{background:#111;color:#fff;border-color:#111}
   .qpill.fin{background:#D40000;color:#fff;border-color:#D40000}
@@ -1213,7 +1220,7 @@
   .ff-why{display:grid;gap:6px;margin-top:6px}
   .ff-opt{display:flex;gap:8px;align-items:center;font-weight:400;text-transform:none;letter-spacing:0;font-size:14px;cursor:pointer}
   .ff-opt input{width:auto;margin:0}
-  .fee-row input{width:auto;margin:0 6px 0 0;vertical-align:-2px}
+  .fee-row input{width:auto;height:auto;min-height:0;margin:0 6px 0 0;vertical-align:-2px;display:inline-block}
   .wo-draft-note{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px;border-left:4px solid var(--ink)}
   .wo-draft-note span{flex:1;min-width:200px}
   .ntf,.ntf-toast{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--hairline);border-left:4px solid var(--ink);margin-bottom:8px;background:var(--surface,#fff)}
