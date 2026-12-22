@@ -414,7 +414,7 @@ def page(fname, title, desc, body, ld=False):
 <div class="legal"><span>© <span data-year>2026</span> Citea Motors LLC. Independent repair shop, not affiliated with Tesla, Inc. or any vehicle manufacturer.</span><span><a href="service-terms.html">Service terms</a></span></div>
 </div></footer>
 <nav class="mbar" aria-label="Quick actions"><a class="btn" href="schedule.html">Schedule a service</a><a class="mb-ic" href="tel:+17029072107" aria-label="Call Citea Motors at (702) 907-2107"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg></a><a class="mb-ic" href="sms:+17029072107" aria-label="Text Citea Motors at (702) 907-2107"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3z"/><path d="M7 9h10M7 12.5h6"/></svg></a></nav>
-<script src="assets/site.js?v={_ver("assets/site.js")}" defer></script>
+<script src="assets/site.js?v={_ver("assets/site.js")}" defer fetchpriority="high"></script>
 </body>
 </html>
 '''
@@ -437,8 +437,12 @@ BRAKE = '<svg viewBox="0 0 200 120" aria-hidden="true" fill="none" stroke="#1111
 
 
 
+# Asks for the hero's tiny all-frames sheet as soon as the page arrives, before site.js is downloaded (same car choice as site.js).
+HERO_EARLY = '''<script>(function(){try{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;var s=document.currentScript.parentNode,c=null,r=null;try{c=JSON.parse(s.getAttribute("data-hero")||"null")}catch(e){}try{r=JSON.parse(localStorage.getItem("citea-edits")||"null")}catch(e){}if(r&&r.length!==undefined){c=null;r.forEach(function(x){if(x&&x.kind==="hero"&&x.page==="index.html"){try{c=JSON.parse(x.html)}catch(e){}}})}var m=c&&c.m,h=Math.max(1,Math.min(24,parseInt(c&&c.h,10)||1)),d=new Date(),n=Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/36e5),dir=m==="x"?"hero-x":m==="sti"?"hero-sti":["hero-x","hero-sti"][Math.floor(n/h)%2],i=new Image();i.fetchPriority="high";i.src="assets/"+dir+"/sheet-s.webp";window.__heroSheet={dir:dir,im:i}}catch(e){}})();</script>'''
+
 home = f'''
 <section class="hero-scroll" aria-label="Citea Motors">
+{HERO_EARLY}
 <div class="hs-stage">
 <div class="hs-media">
 <img class="hs-still" src="assets/hero-x/d/01.webp" srcset="assets/hero-x/m/01.webp 1000w, assets/hero-x/t/01.webp 1440w, assets/hero-x/d/01.webp 1920w" sizes="100vw" alt="A white Tesla Model X in a white studio" width="1920" height="1080" fetchpriority="high">
