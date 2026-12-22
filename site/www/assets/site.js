@@ -76,9 +76,12 @@
     if (top) top.classList.toggle("open", !!btn);
   };
   var closeSheet = function(){ if (sheet && mb){ sheet.hidden = true; mb.setAttribute("aria-expanded", "false"); } };
+  // highlight the tab this page belongs to: a tab that shows the page as one of its picture cards wins over one that only lists it
+  var owns = function(b, sel){ return $$(sel, document.getElementById(b.getAttribute("aria-controls"))).some(function(a){ return a.getAttribute("href") === here; }); };
+  var hereBtn = nvs.filter(function(b){ return owns(b, "a.mg-pic"); })[0] || nvs.filter(function(b){ return owns(b, "a"); })[0];
+  if (hereBtn) hereBtn.classList.add("here");
   nvs.forEach(function(b){
     var p = document.getElementById(b.getAttribute("aria-controls"));
-    if (!$(".top .nv.here") && $$("a", p).some(function(a){ return a.getAttribute("href") === here; })) b.classList.add("here");
     // Service and Tesla and EV go to their landing pages on click; hovering still shows the panel
     b.onclick = function(){ var go = b.getAttribute("data-href"); if (go && hov()){ location.href = go; return; } openP(b.getAttribute("aria-expanded") === "true" ? null : b); };
     b.addEventListener("mouseenter", function(){ if (!hov()) return; clearTimeout(timer); timer = setTimeout(function(){ openP(b); }, 90); });
