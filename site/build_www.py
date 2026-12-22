@@ -95,7 +95,7 @@ TESLA_SVC_LINKS = [(f"{slug}.html", name) for slug, name, *_ in TESLA_SVC]
 def rot(make):
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www/assets/menu", make)
     return [f"assets/menu/{make}/{f}" for f in sorted(os.listdir(d)) if f.endswith(".webp")]
-TESLA_ROT, RIVIAN_ROT, LUCID_ROT = rot("tesla"), rot("rivian"), rot("lucid")
+TESLA_ROT, RIVIAN_ROT, LUCID_ROT, HYBRID_ROT = rot("tesla"), rot("rivian"), rot("lucid"), rot("hybrid")
 # Tesla menu subsections: services picked by their icon key, in this order.
 def TESLA_GROUP(*keys): return [(f"{x[0]}.html", x[1]) for k in keys for x in TESLA_SVC if x[2] == k]
 TESLA_GROUPS = [  # (anchor id, title, photo filter, service icon keys)
@@ -117,7 +117,7 @@ MEGA = [
     ("ev", "EV", [
         (RIVIAN_ROT, "Rivian repair", "rivian-repair.html", True),
         (LUCID_ROT, "Lucid repair", "lucid-repair.html", True),
-        ("ico:leaf", "Hybrid service", "hybrid-maintenance.html", True),  # swap for real hybrid photos when we have them
+        (HYBRID_ROT, "Hybrid service", "hybrid-maintenance.html", True),
     ], [("Rivian repair", "rivian-repair.html"), ("Lucid repair", "lucid-repair.html"), ("Hybrid service", "hybrid-maintenance.html"), ("White glove offering", "schedule.html#white-glove")]),
     ("more", "More", [
         (None, "Vehicles we've serviced", "shop.html", False),
