@@ -215,9 +215,63 @@
       return CARS[Math.floor(hrs / h) % 2];
     };
     var car = pickCar(heroCfg()), N = car.n, stage = $(".hs-stage", hs), media = $(".hs-media", hs), intro = $(".hs-intro", hs), end = $(".hs-end", hs), card = $(".hs-card", hs), bar = $(".hs-prog i", hs);
-    var px = Math.min(innerWidth, 2560) * (window.devicePixelRatio || 1), pickSet = function(){ return px > car.w[1] ? "d" : px > car.w[0] ? "t" : "m"; }, set = pickSet();
-    var imgs = [], ready = [];
-    var load = function(i){ var im = new Image(); im.decoding = "async"; im.onload = function(){ if (imgs[i] !== im) return; ready[i] = true; if (Math.abs(i - frame) < 2) draw(); }; im.src = "assets/" + car.dir + "/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im; };
+    var px = Math.min(innerWidth, 2560) * (window.devicePixelRatio || 1), pickSet = function(){ var s = px > car.w[1] ? "d" : px > car.w[0] ? "t" : "m"; return slow ? (s === "d" ? "t" : "m") : s; };
+    // a slow or data-saving connection gets the next smaller set of photos
+    var slow = (function(){ var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection; return !!(c && (c.saveData || /2g|3g/.test(c.effectiveType || "") || (c.downlink && c.downlink < 1.5))); })();
+    var set = pickSet();
+    // Loading. The motion must never wait on a photo that has not arrived:
+    //  1. a tiny sheet holding every frame comes first (the page asks for it before this script has even arrived),
+    //     then a clearer sheet, so any scroll position can be shown at once (soft);
+    //  2. the sharp frames follow a few at a time, the ones around the visitor's scroll position first,
+    //     then the rest spread evenly over the whole motion; a frame that fails is asked for again.
+    var imgs = [], ready = [], asked = [], tries = [], order = [], active = 0, gen = 0, sheets = [], open = false, MAXC = 6, SCOLS = 10;
+    var plan = function(){
+      var seen = {}; order = [];
+      [0, N - 1].forEach(function(i){ seen[i] = 1; order.push(i); });
+      [16, 8, 4, 2, 1].forEach(function(st){ for (var i = 0; i < N; i += st) if (!seen[i]){ seen[i] = 1; order.push(i); } });
+    };
+    var load = function(i){
+      var g = gen, im = new Image(); asked[i] = true; active++; im.decoding = "async";
+      var done = function(ok){
+        if (g !== gen) return;
+        active--;
+        if (ok){ ready[i] = true; if (!raf && (i === frame || i === frame + 1)) draw(); }
+        else { tries[i] = (tries[i] || 0) + 1; if (tries[i] < 5) setTimeout(function(){ if (g === gen){ asked[i] = false; pump(); } }, 700 * tries[i]); }
+        pump();
+      };
+      im.onload = function(){ if (im.decode) im.decode().then(function(){ done(true); }, function(){ done(true); }); else done(true); };
+      im.onerror = function(){ done(false); };
+      im.src = "assets/" + car.dir + "/" + set + "/" + (i < 9 ? "0" : "") + (i + 1) + ".webp"; imgs[i] = im;
+    };
+    var want = function(){ return Math.round(clamp((target - 0.06) / 0.80) * (N - 1)); };
+    var pump = function(){
+      if (!open) return;   // the small sheet goes first
+      while (active < MAXC){
+        var c = want(), pick = -1, k, j;
+        for (k = 0; k <= 8 && pick < 0; k++){ j = c + k; if (j < N && !asked[j]) pick = j; else if (k && k <= 2 && c - k >= 0 && !asked[c - k]) pick = c - k; }
+        if (pick < 0) for (k = 0; k < order.length; k++) if (!asked[order[k]]){ pick = order[k]; break; }
+        if (pick < 0) return;
+        load(pick);
+      }
+    };
+    var sheet = function(){
+      var g = gen, early = window.__heroSheet, started = false;
+      var got = function(im, w, h){ if (g !== gen) return; sheets.push({im: im, w: w, h: h}); sheets.sort(function(a, b){ return a.w - b.w; }); if (!raf) draw(); };
+      var big = function(){
+        var im = new Image(), k = 0, get = function(){ im.src = "assets/" + car.dir + "/sheet-m.webp" + (k ? "?r=" + k : ""); };
+        var full = function(){ if (g === gen){ MAXC = 6; pump(); } };
+        MAXC = 2;   // while the clearer sheet is coming, only the frames at the visitor's position share the line with it
+        im.onload = function(){ got(im, 320, 180); full(); };
+        im.onerror = function(){ if (g !== gen) return; if (++k < 4) setTimeout(get, 700 * k); else full(); };
+        get();
+      };
+      var next = function(){ if (started || g !== gen) return; started = true; open = true; pump(); big(); };
+      var small = early && early.dir === car.dir ? early.im : new Image();
+      var ok = function(){ got(small, 160, 90); next(); };
+      if (small.complete && small.naturalWidth) ok();
+      else { small.onload = ok; small.onerror = next; if (!small.getAttribute("src")) small.src = "assets/" + car.dir + "/sheet-s.webp"; }
+      setTimeout(next, 5000);
+    };
     var clamp = function(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }, ease = function(v){ return v * v * (3 - 2 * v); };
     var p = 0, target = 0, raf = 0, frame = 0, W = 0, H = 0;
     var dress = function(){
@@ -231,21 +285,25 @@
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     if (!location.hash) window.scrollTo(0, 0);
     window.addEventListener("pageshow", function(e){ if (e.persisted && !location.hash){ window.scrollTo(0, 0); onScroll(); } });
-    load(0);
-    var rest = function(){ for (var i = 1; i < N; i++) if (!imgs[i]) load(i); };
     // the website editor previews another choice without a reload
     window.citeaHero = function(c){
       var next = pickCar(c); if (next === car) return;
-      car = next; N = car.n; set = pickSet(); imgs = []; ready = []; frame = 0;
-      dress(); load(0); rest(); onScroll(); draw();
+      gen++; car = next; N = car.n; set = pickSet(); imgs = []; ready = []; asked = []; tries = []; active = 0; sheets = []; open = false; MAXC = 6; frame = 0;
+      dress(); plan(); load(0); sheet(); onScroll(); draw();
     };
-    if (document.readyState === "complete") rest(); else window.addEventListener("load", rest);
     var size = function(){
       var r = media.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
       W = Math.round(r.width * d); H = Math.round(stage.clientHeight * d);
       if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
     };
-    var near = function(i){ for (var k = i; k >= 0; k--) if (ready[k]) return imgs[k]; for (k = i + 1; k < N; k++) if (ready[k]) return imgs[k]; return null; };
+    // what to draw for frame i: the sharp photo; else that same frame from the small sheet; else the closest sharp photo
+    var near = function(i){ for (var k = 0; k < N; k++){ if (ready[i - k]) return imgs[i - k]; if (ready[i + k]) return imgs[i + k]; } return null; };
+    var pic = function(i){
+      if (ready[i]) return {im: imgs[i]};
+      var t = sheets[sheets.length - 1];
+      if (t) return {im: t.im, sx: (i % SCOLS) * t.w + 0.5, sy: Math.floor(i / SCOLS) * t.h + 0.5, sw: t.w - 1, sh: t.h - 1};
+      var n = near(i); return n ? {im: n} : null;
+    };
     var feather = function(x, y, dw, dh, ch, a, top){
       var f = Math.round(Math.min(dw, dh) * 0.06), g;
       cx.globalAlpha = a;
@@ -254,9 +312,10 @@
       if (y > top + 1){ g = cx.createLinearGradient(0, y, 0, y + f); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.fillRect(x, y, dw, f); }
       if (y + dh < ch + 1){ g = cx.createLinearGradient(0, y + dh, 0, y + dh - f); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.fillRect(x, y + dh - f, dw, f); }
     };
-    var paint = function(im, alpha, objY, grow){
+    var paint = function(src, alpha, objY, grow){
+      var im = src.im;
       // the canvas is as tall as the screen; only its lower part (the media box) shows, so fit the photo to that part
-      var iw = im.naturalWidth, ih = im.naturalHeight, ch = cv.height, vh = Math.min(ch, media.clientHeight * (cv.width / Math.max(1, media.clientWidth)));
+      var iw = src.sw || im.naturalWidth, ih = src.sh || im.naturalHeight, ch = cv.height, vh = Math.min(ch, media.clientHeight * (cv.width / Math.max(1, media.clientWidth)));
       var portrait = W / vh < 1.25;
       // on phones the bottom action bar covers the last stretch of the screen: keep the car above it
       var mb = $(".mbar"), lift = mb && mb.offsetHeight ? mb.offsetHeight * (cv.width / Math.max(1, media.clientWidth)) : 0;
@@ -270,7 +329,8 @@
         var y0 = Math.max(ch - vh, ((top_ + bot) / 2) * k - dh / 2);
         y = y0 + (y - y0) * grow;
       }
-      cx.globalAlpha = alpha; cx.drawImage(im, x, y, dw, dh);
+      cx.globalAlpha = alpha;
+      if (src.sw) cx.drawImage(im, src.sx, src.sy, src.sw, src.sh, x, y, dw, dh); else cx.drawImage(im, x, y, dw, dh);
       if (portrait || dw < W - 1) feather(x, y, dw, dh, ch, alpha, ch - vh);
     };
     var draw = function(){
@@ -286,20 +346,21 @@
       end.style.opacity = end_.toFixed(3); end.style.transform = "translateY(" + Math.round(24 * (1 - end_)) + "px)"; end.style.visibility = end_ <= 0 ? "hidden" : "visible";
       bar.style.width = (p * 100).toFixed(1) + "%";
       size();
-      var a = near(f0);
+      var a = pic(f0), b = mix > 0.001 && f0 + 1 < N ? pic(f0 + 1) : null;
       cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.clearRect(0, 0, W, cv.height);
       if (!a) return;
       cx.fillStyle = "#FFFFFF"; cx.fillRect(0, 0, W, cv.height);
       if (zoom > 1){ cx.translate(W / 2, cv.height * 0.55); cx.scale(zoom, zoom); cx.translate(-W / 2, -cv.height * 0.55); }
       paint(a, 1, objY, grow);
-      if (mix > 0.001 && ready[f0 + 1] && ready[f0]) paint(imgs[f0 + 1], mix, objY, grow);
+      if (b && !a.sw === !b.sw) paint(b, mix, objY, grow);   // blend to the next frame only when both are sharp or both are from the sheet
       cx.globalAlpha = 1;
     };
     var tick = function(){ var d = target - p; if (Math.abs(d) < 0.0005){ p = target; raf = 0; draw(); return; } p += d * 0.16; draw(); raf = requestAnimationFrame(tick); };
-    var onScroll = function(){ var r = hs.getBoundingClientRect(), max = hs.offsetHeight - innerHeight; target = clamp(-r.top / (max > 1 ? max : 1)); if (!raf) raf = requestAnimationFrame(tick); };
+    var onScroll = function(){ var r = hs.getBoundingClientRect(), max = hs.offsetHeight - innerHeight; target = clamp(-r.top / (max > 1 ? max : 1)); pump(); if (!raf) raf = requestAnimationFrame(tick); };
     window.addEventListener("scroll", onScroll, {passive: true});
     window.addEventListener("resize", function(){ onScroll(); draw(); });
     onScroll(); p = target; draw();
+    plan(); load(0); sheet();   // start loading once everything above exists
   }
 
   // What's in the shop: cars that were worked on and picked up (month, car, kind of work; never the owner)
