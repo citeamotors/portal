@@ -8844,7 +8844,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
             <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
             <div class="card" data-msec="cv">
               <div class="card-head"><h2>Customer</h2><span class="spacer"></span>
-                ${newCust?"":`<button class="btn ghost sm" id="custMode">Change customer</button>`}</div>
+                ${newCust?`<button class="btn ghost sm" id="custClear" type="button">Clear customer</button>`:`<button class="btn ghost sm" id="custMode">Change customer</button>`}</div>
               ${newCust?`
                 <label style="margin-top:0">Name</label><div class="ac-wrap"><input id="cName" type="search" name="wo-lookup-a" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Start typing \u2014 existing customers will show up" value="${esc(j._cName||"")}"><div class="ac-list hidden" id="cAc"></div></div>
                 <div><div><label>Phone</label><input id="cPhone" type="search" name="wo-lookup-b" inputmode="tel" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(j._cPhone||"")}"></div>
@@ -9005,6 +9005,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       }); inp.addEventListener("blur",()=>setTimeout(()=>{ const b=$("#cAc"); if(b) b.classList.add("hidden"); },150)); };
       acFor($("#cName"));
       const cto=$("#cTextOk"); if(cto) cto.onchange=()=>{ j._cTextOk=cto.checked; cto.closest(".txtok").classList.toggle("on",cto.checked); };
+      const cc=$("#custClear"); if(cc) cc.onclick=()=>{ pull(); j._cName=""; j._cPhone=""; j._cEmail=""; j._cSrc=""; j._cTextOk=false; j.customerId=""; render(); setTimeout(()=>{ const n=$("#cName"); if(n) n.focus(); },0); };
       const cm=$("#custMode"); if(cm) cm.onclick=()=>{ pull(); newCust=true; j.customerId=""; j.vehicleId=""; newVeh=true; j._chgCust=true; render(); setTimeout(()=>{ const n=$("#cName"); if(n) n.focus(); },0); };
       // tax exemption follows the customer: every new work order for them starts tax exempt
       const setTaxEx=on=>{ pull(); j.taxExempt=on; const c=db.customers.find(x=>x.id===j.customerId); if(c&&!!c.taxExempt!==on){ c.taxExempt=on; save(); }
