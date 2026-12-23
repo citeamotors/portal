@@ -3241,6 +3241,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   const schedPill=j=>j&&j.time&&!j.done&&!["completed","picked_up"].includes(j.status)?`<span class="pill sched">\u23f0 ${esc(schedLabel(j))}</span>`:"";
   // where this car is in its technician's line (set by the shop's dispatcher)
   function queuePill(j){
+    return "";   // the auto dispatcher is off: line order is now oldest RO first, shown by the list order itself
     const q=(db.queue||{})[j.id]; if(!q||j.done) return "";
     if(me.role!=="manager"&&q.user_id!==me.id) return "";
     const who=me.role==="manager"?esc(userName(q.user_id))+" \u00b7 ":"";
@@ -3264,7 +3265,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     if(oj) return viewJobDetail(oj);
     viewJobs.open=null;
     const t=todayStr();
-    // order: being worked on, then approved work by priority, then estimates still waiting on the customer, then finished
+    // order: oldest RO first (first in, first out), estimates still waiting on the customer after, finished last
     const mineRun=runningTask(me.id), working=j=>(mineRun&&mineRun.jobId===j.id)?0:db.jobTime.some(s=>s.jobId===j.id&&!s.end)?1:2;
     const band=j=>j.done?3:(isWO(j)&&j.status==="estimate"&&!validApproval(j)&&!approvedJobKeys(j).size)?2:0;
     const mineJ=j=>me.role==="manager"||onCrew(j,me.id);
@@ -3272,7 +3273,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     // New = nobody has started it yet; In progress = started (time logged or status moved on); Finished = done in the last 7 days
     const started=j=>j.status==="in_progress"||j.status==="waiting_parts"||db.jobTime.some(s=>s.jobId===j.id);
     const open=db.jobs.filter(j=>!j.done&&inScope(j)&&(j.date===t||(j.date<t&&(j.status!=="estimate"||lastApproval(j)))||started(j))&&mineJ(j))
-      .sort((x,y)=>(band(x)-band(y))||(working(x)-working(y))||(qRank(x)-qRank(y))||(prioRank[x.priority]-prioRank[y.priority]));
+      .sort((x,y)=>(band(x)-band(y))||((x.date||"").localeCompare(y.date||""))||((Number(x.number)||0)-(Number(y.number)||0)));   // first in, first out: oldest RO on top
     const wk=Date.now()-7*864e5, finAt=j=>Number(j.completedAt)||new Date(j.date+"T12:00").getTime()||0;
     const lists={new:open.filter(j=>!started(j)),wip:open.filter(started),done:db.jobs.filter(j=>j.done&&inScope(j)&&mineJ(j)&&finAt(j)>=wk).sort((x,y)=>finAt(y)-finAt(x))};
     let sel=viewJobs.sel; if(!lists[sel]) sel=lists.wip.length?"wip":"new"; viewJobs.sel=sel;
