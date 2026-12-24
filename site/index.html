@@ -8840,7 +8840,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
           <div style="min-width:0"><h2>${existing?esc((cust||{}).name||"\u2014")+" \u00b7 "+esc(vehOf(j)):"New work order"}</h2>
             <div class="sub">${existing&&j.number?`<span class="mono wo-no">${j.status==="estimate"?"Estimate":"Invoice"} #${esc(j.number)}</span> \u00b7 `:""}${existing?esc(j.title):"Pick or add the customer and vehicle, then build the job."}</div></div>
           <span class="spacer"></span>
-          <div class="ro-pills"><button type="button" class="pill savepill" id="woTopSave">Save repair invoice</button>${existing&&spent?`<span class="pill">\u23f1 ${fmtDur(spent)} tech time</span>`:""}</div>
+          <div class="ro-pills">${existing&&j.status==="estimate"?`<button type="button" class="pill savepill" id="woTopSave">Save for later</button>`:""}${existing&&spent?`<span class="pill">\u23f1 ${fmtDur(spent)} tech time</span>`:""}</div>
         </div>
         <div class="stepper">${STATUS.map(([k,l,c],i)=>`<button type="button" data-step="${k}" class="${i<cur?"past":""} ${i===cur?"cur "+(c==="red"||c==="green"?c:""):""}">${l}</button>`).join("")}</div>${j.status==="waiting_parts"?`<div class="wait-why"><span class="pill red">${esc(waitLabel(j))}</span> <button type="button" class="btn ghost sm" id="wWaitWhy">Change reason</button></div>`:""}
       </div>
@@ -9059,6 +9059,25 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       $("#view").querySelectorAll("[data-l],[data-p],[data-d]").forEach(e=>e.addEventListener(e.tagName==="SELECT"?"change":"input",live));
       $("#view").querySelectorAll("[data-dd]").forEach(b=>b.onclick=()=>{ pull(); const d=j.discounts[+b.dataset.dd]; if(d&&d.diagWaive) j.noDiagWaive=true; j.discounts.splice(+b.dataset.dd,1); render(); });
       $("#view").querySelectorAll("[data-warr]").forEach(b=>b.onclick=()=>{ pull(); const k=b.dataset.warr; askWarranty(j,k,w=>{ j.warranty=j.warranty||{}; if(w) j.warranty[k]=w; else delete j.warranty[k]; render(); toast(w?"Marked as warranty \u2014 no charge":"Warranty removed"); }); });
+      // take one job (and its sub-lines, parts and discounts) off this visit and save it on the vehicle for next time
+      const moveToLater=l=>{ const key=l[4], g=jobGroups(j,true).find(x=>x.key===key), ttl=String(l[0]||"").trim()||(g&&g.title)||"This job", has=x=>String(x||"").trim();
+        const labs=j.labor.filter(x=>x===l||(x[6]&&x[6]===key&&has(x[0]))).map(x=>[...x]);
+        const parts=j.parts.filter(p=>p.jobKey===key&&has(p.desc)).map(p=>{ const c={...p}; delete c.declined; return c; });
+        const discs=(j.discounts||[]).filter(d=>d.applies===key&&discOn(d)&&!d.diagWaive&&!d.warranty).map(d=>{ const c={...d}; delete c._auto; delete c._k; return c; });
+        j.later=j.later||[]; j.later.push({id:lineId(),title:ttl,labor:labs,parts,discounts:discs,total:g?g.total:0,savedAt:Date.now(),by:me.id,usedOn:null});
+        j.labor=j.labor.filter(x=>x!==l&&!(x[6]&&x[6]===key)); j.parts=j.parts.filter(p=>p.jobKey!==key); j.discounts=(j.discounts||[]).filter(d=>d.applies!==key); if(j.warranty) delete j.warranty[key];
+        return ttl; };
+      // the red Save for later button: pick which jobs the customer is putting off (diagnosis left out by default), save them on the vehicle, save the estimate
+      laterAll=()=>{ pull(); const tops=j.labor.filter(l=>!l[6]&&!l[5]&&String(l[0]||"").trim());
+        if(!tops.length){ saveInvoice(); return; }
+        modal(`<h2>Save jobs for later?</h2><p class="muted" style="margin-top:0">Checked jobs come off this estimate and are saved on the customer's vehicle. When they come back, they show at the top of the Jobs so you can add them with one tap.</p>
+          <div class="grid" style="gap:6px;margin:6px 0 12px">${tops.map((l,i)=>{ const g=jobGroups(j,true).find(x=>x.key===l[4]); return `<label class="txtok ${/diag/i.test(l[0])?"":"on"}" style="justify-content:space-between"><span><input type="checkbox" data-la="${i}" ${/diag/i.test(l[0])?"":"checked"}> ${esc(String(l[0]).trim())}</span><span class="mono">${g?money(g.total):""}</span></label>`; }).join("")}</div>
+          <div class="row end"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn red" id="laOk" type="button">Save for later</button></div>`, root=>{
+          root.querySelectorAll("[data-la]").forEach(c=>c.onchange=()=>c.closest(".txtok").classList.toggle("on",c.checked));
+          root.querySelector("#laOk").onclick=async()=>{ const pick=[...root.querySelectorAll("[data-la]:checked")].map(c=>tops[+c.dataset.la]); closeModal();
+            if(!pick.length){ toast("Nothing checked \u2014 nothing saved for later"); return; }
+            const names=pick.map(moveToLater); render(); await saveInvoice();
+            toast(names.length===1?"Saved for later \u2014 "+names[0]:"Saved "+names.length+" jobs for later"); }; }); };
       $("#view").querySelectorAll("[data-later]").forEach(b=>b.onclick=()=>{ pull(); const l=j.labor[+b.dataset.later]; if(!l) return; const key=l[4], g=jobGroups(j,true).find(x=>x.key===key), ttl=String(l[0]||"").trim()||(g&&g.title)||"This job";
         modal(`<h2>Save this job for later?</h2><p class="muted" style="margin-top:0"><b>${esc(ttl)}</b>${g?" \u00b7 "+money(g.total):""} comes off this visit and is saved on the customer's vehicle. When they come back, it shows at the top of the Jobs so you can add it with one tap.</p>
           <div class="row end"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="slOk" type="button">Save for later</button></div>`, root=>{
@@ -9085,7 +9104,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       $("#view").querySelectorAll("[data-crew]").forEach(e=>e.onchange=()=>e.parentElement.classList.toggle("on",e.checked));
       $("#wTech").onchange=()=>re();
       $("#view").querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>approvalRecord(b.dataset.rec));
-      const wsend=$("#woSend"); if(wsend) wsend.onclick=()=>doSend(); const wsendT=$("#woSendText"); if(wsendT) wsendT.onclick=()=>doText(); const wtsv=$("#woTopSave"); if(wtsv) wtsv.onclick=()=>saveInvoice();
+      const wsend=$("#woSend"); if(wsend) wsend.onclick=()=>doSend(); const wsendT=$("#woSendText"); if(wsendT) wsendT.onclick=()=>doText(); const wtsv=$("#woTopSave"); if(wtsv) wtsv.onclick=()=>laterAll&&laterAll();
       const reopen=()=>{ const y=window.scrollY; openWO(j.id); window.scrollTo(0,y); };
       const qs=$("#qboSend"); if(qs) qs.onclick=()=>{ if(!persistWO()) return; qboSend(db.jobs.find(x=>x.id===j.id)||existing, reopen); };
       // role switches: take away the buttons this person isn't allowed to use
@@ -9164,10 +9183,11 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     function fillVeh(v){ Object.assign(j,{vehicleId:v.id,year:v.year,make:v.make,model:v.model,vin:v.vin||"",engine:v.engine||"",plate:v.plate||""}); }
 
     // Save repair invoice: save; on an estimate, also replace what the customer sees on their page with this saved version (only when they already have a page)
+    let laterAll=null;
     async function saveInvoice(){ const had=(db.custLinks||{})[j.id]; if(!saveWO()) return;
       if(!had||had.revoked_at||me.role!=="manager"||!can("send")) return;
       const live=db.jobs.find(x=>x.id===j.id); if(!live||live.status!=="estimate") return;   // estimates only
-      try{ await publishCustLink(live); toast("Repair invoice saved \u00b7 customer page updated"); markCustStale(live); }
+      try{ await publishCustLink(live); toast("Estimate saved \u00b7 customer page updated"); markCustStale(live); }
       catch(e){ toast("Saved, but the customer page didn't update: "+(e.message||e)); } }
     function saveWO(){ clearTimeout(autoT); autoT=null; if(!persistWO()) return false; { if(!existing) woDraftClear(); toast(existing?"Work order saved":"Work order created"); const y=window.scrollY; openWO(j.id); window.scrollTo(0,y);
       if(!existing&&me.role==="manager"){ const nj=db.jobs.find(x=>x.id===j.id), c=nj&&custOf(nj); if(c&&c.textOk&&phoneDigits(c.phone)&&!woMissing(nj)) setTimeout(()=>sendCustLink(nj),300); } } return true; }
@@ -9251,7 +9271,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       if(live.status==="estimate"||needsReapproval(live)) await sendForApproval(live); else if(live.status==="completed") await readyForPickup(live); else await sendCustLink(live); }catch(e){ toast("Couldn't open the text: "+(e&&e.message||e)); } };
     const ws=$("#woSend"); if(ws) ws.onclick=doSend;
     const doText=async()=>{ try{ pull(); if(isWO(j)&&me.role==="manager") applyDiagWaiver(j); if(!persistWO(true)) return; await sendForApproval(db.jobs.find(x=>x.id===j.id)||existing,{text:true}); }catch(e){ toast("Couldn't open the text: "+(e&&e.message||e)); } };
-    const wst=$("#woSendText"); if(wst) wst.onclick=doText; const tsv=$("#woTopSave"); if(tsv) tsv.onclick=()=>saveInvoice();
+    const wst=$("#woSendText"); if(wst) wst.onclick=doText; const tsv=$("#woTopSave"); if(tsv) tsv.onclick=()=>laterAll&&laterAll();
     document.body.classList.add("wo-open");
     // the same work order was changed on another device (or by someone else) while it's open here
     let remoteT=null;
