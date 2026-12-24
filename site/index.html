@@ -9163,10 +9163,10 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     }
     function fillVeh(v){ Object.assign(j,{vehicleId:v.id,year:v.year,make:v.make,model:v.model,vin:v.vin||"",engine:v.engine||"",plate:v.plate||""}); }
 
-    // Save repair invoice: save, then replace what the customer sees on their page with this saved version (only when they already have a page)
+    // Save repair invoice: save; on an estimate, also replace what the customer sees on their page with this saved version (only when they already have a page)
     async function saveInvoice(){ const had=(db.custLinks||{})[j.id]; if(!saveWO()) return;
       if(!had||had.revoked_at||me.role!=="manager"||!can("send")) return;
-      const live=db.jobs.find(x=>x.id===j.id); if(!live) return;
+      const live=db.jobs.find(x=>x.id===j.id); if(!live||live.status!=="estimate") return;   // estimates only
       try{ await publishCustLink(live); toast("Repair invoice saved \u00b7 customer page updated"); markCustStale(live); }
       catch(e){ toast("Saved, but the customer page didn't update: "+(e.message||e)); } }
     function saveWO(){ clearTimeout(autoT); autoT=null; if(!persistWO()) return false; { if(!existing) woDraftClear(); toast(existing?"Work order saved":"Work order created"); const y=window.scrollY; openWO(j.id); window.scrollTo(0,y);
