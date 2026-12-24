@@ -9085,7 +9085,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       $("#view").querySelectorAll("[data-crew]").forEach(e=>e.onchange=()=>e.parentElement.classList.toggle("on",e.checked));
       $("#wTech").onchange=()=>re();
       $("#view").querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>approvalRecord(b.dataset.rec));
-      const wsend=$("#woSend"); if(wsend) wsend.onclick=()=>doSend(); const wsendT=$("#woSendText"); if(wsendT) wsendT.onclick=()=>doText(); const wtsv=$("#woTopSave"); if(wtsv) wtsv.onclick=()=>saveWO();
+      const wsend=$("#woSend"); if(wsend) wsend.onclick=()=>doSend(); const wsendT=$("#woSendText"); if(wsendT) wsendT.onclick=()=>doText(); const wtsv=$("#woTopSave"); if(wtsv) wtsv.onclick=()=>saveInvoice();
       const reopen=()=>{ const y=window.scrollY; openWO(j.id); window.scrollTo(0,y); };
       const qs=$("#qboSend"); if(qs) qs.onclick=()=>{ if(!persistWO()) return; qboSend(db.jobs.find(x=>x.id===j.id)||existing, reopen); };
       // role switches: take away the buttons this person isn't allowed to use
@@ -9163,8 +9163,14 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     }
     function fillVeh(v){ Object.assign(j,{vehicleId:v.id,year:v.year,make:v.make,model:v.model,vin:v.vin||"",engine:v.engine||"",plate:v.plate||""}); }
 
-    function saveWO(){ clearTimeout(autoT); autoT=null; if(persistWO()){ if(!existing) woDraftClear(); toast(existing?"Work order saved":"Work order created"); const y=window.scrollY; openWO(j.id); window.scrollTo(0,y);
-      if(!existing&&me.role==="manager"){ const nj=db.jobs.find(x=>x.id===j.id), c=nj&&custOf(nj); if(c&&c.textOk&&phoneDigits(c.phone)&&!woMissing(nj)) setTimeout(()=>sendCustLink(nj),300); } } }
+    // Save repair invoice: save, then replace what the customer sees on their page with this saved version (only when they already have a page)
+    async function saveInvoice(){ const had=(db.custLinks||{})[j.id]; if(!saveWO()) return;
+      if(!had||had.revoked_at||me.role!=="manager"||!can("send")) return;
+      const live=db.jobs.find(x=>x.id===j.id); if(!live) return;
+      try{ await publishCustLink(live); toast("Repair invoice saved \u00b7 customer page updated"); markCustStale(live); }
+      catch(e){ toast("Saved, but the customer page didn't update: "+(e.message||e)); } }
+    function saveWO(){ clearTimeout(autoT); autoT=null; if(!persistWO()) return false; { if(!existing) woDraftClear(); toast(existing?"Work order saved":"Work order created"); const y=window.scrollY; openWO(j.id); window.scrollTo(0,y);
+      if(!existing&&me.role==="manager"){ const nj=db.jobs.find(x=>x.id===j.id), c=nj&&custOf(nj); if(c&&c.textOk&&phoneDigits(c.phone)&&!woMissing(nj)) setTimeout(()=>sendCustLink(nj),300); } } return true; }
     // existing work orders save themselves a moment after every change (no Save button needed)
     let autoT=null, lastSig=null, woBase=existing?JSON.parse(JSON.stringify(existing)):null;
     const sigOf=()=>{ try{ return JSON.stringify(j,(k,v)=>k==="_costs"?undefined:v)+JSON.stringify(j._costs||{}); }catch(e){ return String(Math.random()); } };
@@ -9245,7 +9251,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       if(live.status==="estimate"||needsReapproval(live)) await sendForApproval(live); else if(live.status==="completed") await readyForPickup(live); else await sendCustLink(live); }catch(e){ toast("Couldn't open the text: "+(e&&e.message||e)); } };
     const ws=$("#woSend"); if(ws) ws.onclick=doSend;
     const doText=async()=>{ try{ pull(); if(isWO(j)&&me.role==="manager") applyDiagWaiver(j); if(!persistWO(true)) return; await sendForApproval(db.jobs.find(x=>x.id===j.id)||existing,{text:true}); }catch(e){ toast("Couldn't open the text: "+(e&&e.message||e)); } };
-    const wst=$("#woSendText"); if(wst) wst.onclick=doText; const tsv=$("#woTopSave"); if(tsv) tsv.onclick=()=>saveWO();
+    const wst=$("#woSendText"); if(wst) wst.onclick=doText; const tsv=$("#woTopSave"); if(tsv) tsv.onclick=()=>saveInvoice();
     document.body.classList.add("wo-open");
     // the same work order was changed on another device (or by someone else) while it's open here
     let remoteT=null;
