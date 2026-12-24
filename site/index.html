@@ -2550,7 +2550,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   const isFin = () => !!(me && me.finance);
   const canCost = () => !!(me && me.role==="manager" && can("costs")); // owners and the GM see and edit part costs
   ["jobTime","customers","vehicles","inventory"].forEach(k=>{ db[k]=db[k]||[]; });
-  const save = () => { if(me){ if(me.role==="manager") (db.jobs||[]).forEach(j=>{ if(j.status==="estimate"&&isOwnCar(j)&&!woMissing(j)) j.status="approved"; }); updateChrome(); setSync("saving"); queuePush(); } };
+  const save = () => { if(me){ if(me.role==="manager") (db.jobs||[]).forEach(j=>{ if(j.status==="estimate"&&!woMissing(j)){ if(isOwnCar(j)) j.status="approved"; else if(isFreeRO(j)){ j.status="approved"; j.freeAuto=true; } } }); updateChrome(); setSync("saving"); queuePush(); } };
   let me = null, tab = null, tick = null, woOpenId = null, wsOpenId = null, woCtl = null;
   const localVideoBlobs = {}; // videoId -> object URL (preview uploads)
 
@@ -6371,7 +6371,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       dec.forEach(k=>seen.add(k)); }
     return ok; }
   // technicians see approval, not the estimate stage
-  const techStatusPill=j=>isOwnCar(j)&&["estimate","approved"].includes(j.status)?'<span class="pill green">Shop car</span>':j.status==="estimate"?(validApproval(j)?'<span class="pill green">Approved</span>':approvedJobKeys(j).size?'<span class="pill red">New jobs not approved</span>':'<span class="pill red">Not approved</span>'):statusPill(j.status);
+  const techStatusPill=j=>isOwnCar(j)&&["estimate","approved"].includes(j.status)?'<span class="pill green">Shop car</span>':isFreeRO(j)&&["estimate","approved"].includes(j.status)?'<span class="pill green">No charge</span>':j.status==="estimate"?(validApproval(j)?'<span class="pill green">Approved</span>':approvedJobKeys(j).size?'<span class="pill red">New jobs not approved</span>':'<span class="pill red">Not approved</span>'):statusPill(j.status);
   function lastApproval(j){ return (db.estimates||[]).filter(r=>r.wo_id===j.id&&r.status==="approved").sort((a,b)=>String(b.decided_at||b.created_at).localeCompare(String(a.decided_at||a.created_at)))[0]||null; }
   // a lower price never needs a new OK: an approval only stops counting when the price goes ABOVE what was approved
   const priceMoved = (j,r) => woTotals(j).total-Number(r.approved_total||0)>0.05;
@@ -6381,6 +6381,9 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   const isOwnCustName=n=>String(n||"").toLowerCase().replace(/[^a-z]/g,"")==="citeamotors";
   const isOwnCar=j=>!!(j&&j.customerId&&isOwnCustName(((db.customers||[]).find(c=>c.id===j.customerId)||{}).name));
   const OWN_OK={id:"own",status:"approved",signer_name:"Citea Motors (shop car)",approved_total:1e12,own:true};
+  // a work order that costs the customer nothing ($0 total, at least one job) needs no customer approval: it's approved on save
+  const isFreeRO=j=>!!(j&&j.customerId&&!isOwnCar(j)&&jobGroups(j).some(g=>!g.declined)&&woTotals(j).total<=0.005);
+  const FREE_OK={id:"free",status:"approved",signer_name:"No charge (auto-approved)",approved_total:0,own:true};
   // every job still on the work order (declined jobs left out) is covered when the customer approved it at least once
   // at this price or higher. So when they decline new work and the diagnosis goes back to full price, the diagnosis
   // they approved earlier still counts and the work order stays approved.
@@ -6389,7 +6392,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     if(!Object.keys(cap).length) return false;
     const g=jobGroups(j).filter(x=>!x.declined), fg=feeGroup(j,g); if(fg) g.push(fg);
     return g.every(x=>Number(x.total||0)<=0.005||(cap[String(x.key)]!=null&&Number(x.total||0)<=cap[String(x.key)]+0.05)); }
-  function validApproval(j){ if(isOwnCar(j)) return OWN_OK;
+  function validApproval(j){ if(isOwnCar(j)) return OWN_OK; if(isFreeRO(j)) return FREE_OK;
     const all=(db.estimates||[]).filter(r=>r.wo_id===j.id&&r.status==="approved").sort((a,b)=>String(b.decided_at||b.created_at).localeCompare(String(a.decided_at||a.created_at)));
     return all.find(r=>!priceMoved(j,r))||(all.length&&jobsCovered(j,all)?all[0]:null); }
   function voidApproval(j){ const r=lastApproval(j); if(!r||r.superseded_at||!priceMoved(j,r)||validApproval(j)) return false;
@@ -6558,7 +6561,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       +(me.role==="manager"?`<button class="btn dark ws-step" id="woSend" type="button" ${gate&&!wsSeen(j)?'disabled aria-disabled="true"':""}>${gate?'<span class="stepno">2</span>':""}${custBtnLabel(j)}</button>${(j.status==="estimate"||needsReapproval(j))&&quietUpdate(j)?`<button class="btn ghost ws-step" id="woSendText" type="button">Text customer</button>`:""}${gate&&!wsSeen(j)?'<div class="hint step-hint">Open the technician worksheet first.</div>':""}${custBtnNote(j)?`<div class="hint" style="margin:-4px 0 2px">${custBtnNote(j)}</div>`:""}${j.status!=="estimate"&&(db.custLinks||{})[j.id]&&!db.custLinks[j.id].revoked_at?`<button class="btn ghost ws-step" id="woPublish" type="button">Update customer portal</button><div class="hint" id="woPublishNote" style="margin:-4px 0 2px">${custStaleNote(j)}</div>`:""}`:"");
   }
   // approved work whose price has since gone up: the customer has to approve the new total
-  const needsReapproval = j => isWO(j) && !isOwnCar(j) && ["approved","in_progress","waiting_parts","qc"].includes(j.status) && !!lastApproval(j) && !validApproval(j);
+  const needsReapproval = j => isWO(j) && !isOwnCar(j) && ["approved","in_progress","waiting_parts","qc"].includes(j.status) && (!!lastApproval(j)||!!j.freeAuto) && !validApproval(j);
   // once the customer has approved something, a new or changed job goes out as an updated estimate
   const hadApproval = j => (db.estimates||[]).some(r=>r.wo_id===j.id&&r.status==="approved");
   // signed off before and already has their link: a new or changed job only updates that page (no new text)
@@ -8005,7 +8008,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   }
   function viewWip(){
     // a price change after approval sends the work order back to Estimates until the customer approves again
-    const stale=db.jobs.filter(j=>isWO(j)&&!["estimate","picked_up"].includes(j.status)&&lastApproval(j)&&!validApproval(j));
+    const stale=db.jobs.filter(j=>isWO(j)&&!["estimate","picked_up"].includes(j.status)&&!validApproval(j)&&(lastApproval(j)||(j.freeAuto&&!j.done)));
     if(stale.length){ stale.forEach(j=>setStatus(j,"estimate")); save(); toast(stale.length===1?`${(custOf(stale[0])||{}).name||"A work order"} moved back to Estimates \u2014 new price not approved yet`:`${stale.length} work orders moved back to Estimates \u2014 new prices not approved yet`); }
     const f=viewWip.f||"all", q=(viewWip.q||"").toLowerCase();
     const open=db.jobs.filter(j=>isWO(j)&&j.status!=="picked_up"&&inScope(j));
