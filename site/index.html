@@ -147,11 +147,10 @@
   .clockpill i{width:8px;height:8px;background:var(--steel);display:inline-block}
   .clockpill.on{border-color:var(--green);color:var(--green)} .clockpill.on i{background:var(--green)}
   .clockpill .ps{display:none}
-  /* Save repair invoice: same pill as the time clock, red, shown only while a work order is open */
-  .savepill{display:none;background:var(--red);border-color:var(--red);color:#fff;cursor:pointer}
-  body.wo-open .savepill{display:inline-flex}
-  .savepill .sv{display:inline!important}
-  @media (max-width:520px){ .savepill .sv{font-size:0!important} .savepill .sv::after{content:"Save";font-size:12px} }
+  /* Save repair invoice: a red pill the same size as the tech time pill, next to it */
+  .ro-pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .pill.savepill{background:var(--red);border-color:var(--red);color:#fff;cursor:pointer;font-family:inherit}
+  .pill.savepill:active{opacity:.85}
   main#view{padding:24px;max-width:1440px;width:100%}
   .v-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:56px;height:56px;border-radius:50%;background:var(--black);border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;padding:0}
   .v-fab svg,.v-mic svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
@@ -1925,7 +1924,6 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
         <span class="sync-dot ok" id="syncDot" title="Saved"></span>
         <button class="icon-btn bell hidden" id="bellBtn" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="bell-n hidden" id="bellCount">0</span></button>
         <button class="icon-btn" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-        <button class="clockpill savepill" id="topSave" type="button" title="Save repair invoice"><span class="sv">Save repair invoice</span></button>
         <button class="clockpill" id="clockPill" title="Time clock"><i></i><span class="pl">Clocked out</span><span class="ps">Clocked out</span></button>
         <button class="btn" id="topNew"><span style="font-size:16px;line-height:1">+</span><span class="lbl">Work order</span></button>
       </div>
@@ -8842,7 +8840,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
           <div style="min-width:0"><h2>${existing?esc((cust||{}).name||"\u2014")+" \u00b7 "+esc(vehOf(j)):"New work order"}</h2>
             <div class="sub">${existing&&j.number?`<span class="mono wo-no">${j.status==="estimate"?"Estimate":"Invoice"} #${esc(j.number)}</span> \u00b7 `:""}${existing?esc(j.title):"Pick or add the customer and vehicle, then build the job."}</div></div>
           <span class="spacer"></span>
-          ${existing&&spent?`<span class="pill">\u23f1 ${fmtDur(spent)} tech time</span>`:""}
+          <div class="ro-pills"><button type="button" class="pill savepill" id="woTopSave">Save repair invoice</button>${existing&&spent?`<span class="pill">\u23f1 ${fmtDur(spent)} tech time</span>`:""}</div>
         </div>
         <div class="stepper">${STATUS.map(([k,l,c],i)=>`<button type="button" data-step="${k}" class="${i<cur?"past":""} ${i===cur?"cur "+(c==="red"||c==="green"?c:""):""}">${l}</button>`).join("")}</div>${j.status==="waiting_parts"?`<div class="wait-why"><span class="pill red">${esc(waitLabel(j))}</span> <button type="button" class="btn ghost sm" id="wWaitWhy">Change reason</button></div>`:""}
       </div>
@@ -9087,7 +9085,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       $("#view").querySelectorAll("[data-crew]").forEach(e=>e.onchange=()=>e.parentElement.classList.toggle("on",e.checked));
       $("#wTech").onchange=()=>re();
       $("#view").querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>approvalRecord(b.dataset.rec));
-      const wsend=$("#woSend"); if(wsend) wsend.onclick=()=>doSend(); const wsendT=$("#woSendText"); if(wsendT) wsendT.onclick=()=>doText();
+      const wsend=$("#woSend"); if(wsend) wsend.onclick=()=>doSend(); const wsendT=$("#woSendText"); if(wsendT) wsendT.onclick=()=>doText(); const wtsv=$("#woTopSave"); if(wtsv) wtsv.onclick=()=>saveWO();
       const reopen=()=>{ const y=window.scrollY; openWO(j.id); window.scrollTo(0,y); };
       const qs=$("#qboSend"); if(qs) qs.onclick=()=>{ if(!persistWO()) return; qboSend(db.jobs.find(x=>x.id===j.id)||existing, reopen); };
       // role switches: take away the buttons this person isn't allowed to use
@@ -9247,7 +9245,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       if(live.status==="estimate"||needsReapproval(live)) await sendForApproval(live); else if(live.status==="completed") await readyForPickup(live); else await sendCustLink(live); }catch(e){ toast("Couldn't open the text: "+(e&&e.message||e)); } };
     const ws=$("#woSend"); if(ws) ws.onclick=doSend;
     const doText=async()=>{ try{ pull(); if(isWO(j)&&me.role==="manager") applyDiagWaiver(j); if(!persistWO(true)) return; await sendForApproval(db.jobs.find(x=>x.id===j.id)||existing,{text:true}); }catch(e){ toast("Couldn't open the text: "+(e&&e.message||e)); } };
-    const wst=$("#woSendText"); if(wst) wst.onclick=doText; const tsv=$("#topSave"); if(tsv) tsv.onclick=()=>saveWO();
+    const wst=$("#woSendText"); if(wst) wst.onclick=doText; const tsv=$("#woTopSave"); if(tsv) tsv.onclick=()=>saveWO();
     document.body.classList.add("wo-open");
     // the same work order was changed on another device (or by someone else) while it's open here
     let remoteT=null;
