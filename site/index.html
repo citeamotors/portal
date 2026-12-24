@@ -6397,6 +6397,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const g=jobGroups(j).filter(x=>!x.declined), fg=feeGroup(j,g); if(fg) g.push(fg);
     return g.every(x=>Number(x.total||0)<=0.005||(cap[String(x.key)]!=null&&Number(x.total||0)<=cap[String(x.key)]+0.05)); }
   function validApproval(j){ if(isOwnCar(j)) return OWN_OK; if(isFreeRO(j)) return FREE_OK;
+    if(j&&j.customerId&&!jobGroups(j).some(g=>!g.declined)) return FREE_OK;   // nothing left on it (every job saved for later): nothing to approve
     const all=(db.estimates||[]).filter(r=>r.wo_id===j.id&&r.status==="approved").sort((a,b)=>String(b.decided_at||b.created_at).localeCompare(String(a.decided_at||a.created_at)));
     return all.find(r=>!priceMoved(j,r))||(all.length&&jobsCovered(j,all)?all[0]:null); }
   function voidApproval(j){ const r=lastApproval(j); if(!r||r.superseded_at||!priceMoved(j,r)||validApproval(j)) return false;
@@ -9069,7 +9070,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
         return ttl; };
       // the red Save for later button: pick which jobs the customer is putting off (diagnosis left out by default), save them on the vehicle, save the estimate
       laterAll=()=>{ pull(); const tops=j.labor.filter(l=>!l[6]&&!l[5]&&String(l[0]||"").trim());
-        if(!tops.length){ saveInvoice(); return; }
+        if(!tops.length){ const moved=setStatus(j,"completed")!==false; render(); saveInvoice().then(()=>{ const live=db.jobs.find(x=>x.id===j.id); if(moved&&live&&live.status==="completed") toast("Nothing left on this estimate \u00b7 moved to Ready for pickup"); }); return; }
         modal(`<h2>Save jobs for later?</h2><p class="muted" style="margin-top:0">Checked jobs come off this estimate and are saved on the customer's vehicle. When they come back, they show at the top of the Jobs so you can add them with one tap. This RO then moves to Ready for pickup.</p>
           <div class="grid" style="gap:6px;margin:6px 0 12px">${tops.map((l,i)=>{ const g=jobGroups(j,true).find(x=>x.key===l[4]); return `<label class="txtok ${/diag/i.test(l[0])?"":"on"}" style="justify-content:space-between"><span><input type="checkbox" data-la="${i}" ${/diag/i.test(l[0])?"":"checked"}> ${esc(String(l[0]).trim())}</span><span class="mono">${g?money(g.total):""}</span></label>`; }).join("")}</div>
           <div class="row end"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn red" id="laOk" type="button">Save for later</button></div>`, root=>{
