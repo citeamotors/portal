@@ -9070,14 +9070,17 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       // the red Save for later button: pick which jobs the customer is putting off (diagnosis left out by default), save them on the vehicle, save the estimate
       laterAll=()=>{ pull(); const tops=j.labor.filter(l=>!l[6]&&!l[5]&&String(l[0]||"").trim());
         if(!tops.length){ saveInvoice(); return; }
-        modal(`<h2>Save jobs for later?</h2><p class="muted" style="margin-top:0">Checked jobs come off this estimate and are saved on the customer's vehicle. When they come back, they show at the top of the Jobs so you can add them with one tap.</p>
+        modal(`<h2>Save jobs for later?</h2><p class="muted" style="margin-top:0">Checked jobs come off this estimate and are saved on the customer's vehicle. When they come back, they show at the top of the Jobs so you can add them with one tap. This RO then moves to Ready for pickup.</p>
           <div class="grid" style="gap:6px;margin:6px 0 12px">${tops.map((l,i)=>{ const g=jobGroups(j,true).find(x=>x.key===l[4]); return `<label class="txtok ${/diag/i.test(l[0])?"":"on"}" style="justify-content:space-between"><span><input type="checkbox" data-la="${i}" ${/diag/i.test(l[0])?"":"checked"}> ${esc(String(l[0]).trim())}</span><span class="mono">${g?money(g.total):""}</span></label>`; }).join("")}</div>
           <div class="row end"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn red" id="laOk" type="button">Save for later</button></div>`, root=>{
           root.querySelectorAll("[data-la]").forEach(c=>c.onchange=()=>c.closest(".txtok").classList.toggle("on",c.checked));
           root.querySelector("#laOk").onclick=async()=>{ const pick=[...root.querySelectorAll("[data-la]:checked")].map(c=>tops[+c.dataset.la]); closeModal();
             if(!pick.length){ toast("Nothing checked \u2014 nothing saved for later"); return; }
-            const names=pick.map(moveToLater); render(); await saveInvoice();
-            toast(names.length===1?"Saved for later \u2014 "+names[0]:"Saved "+names.length+" jobs for later"); }; }); };
+            const names=pick.map(moveToLater);
+            // the customer is putting the work off: the RO leaves Estimates and goes to Ready for pickup (they pay for what's left, like the diag)
+            const sig=needsSig(j,"completed"), moved=!sig&&setStatus(j,"completed")!==false; render(); await saveInvoice();
+            const live=db.jobs.find(x=>x.id===j.id), ok=moved&&live&&live.status==="completed";
+            toast((names.length===1?"Saved for later \u2014 "+names[0]:"Saved "+names.length+" jobs for later")+(ok?" \u00b7 moved to Ready for pickup":sig?" \u00b7 still an estimate: the customer hasn't approved anything on it yet":"")); }; }); };
       $("#view").querySelectorAll("[data-later]").forEach(b=>b.onclick=()=>{ pull(); const l=j.labor[+b.dataset.later]; if(!l) return; const key=l[4], g=jobGroups(j,true).find(x=>x.key===key), ttl=String(l[0]||"").trim()||(g&&g.title)||"This job";
         modal(`<h2>Save this job for later?</h2><p class="muted" style="margin-top:0"><b>${esc(ttl)}</b>${g?" \u00b7 "+money(g.total):""} comes off this visit and is saved on the customer's vehicle. When they come back, it shows at the top of the Jobs so you can add it with one tap.</p>
           <div class="row end"><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="slOk" type="button">Save for later</button></div>`, root=>{
