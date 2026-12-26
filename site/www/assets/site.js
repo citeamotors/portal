@@ -196,8 +196,8 @@
   var hs = $(".hero-scroll"), cv = hs && $(".hs-canvas", hs), cx = cv && cv.getContext && cv.getContext("2d");
   if (hs && cx && !still){
     var CARS = [
-      { dir: "hero-x", n: 97, w: [1000, 1440, 1920], h: 1080, alt: "A white Tesla Model X in a white studio", kick: "Tesla Model X \u00b7 Under the hood", fit: 0.66, up: 0.8, push: 0 },
-      { dir: "hero-sti", n: 95, w: [1000, 1800, 2560], h: 1440, alt: "A white 2006 Subaru WRX STI with gold wheels in a white studio", kick: "EJ257 \u00b7 2.5L turbo flat-four", fit: 0.66, up: 0.8, push: 0 }
+      { dir: "hero-x", n: 97, w: [1000, 1440, 1920], h: 1080, alt: "A white Tesla Model X in a white studio", kick: "Tesla Model X \u00b7 Under the hood", fit: 0.66, up: 0.8, push: 0, fix: [1,1,1,1,1,1,1,1,1,1,1,1,1.001,1.001,1.001,1.001,1.002,1.002,1.003,1.004,1.005,1.006,1.008,1.009,1.011,1.012,1.015,1.017,1.02,1.023,1.025,1.028,1.031,1.033,1.035,1.038,1.041,1.043,1.047,1.05,1.054,1.058,1.062,1.067,1.071,1.076,1.081,1.088,1.094,1.101,1.106,1.108,1.107,1.103,1.098,1.092,1.087,1.084,1.08,1.077,1.074,1.072,1.068,1.065,1.062,1.057,1.049,1.039,1.029,1.017,1.008,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] },
+      { dir: "hero-sti", n: 95, w: [1000, 1800, 2560], h: 1440, alt: "A white 2006 Subaru WRX STI with gold wheels in a white studio", kick: "EJ257 \u00b7 2.5L turbo flat-four", fit: 0.66, up: 0.8, push: 0, fix: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1.001,1.001,1.001,1,1,1,1.001,1.002,1.006,1.008,1.014,1.017,1.023,1.028,1.033,1.038,1.044,1.05,1.057,1.065,1.073,1.081,1.09,1.098,1.108,1.118,1.129,1.139,1.15,1.157,1.16,1.156,1.15,1.139,1.129,1.119,1.111,1.104,1.098,1.092,1.086,1.078,1.069,1.056,1.042,1.024,1.008,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] }
     ];
     // the saved choice: from the copy of the site's changes kept in this browser, else what the deploy wrote into the page
     var heroCfg = function(){
@@ -312,7 +312,9 @@
       if (y > top + 1){ g = cx.createLinearGradient(0, y, 0, y + f); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.fillRect(x, y, dw, f); }
       if (y + dh < ch + 1){ g = cx.createLinearGradient(0, y + dh, 0, y + dh - f); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cx.fillStyle = g; cx.fillRect(x, y + dh - f, dw, f); }
     };
-    var paint = function(src, alpha, objY, grow){
+    // fix[i]: how much to enlarge frame i so the car never looks smaller than in the frames before it
+    // (in the source footage the camera drifts back while the hood rises, which read as a zoom out halfway)
+    var paint = function(src, alpha, objY, grow, fi){
       var im = src.im;
       // the canvas is as tall as the screen; only its lower part (the media box) shows, so fit the photo to that part
       var iw = src.sw || im.naturalWidth, ih = src.sh || im.naturalHeight, ch = cv.height, vh = Math.min(ch, media.clientHeight * (cv.width / Math.max(1, media.clientWidth)));
@@ -329,6 +331,8 @@
         var y0 = Math.max(ch - vh, ((top_ + bot) / 2) * k - dh / 2);
         y = y0 + (y - y0) * grow;
       }
+      var k = car.fix && car.fix[fi] || 1;
+      if (k !== 1){ var ax = x + dw * 0.5, ay = y + dh * 0.62; dw *= k; dh *= k; x = ax - (ax - x) * k; y = ay - (ay - y) * k; }
       cx.globalAlpha = alpha;
       if (src.sw) cx.drawImage(im, src.sx, src.sy, src.sw, src.sh, x, y, dw, dh); else cx.drawImage(im, x, y, dw, dh);
       if (portrait || dw < W - 1) feather(x, y, dw, dh, ch, alpha, ch - vh);
@@ -351,8 +355,8 @@
       if (!a) return;
       cx.fillStyle = "#FFFFFF"; cx.fillRect(0, 0, W, cv.height);
       if (zoom > 1){ cx.translate(W / 2, cv.height * 0.55); cx.scale(zoom, zoom); cx.translate(-W / 2, -cv.height * 0.55); }
-      paint(a, 1, objY, grow);
-      if (b && !a.sw === !b.sw) paint(b, mix, objY, grow);   // blend to the next frame only when both are sharp or both are from the sheet
+      paint(a, 1, objY, grow, f0);
+      if (b && !a.sw === !b.sw) paint(b, mix, objY, grow, f0 + 1);   // blend to the next frame only when both are sharp or both are from the sheet
       cx.globalAlpha = 1;
     };
     var tick = function(){ var d = target - p; if (Math.abs(d) < 0.0005){ p = target; raf = 0; draw(); return; } p += d * 0.16; draw(); raf = requestAnimationFrame(tick); };

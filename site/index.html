@@ -4176,16 +4176,16 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
           <div class="card"><h3>First page they saw</h3>${list(LD,[{h:"Page",f:r=>barCell(+r.visits,lTop,link(r.page))},{h:"Visits",num:1,f:r=>(+r.visits).toLocaleString()}],"No visits.")}
             <h3 style="margin-top:18px">Phone or computer</h3><div class="tr-dev">${["phone","computer","tablet"].map(k=>{ const n=+((DV.find(x=>x.device===k)||{}).visits||0); return `<div><b class="mono">${pct(n,V)}</b><span class="muted">${k==="phone"?"Phone":k==="computer"?"Computer":"Tablet"} · ${n.toLocaleString()}</span></div>`; }).join("")}</div></div>
         </div>`;
-      if(!demo){ el.insertAdjacentHTML("beforeend",`<div class="card" id="trWho" style="margin-top:14px"><h3>Who visited</h3><p class="muted tr-note">Newest first. Location and provider come from the visitor's internet address (city level, not exact). Tap a visit to see every page they opened. Counting started Dec 26.</p><div class="empty">Loading\u2026</div></div>`); whoVisited(iso(from),iso(today)); }
+      el.insertAdjacentHTML("beforeend",`<div class="card" id="trWho" style="margin-top:14px"><h3>${demo?"Who tried the demo":"Who visited"}</h3><div class="empty">Loading\u2026</div></div>`); whoVisited(iso(from),iso(today),S.scope);
       const tip=$("#trTip"), ch=el.querySelector(".tr-chart");
       ch.querySelectorAll(".tr-bar").forEach(b=>{ b.onmouseenter=()=>{ tip.textContent=b.dataset.tip; tip.hidden=false; const r=b.getBoundingClientRect(), c=ch.parentElement.getBoundingClientRect(); tip.style.left=Math.min(c.width-200,Math.max(0,r.left-c.left+r.width/2-100))+"px"; tip.style.top=(r.top-c.top-34)+"px"; b.classList.add("hov"); };
         b.onmouseleave=()=>{ tip.hidden=true; b.classList.remove("hov"); }; b.onclick=()=>toast(b.dataset.tip); });
     });
   }
   // "Who visited": one row per visit with IP, city/state and internet provider (looked up once per IP, then cached for everyone)
-  async function whoVisited(f,t){
+  async function whoVisited(f,t,scope){ scope=scope==="demo"?"demo":"site"; const demo=scope==="demo";
     const box=()=>document.querySelector("#trWho");
-    const {data,error}=await sb.rpc("site_visitors",{p_from:f,p_to:t,p_scope:"site"}); if(!box()) return;
+    const {data,error}=await sb.rpc("site_visitors",{p_from:f,p_to:t,p_scope:scope}); if(!box()) return;
     if(error){ box().querySelector(".empty").textContent="Couldn't load visitors: "+error.message; return; }
     let rows=data||[];
     const need=[...new Set(rows.filter(r=>r.ip&&!r.city&&!r.org&&!r.country).map(r=>r.ip))].slice(0,40);
@@ -4197,10 +4197,10 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       if(found.length){ try{ await sb.rpc("ip_geo_save",{p_rows:found}); }catch(e){} const m={}; found.forEach(g=>m[g.ip]=g); rows=rows.map(r=>m[r.ip]?{...r,...m[r.ip]}:r); }
       if(!box()) return; }
     const b=box(); if(!b) return;
-    if(!rows.length){ b.querySelector(".empty").textContent="No visits with details yet. New visits show up here as people open citeamotors.com."; return; }
+    if(!rows.length){ b.querySelector(".empty").textContent=demo?"Nobody has tried the demo since Dec 26 yet. New visits show up here.":"No visits with details yet. New visits show up here as people open citeamotors.com."; return; }
     const when=x=>new Date(x).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
     const place=r=>[r.city,r.region].filter(Boolean).join(", ")+(r.country&&r.country!=="United States"?(r.city||r.region?" \u00b7 ":"")+r.country:"");
-    b.innerHTML=`<h3>Who visited</h3><p class="muted tr-note">Newest first. Location and provider come from the visitor's internet address (city level, not exact). Tap a visit to see every page they opened. Counting started Dec 26.</p>
+    b.innerHTML=`<h3>${demo?"Who tried the demo":"Who visited"}</h3><p class="muted tr-note">Newest first. Location and provider come from the visitor's internet address (city level, not exact). Tap a visit to see every ${demo?"screen":"page"} they opened. Counting started Dec 26.</p>
       <div class="tr-tbl who-tbl" role="table"><div class="tr-r tr-h" role="row"><span>When</span><span>Location</span><span>Provider</span><span>IP address</span><span>Device</span><span class="num">Pages</span><span class="num">Time</span></div>
       ${rows.map(r=>`<div class="tr-r who-r" role="row" tabindex="0" data-whov="${esc(r.vid||"")}" title="${esc((r.pages||[]).map(pageName).join(", "))}"><span>${esc(when(r.t0))}${r.new?' <small class="pill">New</small>':""}</span><span>${esc(place(r)||(r.ip?"Unknown":"\u2014"))}</span><span>${esc(r.org||"\u2014")}</span><span class="mono">${esc(r.ip||"\u2014")}</span><span>${esc(r.device==="phone"?"Phone":r.device==="tablet"?"Tablet":r.device==="computer"?"Computer":"\u2014")}</span><span class="num mono" data-l="Pages ">${(+r.views||0)}</span><span class="num mono" data-l="Time ">${fmtStay(r.ms)}</span></div>`).join("")}</div>`;
     b.querySelectorAll("[data-whov]").forEach(e=>{ const go=()=>e.dataset.whov&&visitorPath(e.dataset.whov,"This visitor"); e.onclick=go; e.onkeydown=k=>{ if(k.key==="Enter") go(); }; });
