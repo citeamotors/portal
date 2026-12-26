@@ -96,6 +96,9 @@ def rot(make):
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www/assets/menu", make)
     return [f"assets/menu/{make}/{f}" for f in sorted(os.listdir(d)) if f.endswith(".webp")]
 TESLA_ROT, RIVIAN_ROT, LUCID_ROT, HYBRID_ROT = rot("tesla"), rot("rivian"), rot("lucid"), rot("hybrid")
+# Service menu cards rotate through the same cars, each card starting on a different one.
+SERVICE_ROT = [i for i in rot("service") if "corvette-" in i] + [i for i in rot("service") if "corvette-" not in i]
+def svc_rot(k): n = (2 * k) % len(SERVICE_ROT); return SERVICE_ROT[n:] + SERVICE_ROT[:n]
 # Tesla menu subsections: services picked by their icon key, in this order.
 def TESLA_GROUP(*keys): return [(f"{x[0]}.html", x[1]) for k in keys for x in TESLA_SVC if x[2] == k]
 TESLA_GROUPS = [  # (anchor id, title, photo filter, service icon keys)
@@ -109,7 +112,7 @@ VCHK = '<span class="vchk" aria-hidden="true"></span>'
 # Photos marked None show a placeholder tile until we have the right picture.
 MEGA = [
     ("service", "Service", [
-        (img, cat, f"auto-repair.html#{cat.lower().replace(' ', '-')}", [(f"{x[0]}.html", x[1]) for x in items]) for cat, img, items in SERVICES
+        (svc_rot(k), cat, f"auto-repair.html#{cat.lower().replace(' ', '-')}", [(f"{x[0]}.html", x[1]) for x in items]) for k, (cat, img, items) in enumerate(SERVICES)
     ], [("All services", "auto-repair.html"), ("Vehicles we've serviced", "shop.html"), ("White glove offering", "schedule.html#white-glove"), ("Service terms", "service-terms.html"), ("Contact", "contact.html")]),
     ("tesla", "Tesla Service", [
         ([i for i in TESLA_ROT if f(i)], title, f"tesla-repair.html#{gid}", TESLA_GROUP(*keys)) for gid, title, f, keys in TESLA_GROUPS
