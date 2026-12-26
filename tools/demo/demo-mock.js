@@ -146,6 +146,10 @@
         clicks: [{label: "Call (702) 555-0100", target: "tel:", page: "index.html", n: 41}, {label: "Schedule service", target: "contact.html", page: "tesla.html", n: 22}, {label: "Text us", target: "sms:", page: "index.html", n: 9}],
         sources: [{src: "Google", visits: Math.round(v * .55)}, {src: "Direct", visits: Math.round(v * .3)}, {src: "Yelp", visits: Math.round(v * .1)}],
         devices: [{device: "phone", visits: Math.round(v * .7)}, {device: "computer", visits: Math.round(v * .27)}, {device: "tablet", visits: Math.round(v * .03)}]}); }
+    if(name === "site_visitors"){ var pl = [["Las Vegas","Nevada","Cox Communications","phone"],["Henderson","Nevada","CenturyLink","computer"],["North Las Vegas","Nevada","T-Mobile USA","phone"],["Los Angeles","California","Charter Communications","phone"],["Las Vegas","Nevada","AT&T","tablet"]], out = [];
+      for(var i = 0; i < 12; i++){ var q = pl[i % pl.length]; out.push({sid: "s" + i, vid: "v" + i, t0: new Date(Date.now() - i * 5400000).toISOString(), ip: "203.0.113." + (10 + i), city: q[0], region: q[1], country: "United States", org: q[2], device: q[3], views: 1 + (i * 3) % 5, ms: 30000 + i * 17000, new: i % 3 !== 0, pages: ["index.html"]}); }
+      return J(out); }
+    if(name === "ip_geo_save") return J(null);
     if(name === "site_visitor_path") return J([{t: nowIso(), kind: "view", page: "index.html", src: "Google", device: "phone"}, {t: nowIso(), kind: "time", page: "index.html", ms: 34000}, {t: nowIso(), kind: "click", page: "index.html", label: "Tesla"}, {t: nowIso(), kind: "view", page: "tesla.html"}, {t: nowIso(), kind: "time", page: "tesla.html", ms: 71000}]);
     if(name === "tech_set_status"){ var w = wo(a.p_id); if(!w) return J({error: "not_found"});
       w.status = a.p_status; w.done = a.p_status === "completed"; w.completed_at = a.p_status === "completed" ? (w.completed_at || Date.now()) : null; w.updated_at = nowIso();
