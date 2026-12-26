@@ -96,9 +96,21 @@ def rot(make):
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www/assets/menu", make)
     return [f"assets/menu/{make}/{f}" for f in sorted(os.listdir(d)) if f.endswith(".webp")]
 TESLA_ROT, RIVIAN_ROT, LUCID_ROT, HYBRID_ROT = rot("tesla"), rot("rivian"), rot("lucid"), rot("hybrid")
-# Service menu cards rotate through the same cars, each card starting on a different one.
-SERVICE_ROT = [i for i in rot("service") if "corvette-" in i] + [i for i in rot("service") if "corvette-" not in i]
-def svc_rot(k): n = (2 * k) % len(SERVICE_ROT); return SERVICE_ROT[n:] + SERVICE_ROT[:n]
+# Service menu cards rotate through the same cars. Every card holds all of them, and a shared
+# schedule (data-seq) picks one per card each hour so only one Corvette ever shows at once.
+SERVICE_ROT = rot("service")
+_vette = [i for i, x in enumerate(SERVICE_ROT) if "corvette-" in x]
+_other = [i for i, x in enumerate(SERVICE_ROT) if "corvette-" not in x]
+def _svc_seq(k, ncards=4):
+    out = []
+    for h in range(60):  # 60 = lcm(3, 4, 5): every pairing comes around evenly
+        vcard = h % ncards
+        if k == vcard: out.append(_vette[h % len(_vette)])
+        else:
+            slot = (k - vcard - 1) % ncards
+            out.append(_other[(slot + h) % len(_other)])
+    return out
+def svc_rot(k): return ("seq", SERVICE_ROT, _svc_seq(k))
 # Tesla menu subsections: services picked by their icon key, in this order.
 def TESLA_GROUP(*keys): return [(f"{x[0]}.html", x[1]) for k in keys for x in TESLA_SVC if x[2] == k]
 TESLA_GROUPS = [  # (anchor id, title, photo filter, service icon keys)
@@ -139,7 +151,12 @@ def mega_html():
         btns.append(f'<button class="nv" type="button" aria-expanded="false" aria-controls="mg-{key}"{dh}>{label}{VCHK if key == "tesla" else ""}</button>')
         cs = []
         for img, title, href, book in cards:
-            if isinstance(img, list):
+            if isinstance(img, tuple) and img[0] == "seq":
+                _, imgs, seq = img
+                first = seq[0]
+                pic = "".join(f'<img src="{i}" alt="" loading="lazy" width="1000" height="563"{" class=on" if k == first else ""}>' for k, i in enumerate(imgs))
+                pic = f'<a class="mg-pic mg-rot" href="{href}" aria-label="{title}" data-seq="{",".join(map(str, seq))}">{pic}</a>'
+            elif isinstance(img, list):
                 pic = "".join(f'<img src="{i}" alt="" loading="lazy" width="1000" height="563"{" class=on" if not k else ""}>' for k, i in enumerate(img))
                 pic = f'<a class="mg-pic mg-rot" href="{href}" aria-label="{title}">{pic}</a>'
             elif img and img.startswith("ico:"):

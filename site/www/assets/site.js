@@ -552,7 +552,8 @@
   document.querySelectorAll(".mg-rot").forEach(function(r){
     var im = r.querySelectorAll("img"), n = im.length; if (n < 2) return;
     var at = function(h){ return ((h % n) + n) % n; };
-    var show = function(){ var i = at(Math.floor(Date.now() / 3600000)); im.forEach(function(x, k){ x.classList.toggle("on", k === i); }); };
+    var seq = (r.getAttribute("data-seq") || "").split(",").filter(Boolean).map(Number);
+    var show = function(){ var h = Math.floor(Date.now() / 3600000), i = seq.length ? seq[((h % seq.length) + seq.length) % seq.length] : at(h); im.forEach(function(x, k){ x.classList.toggle("on", k === i); }); };
     show();
     setTimeout(function(){ show(); setInterval(show, 3600000); }, 3600000 - Date.now() % 3600000 + 500);
   });
