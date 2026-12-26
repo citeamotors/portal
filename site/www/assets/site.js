@@ -254,7 +254,7 @@
         load(pick);
       }
     };
-    var sheet = function(){
+    var loadSheets = function(){
       var g = gen, early = window.__heroSheet, started = false;
       var got = function(im, w, h){ if (g !== gen) return; sheets.push({im: im, w: w, h: h}); sheets.sort(function(a, b){ return a.w - b.w; }); if (!raf) draw(); };
       var big = function(){
@@ -289,7 +289,7 @@
     window.citeaHero = function(c){
       var next = pickCar(c); if (next === car) return;
       gen++; car = next; N = car.n; set = pickSet(); imgs = []; ready = []; asked = []; tries = []; active = 0; sheets = []; open = false; MAXC = 6; frame = 0;
-      dress(); plan(); load(0); sheet(); onScroll(); draw();
+      dress(); plan(); load(0); loadSheets(); onScroll(); draw();
     };
     var size = function(){
       var r = media.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
@@ -320,14 +320,14 @@
       var iw = src.sw || im.naturalWidth, ih = src.sh || im.naturalHeight, ch = cv.height, vh = Math.min(ch, media.clientHeight * (cv.width / Math.max(1, media.clientWidth)));
       var portrait = W / vh < 1.25;
       // on phones the bottom action bar covers the last stretch of the screen: keep the car above it
-      var mb = $(".mbar"), lift = mb && mb.offsetHeight ? mb.offsetHeight * (cv.width / Math.max(1, media.clientWidth)) : 0;
+      var mbar = $(".mbar"), lift = mbar && mbar.offsetHeight ? mbar.offsetHeight * (cv.width / Math.max(1, media.clientWidth)) : 0;
       var cover = Math.max(W / iw, vh / ih), s = portrait ? (W / iw) + (Math.max(cover * car.fit, (W / iw) * 1.2) - W / iw) * grow : vh / ih + (cover - vh / ih) * grow;
       var dw = iw * s, dh = ih * s;
       var x = (W - dw) / 2, y = portrait ? ch - vh + (vh - dh - lift * (1 - grow)) * (1 - car.up * grow) : ch - vh + (vh - dh) * objY;
       if (portrait){
         // phones: start with the car centred in the open space between the headline and the action bar
         var k = cv.width / Math.max(1, media.clientWidth), top_ = intro.offsetTop + intro.offsetHeight;
-        var bot = stage.clientHeight - (mb && mb.offsetHeight ? mb.offsetHeight : 0);
+        var bot = stage.clientHeight - (mbar && mbar.offsetHeight ? mbar.offsetHeight : 0);
         var y0 = Math.max(ch - vh, ((top_ + bot) / 2) * k - dh / 2);
         y = y0 + (y - y0) * grow;
       }
@@ -364,7 +364,7 @@
     window.addEventListener("scroll", onScroll, {passive: true});
     window.addEventListener("resize", function(){ onScroll(); draw(); });
     onScroll(); p = target; draw();
-    plan(); load(0); sheet();   // start loading once everything above exists
+    plan(); load(0); loadSheets();   // start loading once everything above exists
   }
 
   // What's in the shop: cars that were worked on and picked up (month, car, kind of work; never the owner)
