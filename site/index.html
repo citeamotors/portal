@@ -142,6 +142,28 @@
   @keyframes palIn{from{opacity:0;transform:translateY(-8px) scale(.985)}}
   @media (max-width:640px){ #pal .pal-bg{background:rgba(17,17,17,.45)} #pal{padding:calc(10px + env(safe-area-inset-top)) 10px 10px} #pal .pal-box{max-height:80vh} #pal .pal-foot{display:none} }
   @media (prefers-reduced-motion:reduce){ #pal .pal-bg,#pal .pal-box{animation:none} }
+  #pal.pal-x .pal-box{animation:none;transform-origin:0 0;will-change:transform}
+  #pal.pal-out .pal-bg{opacity:0;transition:opacity .2s ease}
+  /* skeleton shown while the shop's data loads, then handed off to the real page */
+  .main{position:relative}
+  #app.booting .top-right>*,#app.booting #gsearch,#app.booting .side-user{visibility:hidden}
+  #skel{position:absolute;left:0;right:0;bottom:0;z-index:30;background:var(--bg,#f6f6f6);overflow:hidden;transition:opacity .38s ease}
+  #skel.out{opacity:0;pointer-events:none}
+  #skel .sk-wrap{max-width:1440px;padding:24px}
+  .sk{display:block;background:linear-gradient(90deg,rgba(0,0,0,.06) 0,rgba(0,0,0,.11) 40%,rgba(0,0,0,.06) 80%);background-size:300% 100%;animation:skShim 1.3s linear infinite}
+  .sk-nav{padding:14px 18px;display:grid;gap:14px}
+  .sk-nav .sk{height:12px;background:linear-gradient(90deg,rgba(255,255,255,.08) 0,rgba(255,255,255,.16) 40%,rgba(255,255,255,.08) 80%);background-size:300% 100%}
+  .sk-nav .sk:nth-child(3n){width:62%} .sk-nav .sk:nth-child(3n+1){width:80%} .sk-nav .sk:nth-child(3n+2){width:70%}
+  .sk-title{height:22px;width:220px;margin-bottom:20px}
+  .sk-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+  .sk-tile{height:88px}
+  .sk-card{background:var(--surface,#fff);border:1px solid var(--hairline,#e5e5e5);padding:18px;display:grid;gap:14px}
+  .sk-row{display:grid;grid-template-columns:44px 1fr 90px;gap:14px;align-items:center}
+  .sk-row .sk:nth-child(1){height:44px} .sk-row .sk:nth-child(2){height:14px} .sk-row .sk:nth-child(3){height:14px}
+  .sk-row:nth-child(2n) .sk:nth-child(2){width:70%}
+  @keyframes skShim{from{background-position:100% 0}to{background-position:0 0}}
+  @media (max-width:640px){ #skel .sk-wrap{padding:12px} .sk-tiles{grid-template-columns:repeat(2,1fr)} .sk-row{grid-template-columns:36px 1fr 60px} .sk-row .sk:nth-child(1){height:36px} }
+  @media (prefers-reduced-motion:reduce){ .sk{animation:none} #skel{transition:none} }
   .top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
   .clockpill{white-space:nowrap;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:6px 10px;border:1px solid var(--hairline);background:var(--surface)}
   .clockpill i{width:8px;height:8px;background:var(--steel);display:inline-block}
@@ -2392,7 +2414,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       if(!verCheck.v) verCheck.v=v; else if(v!==verCheck.v) verCheck.stale=true; }catch(e){}
   }
   async function reloadIfStale(){
-    if(!verCheck.stale||reloadIfStale.busy||document.querySelector(".modal")||bank.linkOpen||document.querySelector('iframe[id^="plaid-link"]')) return; reloadIfStale.busy=true;
+    if(!verCheck.stale||reloadIfStale.busy||document.querySelector(".modal")||document.getElementById("pal")||bank.linkOpen||document.querySelector('iframe[id^="plaid-link"]')) return; reloadIfStale.busy=true;
     try{ if(woCtl&&woCtl.flush) await woCtl.flush(); await flushPush(); if(push.failed||sessionDead) return; location.reload(); }
     catch(e){} finally{ reloadIfStale.busy=false; }
   }
@@ -2423,7 +2445,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     clearTimeout(renderTimer);
     renderTimer=setTimeout(()=>{
       if(!me) return; updateChrome();
-      const busy=$("#modalRoot").children.length || (document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#view")&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
+      const busy=$("#modalRoot").children.length || document.getElementById("pal") || (document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#view")&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
       if(busy||!LIVE_TABS.has(tab)||touchedRecently()) { renderTimer=setTimeout(scheduleRender,2000); return; }
       keepView(()=>{ show.bg=true; try{ if(tab==="jobs"&&viewJobs.open) viewJobs(); else show(tab); } finally{ show.bg=false; } });
     },350);
@@ -2722,15 +2744,30 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       lastPw=""; me.mustChange=false; resetLoginForm(); bindLoginForm(); subscribe(); startApp(); setSync("ok"); toast(res&&res.login?"Saved \u2014 log in as "+res.login+" from now on":"Password saved");
     };
   }
+  function skelOn(){
+    const a=$("#app"), v=$("#view"); $("#login").classList.add("hidden"); a.classList.remove("hidden"); a.classList.add("booting");
+    $("#tabs").innerHTML='<div class="sk-nav">'+'<i class="sk"></i>'.repeat(8)+'</div>';
+    let s=$("#skel"); if(!s){ s=document.createElement("div"); s.id="skel"; s.setAttribute("aria-hidden","true"); v.parentNode.appendChild(s); }
+    s.className=""; s.style.top=v.offsetTop+"px";
+    s.innerHTML='<div class="sk-wrap"><i class="sk sk-title"></i><div class="sk-tiles">'+'<i class="sk sk-tile"></i>'.repeat(4)+'</div><div class="sk-card">'
+      +'<div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>'.repeat(6)+'</div></div>';
+    hideLoader();
+  }
+  function skelOff(ok){
+    const a=$("#app"), s=$("#skel"); a.classList.remove("booting");
+    if(!ok){ if(s) s.remove(); $("#tabs").innerHTML=""; a.classList.add("hidden"); $("#login").classList.remove("hidden"); return; }
+    if(!s) return; s.style.top=$("#view").offsetTop+"px"; requestAnimationFrame(()=>{ s.classList.add("out"); setTimeout(()=>s.remove(),450); });
+  }
   async function enter(userId){
+    skelOn();
     try{
       me={id:userId}; await loadAll();
       const u=db.users.find(x=>x.id===userId);
-      if(!u){ await sb.auth.signOut({scope:"local"}); me=null; $("#loginErr").textContent="This login isn't active. Ask an owner."; return; }
+      if(!u){ skelOff(false); await sb.auth.signOut({scope:"local"}); me=null; $("#loginErr").textContent="This login isn't active. Ask an owner."; return; }
       me=u;
-      if(u.mustChange){ showChangePassword(); return; }
-      lastPw=""; subscribe(); startApp(); setSync("ok");
-    }catch(err){ me=null; $("#loginErr").textContent="Couldn't load shop data: "+(err.message||err); }
+      if(u.mustChange){ skelOff(false); showChangePassword(); return; }
+      lastPw=""; subscribe(); startApp(); setSync("ok"); skelOff(true);
+    }catch(err){ skelOff(false); me=null; $("#loginErr").textContent="Couldn't load shop data: "+(err.message||err); }
   }
   function showLoader(t){ const l=$("#loader"); $("#ldTxt").textContent=t||"Logging in"; l.setAttribute("aria-hidden","false"); l.classList.add("on"); }
   function hideLoader(){ const l=$("#loader"); l.classList.remove("on"); l.setAttribute("aria-hidden","true"); }
@@ -2865,7 +2902,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     $("#clockPill").classList.toggle("hidden", me.dbRole==="owner");
     $("#bellBtn").onclick = ()=>ntfPanel(!$("#ntfPanel")); updateBell();
     $("#searchBtn").classList.toggle("hidden", false);
-    $("#searchBtn").onclick = ()=>openPalette("");
+    $("#searchBtn").onclick = ()=>openPalette("",$("#searchBtn"));
     bindSearch();
     actStart();
     clearInterval(window.__partsT); window.__partsT=setInterval(()=>{ if(document.visibilityState==="visible"&&tab!=="parts"&&canCost()) partsLoad().then(()=>renderAlerts()); },120000);
@@ -2915,7 +2952,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
 
   window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); window.__installEvt=e; });
   function show(t){
-    openWO.from=null; { const pl=document.getElementById("pal"); if(pl) pl.remove(); }
+    openWO.from=null; if(!show.bg){ const pl=document.getElementById("pal"); if(pl) pl.remove(); }
     if(t==="jobs"&&me&&me.role!=="manager"&&shopWork(me)==="body") t="bodyjobs";
     if(me&&t==="earnings"&&!isFin()) t=me.role==="manager"?"timesheets":"clock";
     if(me&&t==="clock"&&me.dbRole==="owner") t="team";
@@ -2985,8 +3022,11 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     return out;
   }
   let palSel=0, palItems=[];
-  function openPalette(q0){
+  const RMOTION=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let palMemo={q:"",t:0};
+  function openPalette(q0, origin){
     if(!me||document.getElementById("pal")) return;
+    if(!q0&&palMemo.q&&Date.now()-palMemo.t<120000) q0=palMemo.q;   // closed by accident: bring back what was typed
     $("#app").classList.remove("nav-open");
     const prevFocus=document.activeElement;
     const root=document.createElement("div"); root.id="pal";
@@ -2996,8 +3036,23 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>${IS_MAC?"⌘":"Ctrl"}</kbd><kbd>G</kbd> open from anywhere</span></div></div>`;
     document.body.appendChild(root);
     const q=root.querySelector("#palQ"), list=root.querySelector("#palList");
-    const close=()=>{ root.remove(); if(prevFocus&&prevFocus.focus&&prevFocus.id!=="gq") try{ prevFocus.focus(); }catch(e){} };
-    const pick=i=>{ const it=palItems[i]; if(!it) return; root.remove(); it.run(); };
+    const box=root.querySelector(".pal-box");
+    const oRect=()=>{ if(!origin||!origin.isConnected) return null; const r=origin.getBoundingClientRect(); return r.width>4&&r.height>4&&r.bottom>0&&r.top<innerHeight?r:null; };
+    const flip=r=>{ const b=box.getBoundingClientRect(); return `translate(${r.left-b.left}px,${r.top-b.top}px) scale(${Math.max(.04,r.width/b.width)},${Math.max(.04,r.height/b.height)})`; };
+    const kids=()=>[...box.children];
+    // search: the box grows out of the search bar (or the search button on a phone) and folds back into it
+    { const r=!RMOTION()&&oRect(); if(r&&box.animate){ root.classList.add("pal-x");
+      box.animate([{transform:flip(r),opacity:.5},{transform:"none",opacity:1}],{duration:340,easing:"cubic-bezier(.2,.8,.2,1)"});
+      kids().forEach(k=>k.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:340,easing:"ease-out"})); } }
+    let closing=false;
+    const close=()=>{ if(closing) return; closing=true; palMemo={q:q.value.trim()?q.value:"",t:Date.now()};
+      const back=()=>{ if(prevFocus&&prevFocus.focus&&prevFocus.id!=="gq") try{ prevFocus.focus(); }catch(e){} };
+      const r=!RMOTION()&&oRect();
+      if(r&&box.animate){ root.classList.add("pal-x","pal-out"); kids().forEach(k=>k.animate([{opacity:1},{opacity:0}],{duration:120,fill:"forwards"}));
+        const a=box.animate([{transform:"none",opacity:1},{transform:flip(r),opacity:.4}],{duration:240,easing:"cubic-bezier(.4,0,.6,1)",fill:"forwards"});
+        a.onfinish=()=>{ root.remove(); back(); }; setTimeout(()=>{ if(root.isConnected){ root.remove(); back(); } },400); }
+      else { root.remove(); back(); } };
+    const pick=i=>{ const it=palItems[i]; if(!it) return; palMemo={q:"",t:0}; root.remove(); it.run(); };
     const mark=()=>list.querySelectorAll(".pal-it").forEach(x=>{ const on=+x.dataset.i===palSel; x.classList.toggle("sel",on); x.setAttribute("aria-selected",on); if(on) x.scrollIntoView({block:"nearest"}); });
     const draw=()=>{
       palItems=palResults(q.value.trim().toLowerCase()); palSel=Math.min(palSel,Math.max(0,palItems.length-1));
@@ -3022,12 +3077,12 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const bg=root.querySelector(".pal-bg"), opened=Date.now(); let downOnBg=false;
     bg.onpointerdown=()=>{ downOnBg=Date.now()-opened>250; };
     bg.onclick=()=>{ if(downOnBg) close(); downOnBg=false; };
-    q.value=q0||""; palSel=0; draw(); setTimeout(()=>q.focus(),20);
+    q.value=q0||""; palSel=0; draw(); setTimeout(()=>{ q.focus(); if(q.value) q.select(); },20);
   }
   document.addEventListener("keydown",e=>{
     if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey||String(e.key).toLowerCase()!=="g") return;
     if(!me||$("#app").classList.contains("hidden")) return;
-    e.preventDefault(); const pl=document.getElementById("pal"); if(pl) pl.remove(); else openPalette("");
+    e.preventDefault(); const pl=document.getElementById("pal"); if(pl) pl.remove(); else { const g=$("#gq"), b=$("#searchBtn"); openPalette("", g&&g.offsetParent?g:(b&&b.offsetParent?b:null)); }
   });
   function bindSearch(){
     const q=$("#gq"), box=$("#gres");
@@ -3035,8 +3090,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     q.placeholder=me&&me.role==="manager"?"Search or jump to…":"Search your cars or pages…";
     q.setAttribute("aria-haspopup","dialog");
     // open on the press itself, without letting the search box take focus first (that opened and then closed it)
-    q.onmousedown=e=>{ e.preventDefault(); openPalette(""); };
-    q.onfocus=q.onclick=e=>{ e.preventDefault(); q.blur(); openPalette(""); };
+    q.onmousedown=e=>{ e.preventDefault(); openPalette("",q); };
+    q.onfocus=q.onclick=e=>{ e.preventDefault(); q.blur(); openPalette("",q); };
     if(!$("#gsearch .gq-k")){ const k=document.createElement("kbd"); k.className="gq-k"; k.textContent=KEY_HINT; $("#gsearch").appendChild(k); }
   }
 
@@ -8821,7 +8876,23 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const sel=a.id?"#"+CSS.escape(a.id):a.tagName.toLowerCase()+[...a.attributes].filter(x=>x.name.startsWith("data-")).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join("");
     let ss=null,se=null; try{ ss=a.selectionStart; se=a.selectionEnd; }catch(e){} return {sel,ss,se}; }
   function focusBack(k){ if(!k) return; try{ const e=document.querySelector("#view "+k.sel); if(!e) return; e.focus({preventScroll:true}); if(k.ss!=null&&e.setSelectionRange) e.setSelectionRange(k.ss,k.se); }catch(e){} }
+  let lastPress={el:null,t:0};
+  addEventListener("pointerdown",e=>{ lastPress={el:e.target,t:Date.now()}; },{capture:true,passive:true});
+  function pressRect(){
+    const v=$("#view"), el=lastPress.el; if(!v||!el||Date.now()-lastPress.t>1500||!el.isConnected||!v.contains(el)) return null;
+    const c=el.closest("tr,li,.card,[data-id],[data-wo],[data-job],[data-open],a,button"); if(!c||c===v||!v.contains(c)) return null;
+    const r=c.getBoundingClientRect(); if(r.width<60||r.height<24||r.width*r.height>innerWidth*innerHeight*.5) return null;
+    return {top:r.top,left:r.left,right:r.right,bottom:r.bottom};
+  }
+  function expandIn(r){
+    const v=$("#view"); if(!r||!v||!v.animate||RMOTION()) return false;
+    const b=v.getBoundingClientRect(), px=n=>Math.max(0,Math.round(n))+"px";
+    const from=`inset(${px(r.top-b.top)} ${px(b.right-r.right)} ${px(b.bottom-r.bottom)} ${px(r.left-b.left)} round 6px)`;
+    v.animate([{clipPath:from,opacity:.55},{clipPath:"inset(0px 0px 0px 0px round 0px)",opacity:1}],{duration:420,easing:"cubic-bezier(.2,.8,.2,1)"});
+    return true;
+  }
   function openWO(id, preset){
+    const srcRect=pressRect();
     if(!id&&me&&!can("create")){ toast("Your role can't create work orders."); return; }
     let fromDraft=false;
     if(!id&&!preset&&!openWO.fresh){ const dr=woDraftGet(); if(dr){ preset=dr; fromDraft=true; } }
@@ -9328,7 +9399,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       keepView(render); autoSave();
     };
     woCtl={ j, existing, pull, render, remote, save:saveWO, send:doSend, flush:autoNow, flushNew:()=>{ if(!existing) newAuto(true); }, isNewCust:()=>newCust, setNewCust:v=>{ newCust=v; }, setNewVeh:v=>{ newVeh=v; }, fillVeh };
-    render(); viewIn();
+    render(); if(!expandIn(srcRect)) viewIn();
     if(fromDraft){ const b=document.createElement("div"); b.className="card wo-draft-note no-print"; b.innerHTML='<span>Picked up the work order you were writing.</span><button class="btn ghost sm" type="button" id="woDraftNew">Start a new one instead</button>';
       const v=$("#view"); v.insertBefore(b,v.firstChild); b.querySelector("#woDraftNew").onclick=()=>{ woDraftClear(); openWO.fresh=true; openWO(null); }; }
     setTimeout(()=>{ const ws=$("#woSend"); if(ws) ws.onclick=doSend; const wst=$("#woSendText"); if(wst) wst.onclick=doText; },0);
