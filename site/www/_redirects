@@ -21,3 +21,17 @@
 /car.html             /             301
 /sell-or-trade        /             301
 /sell-or-trade.html   /             301
+/convertible-for-sale /             301
+/tesla-for-sale       /             301
+/ford/*               /             301
+/honda/*              /             301
+/subaru/*             /             301
+/tesla/*              /             301
+/pickup/*             /             301
+/sedan/*              /             301
+/wagon/*              /             301
+/coupe/*              /             301
+/suv/*                /             301
+/convertible/*        /             301
+/mitsubishi/*         /             301
+/porsche/*            /             301
