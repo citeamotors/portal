@@ -183,12 +183,12 @@ def mega_html():
     return "".join(btns), "".join(panels), "".join(sheet)
 
 
-HOURS_ROWS = '<tr><td>Monday – Friday</td><td>7:00 AM – 5:00 PM</td></tr><tr><td>Saturday</td><td>By appointment</td></tr><tr><td>Sunday</td><td>By appointment</td></tr>'
+HOURS_ROWS = '<tr><td>Monday – Saturday</td><td>7:00 AM – 4:30 PM</td></tr><tr><td>Sunday</td><td>By appointment</td></tr>'
 
 LD = {"@context": "https://schema.org", "@type": "AutoRepair", "name": "Citea Motors", "url": "https://citeamotors.com/", "telephone": "+1-702-907-2107", "email": "service@citeamotors.com",
       "image": "https://teams.citeamotors.com/og.png", "slogan": "Your car, taken care of.",
       "address": {"@type": "PostalAddress", "streetAddress": "3274 Palm Parkway", "addressLocality": "Las Vegas", "addressRegion": "NV", "postalCode": "89104", "addressCountry": "US"},
-      "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "07:00", "closes": "17:00"}]}
+      "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "07:00", "closes": "16:30"}]}
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 def _ver(rel):
@@ -427,7 +427,7 @@ def page(fname, title, desc, body, ld=False):
 <footer><div class="wrap">
 <div class="cols">
 <div><img src="assets/logo-white.svg" alt="Citea Motors: Service, Sales, Collision" width="200" height="64"><p class="tagline">Your car, taken care of.</p></div>
-<div><h4>Visit</h4><p>3274 Palm Parkway<br>Las Vegas, NV 89104</p><p>Mon – Fri <span class="mono">7:00 AM – 5:00 PM</span><br>Sat &amp; Sun by appointment</p></div>
+<div><h4>Visit</h4><p>3274 Palm Parkway<br>Las Vegas, NV 89104</p><p>Mon – Sat <span class="mono">7:00 AM – 4:30 PM</span><br>Sun by appointment</p></div>
 <div><h4>Contact</h4><ul><li><a href="tel:+17029072107">(702) 907-2107</a></li><li><a href="sms:+17029072107">Text us</a></li><li><a href="mailto:service@citeamotors.com">service@citeamotors.com</a></li></ul></div>
 <div><h4>Company</h4><ul><li><a href="auto-repair.html">Service and repair</a></li><li><a href="tesla-repair.html">Tesla Service</a></li><li><a href="rivian-repair.html">EV</a></li><li><a href="about.html">About</a></li><li><a href="careers.html">Careers</a></li><li><a href="https://teams.citeamotors.com/">Team portal</a></li></ul></div>
 </div>
