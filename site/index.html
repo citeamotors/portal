@@ -140,7 +140,7 @@
   #pal .pal-foot kbd{margin-right:3px}
   @keyframes palFade{from{opacity:0}}
   @keyframes palIn{from{opacity:0;transform:translateY(-8px) scale(.985)}}
-  @media (max-width:640px){ #pal .pal-bg{background:rgba(17,17,17,.45)} #pal{padding:calc(10px + env(safe-area-inset-top)) 10px 10px} #pal .pal-box{max-height:80vh;transition:max-height .28s cubic-bezier(.2,.8,.2,1)} #pal .pal-foot{display:none} #pal .pal-in kbd{display:none} }
+  @media (max-width:640px){ #pal .pal-bg{background:rgba(17,17,17,.45)} #pal{padding:calc(10px + env(safe-area-inset-top)) 10px 10px} #pal .pal-box{max-height:80vh;transition:max-height .28s cubic-bezier(.2,.8,.2,1)} #pal .pal-foot{display:none} #pal .pal-in kbd{display:none} #pal .pal-bg{position:fixed;inset:-120px 0} }
   @media (prefers-reduced-motion:reduce){ #pal .pal-bg,#pal .pal-box{animation:none} }
   #pal.pal-bare .pal-list,#pal.pal-bare .pal-foot{display:none} #pal.pal-bare .pal-in{border-bottom:0}
   #pal.pal-x .pal-box{animation:none;transform-origin:0 0;will-change:transform,opacity}
@@ -278,8 +278,20 @@
     .sidebar .nav{flex:none!important;overflow:visible!important}
     .sidebar .side-foot{margin-top:auto;padding-bottom:18px}
     .sidebar .side-foot .services{display:none!important}
+    /* phone menu motion: the page dims behind it, the rows deal in one after another, and More turns into a close mark.
+       Pulling it by hand, the dimming and the assistant button track the finger. Only transform and opacity move. */
+    .sidebar{transition:transform .34s cubic-bezier(.16,1,.3,1)!important;will-change:transform}
+    .nav-scrim{position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s ease}
+    #app.nav-open .nav-scrim{opacity:1}
+    #app.nav-open:not(.nav-pulled) .sidebar :is(.side-logo,.nav>*,.side-foot){animation:navDeal .42s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(40ms + var(--i,0)*22ms)}
+    @keyframes navDeal{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}
+    .bn-more path{transition:transform .32s cubic-bezier(.16,1,.3,1),opacity .18s;transform-box:view-box;transform-origin:12px 12px}
+    #app.nav-open .bn-more .m1{transform:rotate(45deg) translateY(6px)}
+    #app.nav-open .bn-more .m2{opacity:0;transform:scaleX(.2)}
+    #app.nav-open .bn-more .m3{transform:rotate(-45deg) translateY(-6px)}
+    #app.nav-open .bn-more{color:var(--ink)}
     /* the assistant button slides over with the menu so it can still be tapped */
-    .v-fab{transition:transform .24s cubic-bezier(.3,.7,.2,1)}
+    .v-fab{transition:transform .34s cubic-bezier(.16,1,.3,1)}
     #app.nav-open~.v-fab{transform:translateX(calc(-1 * var(--side)))}
     body.bn-hassearch #searchBtn{display:none!important}
     .bnav .bn-new svg{transition:background-color .18s} .bnav .bn-new.open svg{background:var(--ink);color:var(--surface)}
@@ -296,7 +308,7 @@
     main#view,body.wo-open main#view{padding-bottom:calc(72px + var(--bn) + var(--sab))!important}
   }
   body.bcam-open .bnav,body.va-open .bnav,body.va-open .v-fab,body.va-open .ntf-toast{visibility:hidden}
-  @media (prefers-reduced-motion:reduce){ #bnMenu .bm-box button,#bnMenu .bm-bg{animation:none} .va-anim>*,.va.listening .v-mic{animation:none} .va-wave,.bnav svg{transition:none} }
+  @media (prefers-reduced-motion:reduce){ .sidebar,.nav-scrim,.bn-more path,.v-fab{transition:none!important} #app.nav-open .sidebar :is(.side-logo,.nav>*,.side-foot){animation:none!important} #bnMenu .bm-box button,#bnMenu .bm-bg{animation:none} .va-anim>*,.va.listening .v-mic{animation:none} .va-wave,.bnav svg{transition:none} }
   @media print{.v-fab,.va,.bnav{display:none!important}}
   .scanbig{width:100%;min-height:58px;font-size:17px;font-weight:700;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0 10px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
   .scanbig svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
@@ -2926,7 +2938,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   /* Swipe from the left edge to open the menu on phones; swipe left to close it. */
   (function(){
     const app=$("#app"), side=document.querySelector(".sidebar"), EDGE=28;
-    let sx=0, sy=0, mode=null, w=0, dx=0, decided=false;
+    let sx=0, sy=0, mode=null, w=0, dx=0, decided=false, t0=0;
+    new MutationObserver(()=>{ if(!app.classList.contains("nav-open")&&app.classList.contains("nav-pulled")) app.classList.remove("nav-pulled"); }).observe(app,{attributes:true,attributeFilter:["class"]});
     const small=()=>window.innerWidth<=900;
     const blocked=()=>!me || document.body.classList.contains("va-open") || $("#modalRoot").innerHTML || document.querySelector("[data-vin-scanner]");
     document.addEventListener("touchstart", e=>{
@@ -2936,7 +2949,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       if(open) mode="close";
       else if(t.clientX>=innerWidth-EDGE&&!document.getElementById("pal")&&!document.getElementById("bnMenu")) mode="open";   // swipe in from the right edge (the left edge belongs to the phone's back swipe)
       else return;
-      sx=t.clientX; sy=t.clientY; w=side.offsetWidth||280;
+      sx=t.clientX; sy=t.clientY; w=side.offsetWidth||280; t0=Date.now();
     }, {passive:true});
     document.addEventListener("touchmove", e=>{
       if(!mode) return;
@@ -2951,10 +2964,13 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       const x = mode==="open" ? Math.max(0, w+mx) : Math.max(0, mx);   // it sits on the right: pull it in, or drag it right to put it away
       side.style.transform=`translateX(${x}px)`;
       document.querySelectorAll(".v-fab").forEach(f=>{ f.style.transition="none"; f.style.transform=`translateX(${x-w}px)`; });
+      { const sc=document.querySelector(".nav-scrim"); if(sc){ sc.style.transition="none"; sc.style.opacity=Math.max(0,Math.min(1,1-x/w)); } } if(!app.classList.contains("nav-pulled")) app.classList.add("nav-pulled");
     }, {passive:false});
     const end=()=>{
       if(!mode || !decided){ mode=null; return; }
-      side.style.transition=""; side.style.transform=""; document.querySelectorAll(".v-fab").forEach(f=>{ f.style.transition=""; f.style.transform=""; });
+      side.style.transition=""; side.style.transform=""; document.querySelectorAll(".v-fab").forEach(f=>{ f.style.transition=""; f.style.transform=""; }); { const sc=document.querySelector(".nav-scrim"); if(sc){ sc.style.transition=""; sc.style.opacity=""; } }
+      // a quick flick counts too, not only a long pull
+      const fast=Date.now()-t0<260&&Math.abs(dx)>36; if(fast&&mode==="open"&&dx<0) app.classList.add("nav-open"); if(fast&&mode==="close"&&dx>0) app.classList.remove("nav-open");
       if(mode==="open" && dx<-w*0.3) app.classList.add("nav-open");
       if(mode==="close" && dx>w*0.3) app.classList.remove("nav-open");
       if(mode==="close") suppressClick=Date.now();
@@ -3018,6 +3034,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     $("#tabs").onclick = e=>{ const b=e.target.closest("button"); if(b){ if(b.dataset.tab==="team") viewTeam.open=null; show(b.dataset.tab); $("#app").classList.remove("nav-open"); } };
     $("#menuBtn").onclick = ()=>$("#app").classList.toggle("nav-open");
     bnSetup(groups.flatMap(g=>g[1]),mgr);
+    if(!document.querySelector(".nav-scrim")){ const sc=document.createElement("div"); sc.className="nav-scrim"; $("#app").appendChild(sc); }
+    document.querySelectorAll("#tabs>*").forEach((e,i)=>e.style.setProperty("--i",Math.min(i+1,16))); { const f=document.querySelector(".side-foot"); if(f) f.style.setProperty("--i",10); }
     $("#app").classList.remove("nav-open"); document.querySelector(".topbar").classList.remove("search-open");
     document.querySelector(".main").onclick = e=>{ if($("#app").classList.contains("nav-open") && !e.target.closest("#menuBtn,.bn-more")){ e.preventDefault(); e.stopPropagation(); $("#app").classList.remove("nav-open"); } };
     $("#gsearch").classList.toggle("hidden", false);
@@ -3058,13 +3076,13 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const b=pages.map(k=>`<button type="button" data-bn="${k}">${I(ICONS[k])}<span>${BN_LABEL[k]||TITLES[k]}</span><i class="bn-c"></i></button>`);
     if(newBtn) b.splice(Math.min(2,b.length),0,`<button type="button" class="bn-new" aria-label="New" aria-haspopup="menu">${I('<path d="M12 5v14M5 12h14"/>')}<span>New</span></button>`);
     if(mgr) b.push(`<button type="button" class="bn-search" aria-label="Search">${I('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}<span>Search</span></button>`);
-    if(more) b.push(`<button type="button" class="bn-more" aria-label="More pages">${I('<path d="M3 6h18M3 12h18M3 18h18"/>')}<span>More</span><i class="bn-c"></i></button>`);
+    if(more) b.push(`<button type="button" class="bn-more" aria-label="More pages">${I('<path class="m1" d="M3 6h18"/><path class="m2" d="M3 12h18"/><path class="m3" d="M3 18h18"/>')}<span>More</span><i class="bn-c"></i></button>`);
     el.innerHTML=b.join(""); document.body.classList.toggle("bn-hasmore",more); document.body.classList.toggle("bn-hassearch",mgr); bnMenuClose();
     const acts=[]; if(canNew) acts.push(["Work order",'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',()=>$("#topNew").click()]);
     if(canAppt) acts.push(["Appointment",ICONS.calendar,()=>apptModal(null)]);
     if(canNew) acts.push(["Quick estimate",'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',()=>qeEditor()]);
     el.onclick=e=>{ const t=e.target.closest("button"); if(!t) return; const app=$("#app");
-      if(t.classList.contains("bn-more")){ app.classList.toggle("nav-open"); return; }
+      if(t.classList.contains("bn-more")){ if(!app.classList.contains("nav-open")) document.querySelector(".sidebar").scrollTop=0; app.classList.toggle("nav-open"); return; }
       if(app.classList.contains("nav-open")) return;
       if(t.classList.contains("bn-search")){ bnMenuClose(); openPalette("",t); return; }
       if(t.classList.contains("bn-new")){ if($("#bnMenu")) return bnMenuClose(); if(acts.length===1) return acts[0][2](); bnMenu(t,acts,I); return; }
