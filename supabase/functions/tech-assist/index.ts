@@ -4,10 +4,11 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const KEY = Deno.env.get("ANTHROPIC_API_KEY") || "";
-const MODEL = Deno.env.get("TECH_AI_MODEL") || "claude-sonnet-5-5";
+const MODEL = Deno.env.get("TECH_AI_MODEL") || "claude-opus-5-6";
+const FALLBACK = "claude-sonnet-5-5";
 const DAILY = Number(Deno.env.get("TECH_AI_DAILY") || "40");
 // "Think harder": the same question on the stronger model, with its own smaller daily limit
-const DEEP_MODEL = Deno.env.get("TECH_AI_DEEP_MODEL") || "claude-opus-5-5";
+const DEEP_MODEL = Deno.env.get("TECH_AI_DEEP_MODEL") || "claude-opus-5-6";
 const DEEP_DAILY = Number(Deno.env.get("TECH_AI_DEEP_DAILY") || "5");
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -17,7 +18,7 @@ const CORS = {
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
 // $ per million tokens (input, output). Haiku 5.5 rate is for prompts up to 100k tokens.
-const PRICES: Record<string, [number, number]> = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20] };
+const PRICES: Record<string, [number, number]> = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20], "claude-opus-5-6": [4, 20] };
 const costOf = (m: string, i: number, o: number) => { const p = PRICES[m] || [2, 10]; return (i * p[0] + o * p[1]) / 1e6; };
 async function logTokens(uid: string, feature: string, model: string, i: number, o: number) {
   if (!i && !o) return;
@@ -25,6 +26,29 @@ async function logTokens(uid: string, feature: string, model: string, i: number,
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     await admin.from("ai_token_log").insert({ user_id: uid, feature, model, input_tokens: i, output_tokens: o, cost: costOf(model, i, o) });
   } catch (_) { /* never block an answer over logging */ }
+}
+// What was asked and answered, so managers can see how the helper is used (read-only for them in the portal).
+async function logChat(uid: string, name: string, feature: string, model: string, prompt: string, reply: string, context: string, i: number, o: number) {
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    await admin.from("ai_chat_log").insert({ user_id: uid, user_name: name || "", feature, model, prompt: String(prompt || "").slice(0, 2000), reply: String(reply || "").slice(0, 4000), context: context ? String(context).slice(0, 300) : null, input_tokens: i, output_tokens: o, cost: costOf(model, i, o) });
+  } catch (_) { /* never block an answer over logging */ }
+}
+
+// One call to the model. If Anthropic rejects the request for the main model (400/403/404), the older model answers instead,
+// so team members are never left without an answer. The model that really answered is what gets logged.
+async function ask(models: string[], req: Record<string, unknown>) {
+  let r!: Response, model = models[0];
+  for (model of models) {
+    r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model, ...req }),
+    });
+    if (r.ok || ![400, 403, 404].includes(r.status)) break;
+    console.error("model rejected", model, r.status, (await r.clone().text()).slice(0, 300));
+  }
+  return { r, model };
 }
 
 const SYSTEM = (name: string) => `You are the repair helper for the technicians at Citea Motors, an auto repair shop in Las Vegas. You are helping ${name}, a technician who is working on a car right now, often with dirty hands on a phone.
@@ -57,24 +81,26 @@ Deno.serve(async (req) => {
   const job = body.job ? String(typeof body.job === "string" ? body.job : JSON.stringify(body.job)).slice(0, 4000) : "";
 
   const deep = body.deep === true;
-  const model = deep ? DEEP_MODEL : MODEL, limit = deep ? DEEP_DAILY : DAILY;
+  const wanted = deep ? DEEP_MODEL : MODEL, limit = deep ? DEEP_DAILY : DAILY;
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: n, error: be } = await admin.rpc(deep ? "ai_deep_bump" : "ai_bump", { p_user: u.user.id, p_limit: limit });
   if (be) return out({ error: "limit_check_failed" }, 500);
-  if (n === -1) return out({ error: deep ? "deep_limit" : "daily_limit", limit });
+  if (n === -1) {
+    await logChat(u.user.id, prof.name || "", deep ? "tech_helper_deep" : "tech_helper", wanted, text, "[blocked: daily limit reached]", job.split("\n")[0] || "", 0, 0);
+    return out({ error: deep ? "deep_limit" : "daily_limit", limit });
+  }
 
   const history = Array.isArray(body.history) ? body.history.slice(-8).filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role, content: m.content.slice(0, 1500) })) : [];
   const first = (job ? "Job on screen (vehicle and work to be done; no customer or price details):\n" + job + "\n\n" : "No job is open on the screen.\n\n") + "Question: " + text;
   const messages = [...history, { role: "user", content: first }];
 
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: deep ? 3000 : 1800, system: SYSTEM(prof.name || "a technician") + (deep ? "\n\nThis is a hard case the technician asked you to think through more carefully. Reason through it step by step: list what the symptoms and data rule in and out, the most likely causes in order, and the specific tests that would tell them apart. Still keep it practical and plain." : ""), messages }),
-  });
+  // max_tokens covers the model's private thinking as well as the answer
+  const { r, model } = await ask([wanted, FALLBACK], { max_tokens: deep ? 16000 : 8000, output_config: { effort: deep ? "high" : "medium" }, system: SYSTEM(prof.name || "a technician") + (deep ? "\n\nThis is a hard case the technician asked you to think through more carefully. Reason through it step by step: list what the symptoms and data rule in and out, the most likely causes in order, and the specific tests that would tell them apart. Still keep it practical and plain." : ""), messages });
   if (!r.ok) return out({ error: "ai_error", detail: (await r.text()).slice(0, 300) }, 502);
   const res = await r.json();
-  await logTokens(u.user.id, deep ? "tech_helper_deep" : "tech_helper", model, Number(res.usage?.input_tokens || 0) + Number(res.usage?.cache_read_input_tokens || 0), Number(res.usage?.output_tokens || 0));
+  const ti = Number(res.usage?.input_tokens || 0) + Number(res.usage?.cache_read_input_tokens || 0), to = Number(res.usage?.output_tokens || 0);
+  await logTokens(u.user.id, deep ? "tech_helper_deep" : "tech_helper", model, ti, to);
   const answer = (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim();
+  await logChat(u.user.id, prof.name || "", deep ? "tech_helper_deep" : "tech_helper", model, text, answer, job.split("\n")[0] || "", ti, to);
   return out({ answer: answer || "I couldn't come up with an answer. Try asking it another way.", left: Math.max(0, limit - (n as number)), deep });
 });
