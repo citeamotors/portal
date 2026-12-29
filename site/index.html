@@ -10798,10 +10798,41 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   function aiWo(){ if(!woCtl) return null; try{ woCtl.pull(); }catch(e){} const j=woCtl.j||{}, c=custOf(j)||{}; let total=null; try{ total=woTotals(j).total; }catch(e){}
     return {number:j.number||null,customer:c.name||j._cName||"",vehicle:vehOf(j),status:j.status,concern:j.title,mileage:j.mileage,labor:(j.labor||[]).slice(0,20),parts:(j.parts||[]).slice(0,30),total}; }
   function aiLine(text,cls){ const d=document.createElement("div"); d.className="v-line "+(cls||"ai"); d.textContent=text; return vaAdd($("#vLog"),d); }
+  // Money numbers for the assistant, added up here exactly the way the screens do. Only people who can see money get them.
+  function aiShopNumbers(inp){
+    if(!isFin()) return {error:"This person does not have access to money totals."};
+    const from=/^\d{4}-\d\d-\d\d$/.test(inp.from||"")?inp.from:"", to=/^\d{4}-\d\d-\d\d$/.test(inp.to||"")?inp.to:"";
+    const inR=d=>!!d&&(!from||d>=from)&&(!to||d<=to), Z=()=>({count:0,labor:0,parts:0,shop_supplies_fee:0,hazardous_waste_fee:0,discounts:0,tax:0,total:0,paid:0,balance_due:0});
+    const add=(o,x)=>{ o.count++; for(const k of ["labor","parts","shop_supplies_fee","hazardous_waste_fee","discounts","tax","total","paid","balance_due"]) o[k]=r2(o[k]+x[k]); };
+    const by={}, tech={}, own=Z(), all=Z(), past=Z(), rows=[];
+    for(const j of db.jobs){ if(!isWO(j)||j.isSample||!((from||to)?inR(j.date):true)) continue;
+      let t, fg; try{ t=woTotals(j); fg=feeGroup(j); }catch(e){ continue; }
+      const fee=k=>{ const l=fg&&fg.labor.find(l=>l[4]==="fee-"+k); return l?Number(l[2])||0:0; }, paid=paidOf(j);
+      const x={labor:t.labor,parts:t.parts,shop_supplies_fee:fee("supplies"),hazardous_waste_fee:fee("hazmat"),discounts:t.discount,tax:t.tax,total:t.total,paid,balance_due:r2(Math.max(0,t.total-paid))};
+      if(isOwnCar(j)){ add(own,x); continue; }
+      const st=statusOf(j.status)[1]; add(by[st]||(by[st]=Z()),x); add(all,x); if(j.status!=="estimate") add(past,x);
+      if(j.status!=="estimate"){ const n=userName(j.assignee); add(tech[n]||(tech[n]=Z()),x); }
+      if(inp.rows) rows.push({wo:j.number,date:j.date,status:st,customer:(custOf(j)||{}).name||"",car:vehOf(j),tech:userName(j.assignee),...x}); }
+    const pay={count:0,total:0,by_method:{}}; for(const p of (db.payments||[])){ if(p.voided_at) continue; const d=todayStr(new Date(p.created_at)); if((from||to)&&!inR(d)) continue;
+      const a=r2(paySign(p)*Number(p.amount||0)); pay.count++; pay.total=r2(pay.total+a); const m=p.kind==="refund"?"refunds":(p.method||"other"); pay.by_method[m]=r2((pay.by_method[m]||0)+a); }
+    for(const k in tech){ const o=tech[k]; tech[k]={count:o.count,labor:o.labor,parts:o.parts,total:o.total}; }
+    rows.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    return {dates:from||to?{from:from||"the start",to:to||"today"}:"all time",note:"Customer work orders only, by work order date. Estimates are quotes, not income.",
+      customer_work_orders_by_status:by,everything_past_estimate:past,all_customer_work_orders:all,by_lead_technician_past_estimate:tech,shop_own_cars_not_income:own,
+      payments_taken_in_these_dates:pay,...(inp.rows?{work_orders:rows.slice(0,150),work_orders_left_out:Math.max(0,rows.length-150)}:{})};
+  }
   async function aiRun(cmds){ for(const c of cmds){ try{ const [ok,msg]=await vRun(c); vLog(ok,msg); if(!ok) return; }catch(e){ vLog(false,e.message||String(e)); return; } } vaDone(cmds); }
   async function aiHandle(text){
     vaMode("think"); $("#vHeard").textContent="Thinking\u2026";
-    let r=null; try{ const {data,error}=await sb.functions.invoke("ai-assist",{body:{text,page:tab,wo:aiWo(),history:ai.hist,today:todayStr()}}); if(error) throw error; r=data; }catch(e){ r={error:"network"}; }
+    let r=null; const base={text,page:tab,wo:aiWo(),history:ai.hist,today:todayStr()};
+    try{ let body=base;
+      for(let n=0;n<4;n++){ const {data,error}=await sb.functions.invoke("ai-assist",{body}); if(error) throw error; r=data;
+        if(!r||!r.need||!r.carry) break;
+        // the assistant asked for numbers this page works out itself
+        const mine=r.need.map(q=>{ let o; try{ o=q.name==="shop_numbers"?aiShopNumbers(q.input||{}):{error:"unknown tool"}; }catch(e){ o={error:String(e.message||e)}; } return {tool_use_id:q.id,content:JSON.stringify(o)}; });
+        body={...base,resume:{messages:r.carry.messages,results:[...(r.carry.results||[]),...mine],step:r.carry.step,model:r.carry.model}}; }
+      if(r&&r.need) r={error:"too_many_steps"};
+    }catch(e){ r={error:"network"}; }
     vaMode("idle"); $("#vHeard").textContent=""; aiUsage();
     if(r&&r.error==="not_configured"){ ai.off=true; return false; }
     if(!r||r.error){ vLog(false,"The AI couldn't answer right now, so I used the basic commands."); return false; }
