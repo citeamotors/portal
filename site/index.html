@@ -2926,7 +2926,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       mode=null; decided=false; dx=0;
       if(!small() || e.touches.length!==1 || blocked()) return;
       const t=e.touches[0], open=app.classList.contains("nav-open");
-      if(open) mode="close";   // the menu opens from the More button only: an edge swipe fought with the phone's own back swipe
+      if(open) mode="close";
+      else if(t.clientX>=innerWidth-EDGE&&!document.getElementById("pal")&&!document.getElementById("bnMenu")) mode="open";   // swipe in from the right edge (the left edge belongs to the phone's back swipe)
       else return;
       sx=t.clientX; sy=t.clientY; w=side.offsetWidth||280;
     }, {passive:true});
@@ -2935,18 +2936,18 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       const t=e.touches[0], mx=t.clientX-sx, my=t.clientY-sy;
       if(!decided){
         if(Math.abs(mx)<8 && Math.abs(my)<8) return;
-        if(Math.abs(my)>Math.abs(mx) || mx<0){ mode=null; return; }
+        if(Math.abs(my)>Math.abs(mx) || (mode==="open"&&mx>0) || (mode==="close"&&mx<0)){ mode=null; return; }
         decided=true; side.style.transition="none";
       }
       e.preventDefault();
       dx=mx;
-      const x = Math.max(0, mx);   // it sits on the right: drag it right to put it away
+      const x = mode==="open" ? Math.max(0, w+mx) : Math.max(0, mx);   // it sits on the right: pull it in, or drag it right to put it away
       side.style.transform=`translateX(${x}px)`;
     }, {passive:false});
     const end=()=>{
       if(!mode || !decided){ mode=null; return; }
       side.style.transition=""; side.style.transform="";
-      if(mode==="open" && dx>w*0.3) app.classList.add("nav-open");
+      if(mode==="open" && dx<-w*0.3) app.classList.add("nav-open");
       if(mode==="close" && dx>w*0.3) app.classList.remove("nav-open");
       if(mode==="close") suppressClick=Date.now();
       mode=null;
