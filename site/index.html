@@ -142,7 +142,7 @@
   @keyframes palIn{from{opacity:0;transform:translateY(-8px) scale(.985)}}
   @media (max-width:640px){ #pal .pal-bg{background:rgba(17,17,17,.45)} #pal{padding:calc(10px + env(safe-area-inset-top)) 10px 10px} #pal .pal-box{max-height:80vh;transition:max-height .28s cubic-bezier(.2,.8,.2,1)} #pal .pal-foot{display:none} #pal .pal-in kbd{display:none} }
   @media (prefers-reduced-motion:reduce){ #pal .pal-bg,#pal .pal-box{animation:none} }
-  #pal.pal-x .pal-box{animation:none;transform-origin:0 0;will-change:transform}
+  #pal.pal-x .pal-box{animation:none;transform-origin:0 0;will-change:transform,opacity}
   #pal.pal-out .pal-bg{opacity:0;transition:opacity .2s ease}
   /* skeleton shown while the shop's data loads, then handed off to the real page */
   .main{position:relative}
@@ -181,8 +181,9 @@
   .t-deep{align-self:flex-start}.t-msg.deep{border-color:var(--ink)}
   .v-fab .v-ai{position:absolute;top:-6px;right:-6px;background:#D40000;color:#fff;font:700 10px/1 Montserrat,sans-serif;letter-spacing:.08em;padding:3px 5px;border:2px solid #fff}
   /* ---- assistant: a full page that opens out of its button (managers: AI assistant, technicians: repair help) ---- */
-  .va{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:38;background:#111;color:var(--ink);overflow:hidden}
-  html[data-theme="dark"] .va{background:var(--red)}
+  .va{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:38;background:var(--surface);color:var(--ink);overflow:hidden}
+  .va-dot{position:fixed;z-index:37;width:60px;height:60px;border-radius:50%;background:#111;pointer-events:none;will-change:transform}
+  html[data-theme="dark"] .va-dot{background:var(--red)}
   .va.hidden{display:none}
   .va-in{position:absolute;inset:0;background:var(--surface);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
   .va-in>*{width:100%;max-width:760px;margin-left:auto;margin-right:auto;padding-left:16px;padding-right:16px}
@@ -3170,12 +3171,13 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const q=root.querySelector("#palQ"), list=root.querySelector("#palList");
     const box=root.querySelector(".pal-box");
     const oRect=()=>{ if(!origin||!origin.isConnected) return null; const r=origin.getBoundingClientRect(); return r.width>4&&r.height>4&&r.bottom>0&&r.top<innerHeight?r:null; };
-    const flip=r=>{ const b=box.getBoundingClientRect(); return `translate(${r.left-b.left}px,${r.top-b.top}px) scale(${Math.max(.04,r.width/b.width)},${Math.max(.04,r.height/b.height)})`; };
+    const fromBar=!!(origin&&origin.closest&&origin.closest(".bnav")); if(fromBar) box.style.transformOrigin="50% 0";
+    const flip=r=>{ const b=box.getBoundingClientRect(); if(fromBar) return `translate(${r.left+r.width/2-(b.left+b.width/2)}px,${r.top-b.top}px) scale(.16)`; return `translate(${r.left-b.left}px,${r.top-b.top}px) scale(${Math.max(.04,r.width/b.width)},${Math.max(.04,r.height/b.height)})`; };
     const kids=()=>[...box.children];
     // search: the box grows out of the search bar (or the search button on a phone) and folds back into it
-    { const r=!RMOTION()&&oRect(); if(r&&box.animate){ root.classList.add("pal-x");
-      box.animate([{transform:flip(r),opacity:.5},{transform:"none",opacity:1}],{duration:340,easing:"cubic-bezier(.2,.8,.2,1)"});
-      kids().forEach(k=>k.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:340,easing:"ease-out"})); } }
+    const openAnim=()=>{ const r=!RMOTION()&&oRect(); if(r&&box.animate){ root.classList.add("pal-x");
+      box.animate([{transform:flip(r),opacity:fromBar?0:.5},{transform:"none",opacity:1}],{duration:fromBar?360:340,easing:"cubic-bezier(.2,.8,.2,1)"});
+      if(!fromBar) kids().forEach(k=>k.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:340,easing:"ease-out"})); } };
     let closing=false;
     const close=()=>{ if(closing) return; closing=true; palMemo={q:q.value.trim()?q.value:"",t:Date.now()};
       const back=()=>{ if(prevFocus&&prevFocus.focus&&prevFocus.id!=="gq") try{ prevFocus.focus(); }catch(e){} };
@@ -3209,12 +3211,12 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const bg=root.querySelector(".pal-bg"), opened=Date.now(); let downOnBg=false;
     bg.onpointerdown=()=>{ downOnBg=Date.now()-opened>250; };
     bg.onclick=()=>{ if(downOnBg) close(); downOnBg=false; };
-    q.value=q0||""; palSel=0; draw();
+    q.value=q0||""; palSel=0; draw(); openAnim();
     // phones: while the keyboard is up the box stays short, leaving a strip above the keyboard to tap out of search;
     // put the keyboard down (or scroll the results) and the box grows to show more
     { const vv=window.visualViewport; if(vv&&innerWidth<=640){ let full=vv.height;
         const fit=()=>{ if(!root.isConnected){ vv.removeEventListener("resize",fit); vv.removeEventListener("scroll",fit); return; }
-          full=Math.max(full,vv.height); const kb=vv.height<full-120, top=box.getBoundingClientRect().top-vv.offsetTop;
+          full=Math.max(full,vv.height); const kb=vv.height<full-120, top=box.offsetTop;
           box.style.maxHeight=Math.max(150,Math.round(vv.height-Math.max(top,10)-(kb?112:76)))+"px"; };
         vv.addEventListener("resize",fit); vv.addEventListener("scroll",fit); fit(); setTimeout(fit,350);
         list.addEventListener("touchmove",()=>{ if(document.activeElement===q) q.blur(); },{passive:true}); } }
@@ -10681,19 +10683,20 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     document.body.classList.add("va-open"); vaFit(); vaMode("idle"); va.kick=1;
     if(RMOTION()){ p.querySelectorAll(".va-wave i").forEach((b,i)=>{ b.style.transform="scaleY("+(.12+.5*Math.pow(1-Math.abs(i-(VA_N-1)/2)/((VA_N-1)/2),1.4)).toFixed(2)+")"; }); return; }
     if(!va.raf) va.raf=requestAnimationFrame(vaTick);
-    // a black circle grows out of the button, the page follows right behind it, then the content settles in
-    const o=vaFrom(p), c=r=>`circle(${r}px at ${o.x}px ${o.y}px)`, ez="cubic-bezier(.6,.05,.2,1)", inn=p.querySelector(".va-in");
-    p.animate([{clipPath:c(26)},{clipPath:c(o.r)}],{duration:760,easing:ez,id:"va"});
-    inn.animate([{clipPath:c(0)},{clipPath:c(o.r)}],{duration:780,delay:170,easing:ez,fill:"backwards",id:"va"});
-    [...inn.children].forEach((k,i)=>k.animate([{opacity:0,transform:"translateY(22px)"},{opacity:1,transform:"none"}],{duration:420,delay:480+i*60,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards",id:"va"}));
+    // a dot grows out of the button to fill the screen, the page fades in over it, then the content settles in.
+    // Only transform and opacity move, which phones draw smoothly.
+    const o=vaFrom(p), b=p.getBoundingClientRect(), inn=p.querySelector(".va-in"), dot=document.createElement("i");
+    dot.className="va-dot"; dot.style.left=(b.left+o.x-30)+"px"; dot.style.top=(b.top+o.y-30)+"px"; document.body.appendChild(dot);
+    dot.animate([{transform:"scale(1)"},{transform:`scale(${(o.r/30).toFixed(2)})`}],{duration:380,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});
+    p.animate([{opacity:0},{opacity:0,offset:.5},{opacity:1}],{duration:440,easing:"linear",id:"va"}).onfinish=()=>dot.remove(); setTimeout(()=>dot.remove(),700);
+    [...inn.children].forEach((k,i)=>k.animate([{opacity:0,transform:"translateY(16px)"},{opacity:1,transform:"none"}],{duration:300,delay:230+i*35,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards",id:"va"}));
   }
   function vaHide(p){
     p=p||va.p; if(!p||p.classList.contains("hidden")) return; clearTimeout(va.closeT); document.body.classList.remove("va-open"); p.classList.remove("typing");
     try{ if(document.activeElement&&p.contains(document.activeElement)) document.activeElement.blur(); }catch(e){}
     const end=()=>p.classList.add("hidden"); if(RMOTION()) return end();
-    const o=vaFrom(p), c=r=>`circle(${r}px at ${o.x}px ${o.y}px)`;
-    p.querySelector(".va-in").animate([{opacity:1},{opacity:0}],{duration:240,fill:"forwards",id:"va"});
-    const a=p.animate([{clipPath:c(o.r)},{clipPath:c(26)}],{duration:340,easing:"cubic-bezier(.5,0,.5,1)",fill:"forwards",id:"va"});
+    const o=vaFrom(p); p.style.transformOrigin=o.x+"px "+o.y+"px";
+    const a=p.animate([{opacity:1,transform:"none"},{opacity:0,transform:"scale(.9)"}],{duration:200,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards",id:"va"});
     a.onfinish=()=>{ end(); p.getAnimations({subtree:true}).forEach(x=>{ if(x.id==="va") x.cancel(); }); };
   }
   document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&vaOpen()&&!$("#modalRoot").innerHTML&&!document.getElementById("pal")){ e.stopPropagation(); va.p.querySelector(".va-x").click(); } });
