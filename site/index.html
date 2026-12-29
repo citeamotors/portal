@@ -174,47 +174,79 @@
   .pill.savepill{background:var(--red);border-color:var(--red);color:#fff;cursor:pointer;font-family:inherit}
   .pill.savepill:active{opacity:.85}
   main#view{padding:24px;max-width:1440px;width:100%}
-  .v-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:56px;height:56px;border-radius:50%;background:var(--black);border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;padding:0}
+  .v-fab{position:fixed;right:16px;bottom:calc(16px + var(--bn,0px) + env(safe-area-inset-bottom));z-index:30;width:56px;height:56px;border-radius:50%;background:var(--black);border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;padding:0}
   .v-fab svg,.v-mic svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
-  body.wo-open .v-fab{bottom:calc(84px + env(safe-area-inset-bottom))}
-  @media (min-width:901px){ .v-fab,body.wo-open .v-fab{right:24px;bottom:24px} }
-  .v-panel{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:31;width:min(420px,calc(100vw - 32px));max-height:55vh;overflow:auto;background:var(--surface,#fff);color:var(--ink);border:1px solid var(--hairline,#ddd);border-top:6px solid var(--black);box-shadow:0 10px 30px rgba(0,0,0,.3);padding:12px 14px}
-  body.wo-open .v-panel{bottom:calc(152px + env(safe-area-inset-bottom))}
-  @media (min-width:901px){ .v-panel,body.wo-open .v-panel{bottom:92px;right:24px} }
+  @media (min-width:901px){ .v-fab{right:24px;bottom:24px} }
   .v-usage{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--hairline,#ddd);font-size:12px;color:var(--graphite,#555)}.v-usage b{font-family:var(--mono,monospace);color:var(--ink)}.v-usage b.red{color:var(--red,#D40000)}
-  .t-deep{display:block;margin:-2px 0 10px auto}.t-msg.deep{border-left:3px solid var(--red,#D40000);padding-left:10px}
-  .v-head{display:flex;align-items:center;gap:10px}.v-head b{font-size:12px;letter-spacing:.2em;text-transform:uppercase}
-  .v-heard{font-size:15px;margin:10px 0;min-height:22px;color:var(--ink)}
-  .v-row{display:flex;gap:10px;align-items:center}
-  .v-mic{flex:none;width:52px;height:52px;border-radius:50%;background:var(--black);border:0;display:grid;place-items:center;cursor:pointer}
-  .v-panel.listening .v-mic{background:var(--red,#D40000);animation:vpulse 1.2s infinite}
-  @keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(212,0,0,.5)}100%{box-shadow:0 0 0 14px rgba(212,0,0,0)}}
-  .v-form{flex:1;display:flex;gap:6px;min-width:0}.v-form input{flex:1;min-width:0;margin:0}
-  .v-log{margin-top:10px;display:flex;flex-direction:column;gap:6px}
-  .v-line{font-size:13.5px;line-height:1.35;padding:6px 8px;border-left:3px solid #2E7D32;background:rgba(46,125,50,.07)}
-  .v-line.ai{border-left-color:var(--black);background:rgba(0,0,0,.05)}.v-ask{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .t-deep{align-self:flex-start}.t-msg.deep{border-color:var(--ink)}
   .v-fab .v-ai{position:absolute;top:-6px;right:-6px;background:#D40000;color:#fff;font:700 10px/1 Montserrat,sans-serif;letter-spacing:.08em;padding:3px 5px;border:2px solid #fff}
-  .t-panel{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:31;width:min(440px,calc(100vw - 32px));height:min(70vh,560px);display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--ink);border:1px solid var(--hairline,#ddd);border-top:6px solid var(--black);box-shadow:0 10px 30px rgba(0,0,0,.3);padding:12px 14px}
-  .t-panel.hidden{display:none}.t-ctx{font-size:12.5px;color:var(--steel);margin:4px 0 8px}
-  .t-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0}
-  .t-msg{white-space:pre-wrap;font-size:14.5px;line-height:1.45;padding:8px 10px;max-width:92%}
-  .t-msg.me{align-self:flex-end;background:var(--black);color:#fff}.t-msg.ai{align-self:flex-start;background:rgba(0,0,0,.06);border-left:3px solid var(--red,#D40000)}
-  .t-row{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.t-row textarea{flex:1;min-height:44px;max-height:110px;resize:none}
-  .t-row .v-mic.on{background:var(--red,#D40000)}
-  @media (min-width:901px){ .t-panel{right:24px;bottom:96px} }
-  .v-line.no{border-left-color:var(--red,#D40000);background:rgba(212,0,0,.07)}
-  .v-help{margin-top:12px;border-top:1px solid var(--hairline,#ddd);padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:13px}
-  .v-help b{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase}.v-help span{color:var(--steel,#666)}
-  @media print{.v-fab,.v-panel{display:none!important}}
+  /* ---- assistant: a full page that opens out of its button (managers: AI assistant, technicians: repair help) ---- */
+  .va{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:38;background:#111;color:var(--ink);overflow:hidden}
+  html[data-theme="dark"] .va{background:var(--red)}
+  .va.hidden{display:none}
+  .va-in{position:absolute;inset:0;background:var(--surface);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .va-in>*{width:100%;max-width:760px;margin-left:auto;margin-right:auto;padding-left:16px;padding-right:16px}
+  .va-head{flex:none;display:flex;align-items:center;gap:10px;min-height:60px}
+  .va-head h2{margin:0;font-size:18px;font-weight:600}
+  .va-x{flex:none;width:44px;height:44px;margin-right:-8px;padding:0;background:none;border:0;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .va-x svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+  .va-wave{flex:none;height:min(30vh,220px);display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.1vw,7px);transition:height .45s var(--spring,ease)}
+  .va-wave i{display:block;width:clamp(5px,1.5vw,9px);height:100%;background:var(--ink);border-radius:2px;transform:scaleY(.06);will-change:transform}
+  .va-wave i.r{background:var(--red)}
+  .va.talked .va-wave{height:64px}
+  .va-live{flex:none;text-align:center;font-size:20px;line-height:1.35;font-weight:600;min-height:54px;padding-top:12px;text-wrap:balance}
+  .va.talked .va-live{font-size:15px;font-weight:500;color:var(--steel);min-height:30px;padding-top:6px}
+  .va-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding-top:12px;padding-bottom:12px}
+  .va-log>:first-child{margin-top:auto}
+  .va:not(.talked) .va-log>:first-child{margin-top:0}
+  .v-line,.t-msg{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px;line-height:1.45;padding:10px 13px;max-width:88%;border-radius:4px;align-self:flex-start;background:var(--paper);border:1px solid var(--hairline)}
+  .v-line.me,.t-msg.me{align-self:flex-end;background:var(--ink);border-color:var(--ink);color:var(--surface)}
+  .v-line.ok{background:none;border-color:transparent;padding:2px 0;font-size:14px;color:var(--green);font-weight:600}
+  .v-line.no{background:rgba(212,0,0,.06);border-color:rgba(212,0,0,.3)}
+  .va-anim>*{animation:vaMsg .28s var(--spring,ease) both}
+  @keyframes vaMsg{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .v-ask{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  .va-try{flex:none;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));padding-bottom:12px}
+  .va-try button{min-height:46px;padding:10px 13px;text-align:left;font:inherit;font-size:14.5px;color:var(--ink);background:var(--paper);border:1px solid var(--hairline);cursor:pointer}
+  .va-try button:active{background:var(--hairline)}
+  .va.talked .va-try{display:none}
+  .va-row{flex:none;display:flex;gap:8px;align-items:center;padding-top:8px;padding-bottom:12px}
+  .va-row form{flex:1;display:flex;gap:8px;min-width:0}
+  .va-row input,.va-row textarea{flex:1;min-width:0;margin:0;min-height:50px;font-size:16px}
+  .va-row textarea{max-height:110px;resize:none;padding-top:14px}
+  .va-row .btn{min-height:50px;flex:none}
+  .v-mic{flex:none;width:50px;height:50px;background:var(--red);border:0;display:grid;place-items:center;cursor:pointer;padding:0}
+  .va.listening .v-mic{animation:vpulse 1.2s infinite}
+  @keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(212,0,0,.5)}100%{box-shadow:0 0 0 14px rgba(212,0,0,0)}}
+  .v-help{flex:none;max-height:46vh;overflow:auto;display:grid;gap:10px;font-size:14px;padding-top:4px;padding-bottom:14px;border-bottom:1px solid var(--hairline)}
+  .v-help:not(.hidden){flex:1 1 auto;max-height:none;min-height:0}.v-help:not(.hidden)~:is(.va-wave,.va-live,.va-try,.va-log){display:none}
+  .v-help.hidden{display:none}.v-help b{display:block;font-weight:600}.v-help span{color:var(--steel)}
+  .va .v-usage{flex:none;margin-top:0;padding-top:8px;padding-bottom:8px}
+  .t-ctx{flex:none;font-size:13.5px;color:var(--steel);text-align:center}
+  body.va-open{overflow:hidden}
+  @media (max-width:900px){ body.wo-open .v-fab{bottom:calc(84px + var(--bn,0px) + env(safe-area-inset-bottom))} }
+  /* ---- phone navigation bar: up to five buttons ---- */
+  .bnav{display:none}
   @media (max-width:900px){
-    #topNew{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:56px;height:56px;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);display:grid;place-items:center}
-    #topNew.hidden{display:none}
-    #topNew span:first-child{font-size:30px!important;font-weight:300;line-height:1;margin-top:-3px}
-    #topNew .lbl{display:none}
-    body.wo-open #topNew{bottom:calc(84px + env(safe-area-inset-bottom))}
-    #app.nav-open #topNew{display:none}
-    main#view{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+    body{--bn:60px}
+    .bnav{position:fixed;left:0;right:0;bottom:0;z-index:29;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--surface);border-top:1px solid var(--hairline);padding-bottom:env(safe-area-inset-bottom);-webkit-user-select:none;user-select:none}
+    .bnav button{position:relative;height:60px;min-width:0;padding:0 2px 9px;background:none;border:0;font:inherit;color:var(--steel);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    .bnav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--spring,ease)}
+    .bnav button:active svg{transform:scale(.86)}
+    .bnav span{font-size:11px;font-weight:600;line-height:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .bnav button.on{color:var(--ink)}
+    .bnav button.on::before{content:"";position:absolute;top:-1px;left:50%;width:32px;height:3px;margin-left:-16px;background:var(--red)}
+    .bnav .bn-new svg{width:46px;height:32px;padding:5px 12px;background:var(--red);color:#fff;border-radius:4px;stroke-width:2.6}
+    .bnav .bn-new{color:var(--ink);gap:4px}
+    .bnav .bn-c{position:absolute;top:5px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-style:normal;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+    .bnav .bn-c:empty{display:none}
+    #topNew{display:none!important}
+    body.bn-hasmore .menu-btn{display:none}
+    main#view,body.wo-open main#view{padding-bottom:calc(96px + var(--bn) + env(safe-area-inset-bottom))!important}
   }
+  body.bcam-open .bnav,body.va-open .bnav,body.va-open .v-fab,body.va-open .ntf-toast{visibility:hidden}
+  @media (prefers-reduced-motion:reduce){ .va-anim>*,.va.listening .v-mic{animation:none} .va-wave,.bnav svg{transition:none} }
+  @media print{.v-fab,.va,.bnav{display:none!important}}
   .scanbig{width:100%;min-height:58px;font-size:17px;font-weight:700;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0 10px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
   .scanbig svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
   .scan2{margin-top:0}
@@ -1073,15 +1105,15 @@
     .job{flex-wrap:wrap;gap:10px;padding:12px}
     .job>div{min-width:0;flex:1 1 200px}
     /* work order: sticky total + save at the bottom */
-    .m-savebar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:8;align-items:center;justify-content:space-between;gap:12px;background:var(--black);color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
-    .m-savebar small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#bbb}
+    .m-savebar{display:flex;position:fixed;left:0;right:0;bottom:calc(var(--bn,0px) + env(safe-area-inset-bottom));z-index:8;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);color:var(--ink);padding:10px 14px}
+    .m-savebar small{display:block;font-size:12px;color:var(--steel)}
     .m-savebar b{font-family:var(--mono);font-size:20px}
     .m-savebar .btn{min-width:120px}
     .ro-layout{padding-bottom:70px}
     /* dialogs open as a bottom sheet */
     .modal-bg{place-items:end center;padding:0}
     .modal{max-width:none;max-height:92vh;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
-    .toast{bottom:calc(84px + env(safe-area-inset-bottom));max-width:90vw}
+    .toast{bottom:calc(84px + var(--bn,0px) + env(safe-area-inset-bottom));max-width:90vw}
     /* login */
     .login-hero{min-height:180px}
   }
@@ -1269,7 +1301,7 @@
   .ntf-toast{position:fixed;right:16px;bottom:16px;width:360px;max-width:calc(100vw - 24px);z-index:70;margin:0;box-shadow:0 14px 34px rgba(0,0,0,.22);animation:ntfIn .25s ease-out}
   @keyframes ntfIn{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
   @media (prefers-reduced-motion:reduce){.ntf-toast{animation:none}}
-  @media (max-width:700px){.ntf-panel{top:56px;right:8px;left:8px;width:auto;max-height:calc(100vh - 70px)}.ntf-toast{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom))}}
+  @media (max-width:700px){.ntf-panel{top:56px;right:8px;left:8px;width:auto;max-height:calc(100vh - 70px)}.ntf-toast{left:8px;right:8px;width:auto;bottom:calc(8px + var(--bn,0px) + env(safe-area-inset-bottom))}}
   /* inventory */
   .inv-cats{flex-wrap:wrap}
   @media (min-width:901px){.inv-tbl{table-layout:fixed;width:100%}.inv-tbl th:nth-child(1){width:34%}.inv-tbl th:nth-child(2){width:13%}.inv-tbl th:nth-child(3){width:15%}.inv-tbl th:nth-last-child(1){width:auto}}
@@ -1956,6 +1988,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     </header>
     <div id="alertBar" class="alert-bar hidden" role="status" aria-live="polite"></div>
     <main id="view"></main>
+    <nav class="bnav no-print" id="bnav" aria-label="Main"></nav>
   </div>
 </section>
 
@@ -2456,7 +2489,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const bar=()=>el||(el=Object.assign(document.createElement("div"),{id:"ptr"}),document.body.appendChild(el),el);
     const atTop=()=>(window.scrollY||document.documentElement.scrollTop||0)<=0;
     addEventListener("touchstart",e=>{ const navOpen=$("#app")&&$("#app").classList.contains("nav-open");
-      y0=(!busy&&me&&!navOpen&&atTop()&&e.touches.length===1&&!$("#modalRoot").children.length)?e.touches[0].clientY:null; x0=y0==null?0:e.touches[0].clientX; dy=0; locked=false; },{passive:true});
+      y0=(!busy&&me&&!navOpen&&!document.body.classList.contains("va-open")&&atTop()&&e.touches.length===1&&!$("#modalRoot").children.length)?e.touches[0].clientY:null; x0=y0==null?0:e.touches[0].clientX; dy=0; locked=false; },{passive:true});
     addEventListener("touchmove",e=>{ if(y0==null) return; const mx=e.touches[0].clientX-x0, my=e.touches[0].clientY-y0;
       // one gesture does one thing: a sideways swipe (menu) never also refreshes
       if(!locked){ if(Math.abs(mx)<10&&Math.abs(my)<10) return; if(Math.abs(mx)>=Math.abs(my)*0.8||my<0||$("#app").classList.contains("nav-open")){ y0=null; bar().className=""; return; } locked=true; }
@@ -2795,14 +2828,14 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     if(me) try{ await Promise.race([sb.from("app_activity").insert({user_id:me.id,session_id:actSession,kind:"logout",detail:"",user_agent:navigator.userAgent.slice(0,300)}),new Promise(r=>setTimeout(r,1500))]); }catch(e){}
     await Promise.race([pushOff(),new Promise(r=>setTimeout(r,1500))]);
     loggingOut=true; try{ if(channel) sb.removeChannel(channel); channel=null; await sb.auth.signOut({scope:"local"}); }catch(e){} loggingOut=false; hideSignedOut();
-    me=null; lastPw=""; clearInterval(tick); clearInterval(chromeTick); $("#app").classList.add("hidden"); $("#login").classList.remove("hidden"); resetLoginForm(); bindLoginForm();
+    document.body.classList.remove("va-open","bn-hasmore"); me=null; lastPw=""; clearInterval(tick); clearInterval(chromeTick); $("#app").classList.add("hidden"); $("#login").classList.remove("hidden"); resetLoginForm(); bindLoginForm();
   }
   /* Swipe from the left edge to open the menu on phones; swipe left to close it. */
   (function(){
     const app=$("#app"), side=document.querySelector(".sidebar"), EDGE=28;
     let sx=0, sy=0, mode=null, w=0, dx=0, decided=false;
     const small=()=>window.innerWidth<=900;
-    const blocked=()=>!me || $("#modalRoot").innerHTML || document.querySelector("[data-vin-scanner]");
+    const blocked=()=>!me || document.body.classList.contains("va-open") || $("#modalRoot").innerHTML || document.querySelector("[data-vin-scanner]");
     document.addEventListener("touchstart", e=>{
       mode=null; decided=false; dx=0;
       if(!small() || e.touches.length!==1 || blocked()) return;
@@ -2890,8 +2923,9 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       `<button data-tab="${k}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${TITLES[k]}</span>${k==="leads"?'<span class="count red hidden" id="leadCount"></span>':""}${k==="wip"?'<span class="count" id="wipCount"></span>':""}${k==="parts"?'<span class="count red hidden" id="partsCount"></span>':""}${k==="inbox"?'<span class="count red hidden" id="msgCount"></span>':""}</button>`).join("")).join("");
     $("#tabs").onclick = e=>{ const b=e.target.closest("button"); if(b){ if(b.dataset.tab==="team") viewTeam.open=null; show(b.dataset.tab); $("#app").classList.remove("nav-open"); } };
     $("#menuBtn").onclick = ()=>$("#app").classList.toggle("nav-open");
+    bnSetup(groups.flatMap(g=>g[1]),mgr);
     $("#app").classList.remove("nav-open"); document.querySelector(".topbar").classList.remove("search-open");
-    document.querySelector(".main").onclick = e=>{ if($("#app").classList.contains("nav-open") && !e.target.closest("#menuBtn")){ e.preventDefault(); e.stopPropagation(); $("#app").classList.remove("nav-open"); } };
+    document.querySelector(".main").onclick = e=>{ if($("#app").classList.contains("nav-open") && !e.target.closest("#menuBtn,.bn-more")){ e.preventDefault(); e.stopPropagation(); $("#app").classList.remove("nav-open"); } };
     $("#gsearch").classList.toggle("hidden", false);
     $("#topNew").classList.toggle("hidden", !mgr||!can("create"));
     askLocationEarly();
@@ -2917,6 +2951,35 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     else if(wm && db.jobs.some(j=>j.id===wm[1])) openWorksheet(wm[1]);
     else { setRoute.first=true; if(!goRoute(location.hash)) show(mgr?"today":homeTab()); setRoute.first=false; }
     if(mgr){ setTimeout(()=>qboSync(null,true),4000); setInterval(()=>{ if(document.visibilityState==="visible") qboSync(null,true); },180000); }
+  }
+  // phone navigation bar. Managers: four everyday spots plus More (the full menu). Technicians: their own pages.
+  // Built only from pages this person already has in the menu, never more than five.
+  const BN_LABEL={today:"Today",wip:"Cars",calendar:"Calendar",customers:"Customers",board:"Techs",inbox:"Messages",parts:"Parts",clock:"Clock",jobs:"My jobs",bodyjobs:"My jobs",training:"Training",timesheets:"Hours",team:"Team"};
+  function bnSetup(keys,mgr){
+    const el=$("#bnav"), has=k=>keys.includes(k), canNew=mgr&&can("create"), I=x=>`<svg viewBox="0 0 24 24" aria-hidden="true">${x}</svg>`;
+    let pages, more=false;
+    if(mgr){ const left=canNew?3:4; pages=["today","wip","calendar","customers","inbox","jobs","parts","clock","training"].filter(has).slice(0,left); more=true; }
+    else { pages=keys.slice(); if(pages.length>5){ pages=pages.slice(0,4); more=true; } }
+    const b=pages.map(k=>`<button type="button" data-bn="${k}">${I(ICONS[k])}<span>${BN_LABEL[k]||TITLES[k]}</span><i class="bn-c"></i></button>`);
+    if(canNew) b.splice(Math.min(2,b.length),0,`<button type="button" class="bn-new" aria-label="New work order">${I('<path d="M12 5v14M5 12h14"/>')}<span>New</span></button>`);
+    if(more) b.push(`<button type="button" class="bn-more" aria-label="More pages">${I('<path d="M3 6h18M3 12h18M3 18h18"/>')}<span>More</span><i class="bn-c"></i></button>`);
+    el.innerHTML=b.join(""); document.body.classList.toggle("bn-hasmore",more);
+    el.onclick=e=>{ const t=e.target.closest("button"); if(!t) return; const app=$("#app");
+      if(t.classList.contains("bn-more")){ app.classList.toggle("nav-open"); return; }
+      if(app.classList.contains("nav-open")) return;
+      if(t.classList.contains("bn-new")){ $("#topNew").click(); return; }
+      show(t.dataset.bn); };
+    if(bnSetup.mo) bnSetup.mo.disconnect();
+    bnSetup.mo=new MutationObserver(bnSync); bnSetup.mo.observe($("#tabs"),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class"]});
+    bnSync();
+  }
+  // highlight and red counts follow the side menu
+  function bnSync(){
+    const el=$("#bnav"); if(!el) return; const on=document.querySelector("#tabs button.on"), cur=on&&on.dataset.tab; let hit=false, rest=0;
+    const n=b=>{ const c=b.querySelector(".count.red:not(.hidden)"); return c?parseInt(c.textContent,10)||0:0; }, put=(b,v)=>{ const c=b&&b.querySelector(".bn-c"), t=v?(v>99?"99+":String(v)):""; if(c&&c.textContent!==t) c.textContent=t; };
+    const inBar=new Set(); el.querySelectorAll("[data-bn]").forEach(b=>{ const k=b.dataset.bn; inBar.add(k); const is=k===cur; hit=hit||is; b.classList.toggle("on",is); if(is) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+    document.querySelectorAll("#tabs button[data-tab]").forEach(t=>{ if(inBar.has(t.dataset.tab)) put(el.querySelector(`[data-bn="${t.dataset.tab}"]`),n(t)); else rest+=n(t); });
+    const m=el.querySelector(".bn-more"); if(m){ m.classList.toggle("on",!hit); put(m,rest); }
   }
   function updateChrome(){
     if(!me) return;
@@ -10499,22 +10562,72 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   function vSplit(s){
     return vDigits(s).split(/\s*(?:,\s*)?\b(?:and then|then|also|next)\b\s*|\s+and\s+(?=(?:add|labor|part|mark|save|send|text|note|mileage|vin|assign|record|deposit|discount|concern|status)\b)/).map(x=>x.trim()).filter(Boolean);
   }
-  function vSay(t){ try{ if(!window.speechSynthesis||localStorage.getItem("citea-voice-mute")==="1") return; const u=new SpeechSynthesisUtterance(t.replace(/\$/g,"")); u.rate=1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){} }
+  function vSay(t){ try{ if(!window.speechSynthesis||localStorage.getItem("citea-voice-mute")==="1") return; const u=new SpeechSynthesisUtterance(t.replace(/\$/g,"")); u.rate=1.05; u.onstart=()=>{ if(va.mode==="idle") vaMode("talk"); }; u.onend=u.onerror=()=>{ if(va.mode==="talk") vaMode("idle"); }; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){} }
   function vShowHelp(){
     const p=$("#vPanel"); if(!p) return; p.querySelector(".v-help").innerHTML=VOICE_HELP.map(([h,x])=>`<div><b>${h}</b><span>${x}</span></div>`).join(""); p.querySelector(".v-help").classList.remove("hidden");
   }
-  function vLog(ok,msg){ const l=$("#vLog"); if(!l) return; const d=document.createElement("div"); d.className="v-line "+(ok?"ok":"no"); d.textContent=(ok?"\u2713 ":"\u26a0 ")+msg; l.prepend(d); while(l.children.length>4) l.lastChild.remove(); return d; }
+  function vLog(ok,msg){ const d=document.createElement("div"); d.className="v-line "+(ok?"ok":"no"); d.textContent=(ok?"\u2713 ":"")+msg; return vaAdd($("#vLog"),d); }
+  /* ---------- assistant page shell: opens as a full page out of its button, with a moving bar wave ---------- */
+  const VA_X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>', VA_MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  const va={mode:"idle",amp:.1,kick:0,raf:0,p:null,fab:null};
+  const VA_N=23;
+  const vaWave=()=>'<div class="va-wave" aria-hidden="true">'+Array.from({length:VA_N},(_,i)=>`<i${i===(VA_N-1)/2?' class="r"':""}></i>`).join("")+'</div>';
+  function vaMode(m){ va.mode=m; }
+  function vaTick(now){
+    const p=va.p; if(!p||p.classList.contains("hidden")){ va.raf=0; return; }
+    const t=now/1000, mid=(VA_N-1)/2, want={idle:.16,listen:.55,think:.3,talk:.45}[va.mode]||.16;
+    va.amp+=(want+va.kick*.5-va.amp)*.12; va.kick*=.93;
+    p.querySelectorAll(".va-wave i").forEach((b,i)=>{ const d=Math.abs(i-mid)/mid, env=Math.pow(1-d*.86,1.35); let v;
+      if(va.mode==="think"){ const c=((t*.9)%1.4)*(VA_N+8)-6; v=.1+.75*Math.exp(-Math.pow((i-c)/2.6,2)); }   // a pulse that sweeps across
+      else { const sp=va.mode==="idle"?1.5:va.mode==="listen"?6.5:5; v=va.amp*env*(1+.55*Math.sin(t*sp+i*.72)+.4*Math.sin(t*sp*1.7-i*1.13)); }
+      b.style.transform="scaleY("+Math.max(.035,Math.min(1,v)).toFixed(3)+")"; });
+    va.raf=requestAnimationFrame(vaTick);
+  }
+  function vaFit(){ const p=va.p, vv=window.visualViewport; if(!p||!vv) return; p.style.height=vv.height+"px"; p.style.top=vv.offsetTop+"px"; }   // stay above the phone keyboard
+  if(window.visualViewport){ visualViewport.addEventListener("resize",()=>vaFit()); visualViewport.addEventListener("scroll",()=>vaFit()); }
+  function vaFrom(p){ const f=va.fab&&va.fab.getBoundingClientRect(), b=p.getBoundingClientRect(); const x=f&&f.width?f.left+f.width/2-b.left:b.width-44, y=f&&f.width?f.top+f.height/2-b.top:b.height-60;
+    return {x,y,r:Math.hypot(Math.max(x,b.width-x),Math.max(y,b.height-y))+8}; }
+  const vaOpen=()=>!!va.p&&!va.p.classList.contains("hidden");
+  function vaShow(p,fab){
+    clearTimeout(va.closeT); va.p=p; va.fab=fab; p.classList.remove("hidden"); p.getAnimations({subtree:true}).forEach(a=>{ if(a.id==="va") a.cancel(); });
+    document.body.classList.add("va-open"); vaFit(); vaMode("idle"); va.kick=1;
+    if(RMOTION()){ p.querySelectorAll(".va-wave i").forEach((b,i)=>{ b.style.transform="scaleY("+(.12+.5*Math.pow(1-Math.abs(i-(VA_N-1)/2)/((VA_N-1)/2),1.4)).toFixed(2)+")"; }); return; }
+    if(!va.raf) va.raf=requestAnimationFrame(vaTick);
+    // a black circle grows out of the button, the page follows right behind it, then the content settles in
+    const o=vaFrom(p), c=r=>`circle(${r}px at ${o.x}px ${o.y}px)`, ez="cubic-bezier(.6,.05,.2,1)", inn=p.querySelector(".va-in");
+    p.animate([{clipPath:c(26)},{clipPath:c(o.r)}],{duration:760,easing:ez,id:"va"});
+    inn.animate([{clipPath:c(0)},{clipPath:c(o.r)}],{duration:780,delay:170,easing:ez,fill:"backwards",id:"va"});
+    [...inn.children].forEach((k,i)=>k.animate([{opacity:0,transform:"translateY(22px)"},{opacity:1,transform:"none"}],{duration:420,delay:480+i*60,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards",id:"va"}));
+  }
+  function vaHide(p){
+    p=p||va.p; if(!p||p.classList.contains("hidden")) return; clearTimeout(va.closeT); document.body.classList.remove("va-open");
+    try{ if(document.activeElement&&p.contains(document.activeElement)) document.activeElement.blur(); }catch(e){}
+    const end=()=>p.classList.add("hidden"); if(RMOTION()) return end();
+    const o=vaFrom(p), c=r=>`circle(${r}px at ${o.x}px ${o.y}px)`;
+    p.querySelector(".va-in").animate([{opacity:1},{opacity:0}],{duration:240,fill:"forwards",id:"va"});
+    const a=p.animate([{clipPath:c(o.r)},{clipPath:c(26)}],{duration:340,easing:"cubic-bezier(.5,0,.5,1)",fill:"forwards",id:"va"});
+    a.onfinish=()=>{ end(); p.getAnimations({subtree:true}).forEach(x=>{ if(x.id==="va") x.cancel(); }); };
+  }
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&vaOpen()&&!$("#modalRoot").innerHTML&&!document.getElementById("pal")){ e.stopPropagation(); va.p.querySelector(".va-x").click(); } });
+  function vaAdd(l,d){ if(!l) return null; const p=l.closest(".va"); if(p) p.classList.add("talked"); l.classList.add("va-anim"); l.appendChild(d); while(l.children.length>80) l.firstChild.remove(); l.scrollTop=l.scrollHeight; setTimeout(()=>{ l.scrollTop=l.scrollHeight; },480); return d; }
+  // after it does something on a page, fold away so the result can be seen. Stays open for answers, problems, or if they've started on the next thing.
+  function vaDone(cmds){
+    if(cmds&&cmds.length&&cmds.every(c=>/total|balance|how much|help/i.test(c))) return;
+    clearTimeout(va.closeT); const p=va.p;
+    const go=()=>{ if(!vaOpen()||va.p!==p||vOn||($("#vText")&&$("#vText").value.trim())) return; vaHide(p); };
+    if($("#modalRoot").innerHTML) go(); else va.closeT=setTimeout(go,1300);
+  }
   // ---- AI: understands plain speech, looks things up with this person's access, then runs the normal commands ----
   const ai={off:false,hist:[]};
   const AI_ASK=/\b(record payment|deposit|text|send for approval|mark|discount|remove|assign)\b/i; // money, customer texts and status changes wait for a tap
   function aiWo(){ if(!woCtl) return null; try{ woCtl.pull(); }catch(e){} const j=woCtl.j||{}, c=custOf(j)||{}; let total=null; try{ total=woTotals(j).total; }catch(e){}
     return {number:j.number||null,customer:c.name||j._cName||"",vehicle:vehOf(j),status:j.status,concern:j.title,mileage:j.mileage,labor:(j.labor||[]).slice(0,20),parts:(j.parts||[]).slice(0,30),total}; }
-  function aiLine(text){ const l=$("#vLog"); if(!l) return null; const d=document.createElement("div"); d.className="v-line ai"; d.textContent=text; l.prepend(d); while(l.children.length>4) l.lastChild.remove(); return d; }
-  async function aiRun(cmds){ for(const c of cmds){ try{ const [ok,msg]=await vRun(c); vLog(ok,msg); if(!ok) return; }catch(e){ vLog(false,e.message||String(e)); return; } } }
+  function aiLine(text,cls){ const d=document.createElement("div"); d.className="v-line "+(cls||"ai"); d.textContent=text; return vaAdd($("#vLog"),d); }
+  async function aiRun(cmds){ for(const c of cmds){ try{ const [ok,msg]=await vRun(c); vLog(ok,msg); if(!ok) return; }catch(e){ vLog(false,e.message||String(e)); return; } } vaDone(cmds); }
   async function aiHandle(text){
-    const wait=aiLine("Thinking\u2026");
+    vaMode("think"); $("#vHeard").textContent="Thinking\u2026";
     let r=null; try{ const {data,error}=await sb.functions.invoke("ai-assist",{body:{text,page:tab,wo:aiWo(),history:ai.hist,today:todayStr()}}); if(error) throw error; r=data; }catch(e){ r={error:"network"}; }
-    if(wait) wait.remove(); aiUsage();
+    vaMode("idle"); $("#vHeard").textContent=""; aiUsage();
     if(r&&r.error==="not_configured"){ ai.off=true; return false; }
     if(!r||r.error){ vLog(false,"The AI couldn't answer right now, so I used the basic commands."); return false; }
     const cmds=(r.commands||[]).filter(Boolean);
@@ -10532,10 +10645,11 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   }
   async function vHandle(text){
     text=String(text||"").trim(); if(!text) return;
-    $("#vHeard").textContent="\u201c"+text+"\u201d";
+    clearTimeout(va.closeT); $("#vHeard").textContent=""; { const h=document.querySelector("#vPanel .v-help"); h&&h.classList.add("hidden"); } aiLine(text,"me");
     if(!ai.off&&await aiHandle(text)) return;
     const parts=/^(?:start|create|make|open|write up|do)?\s*(?:a\s+)?new\s+(?:work order|ticket|repair order|ro|job)\b|^(?:new|book|schedule|make|set up|add)\s+(?:an?\s+)?(?:appointment|appt)\b/i.test(vDigits(text)) ? [vDigits(text)] : vSplit(text);
-    for(const p of parts){ try{ const [ok,msg]=await vRun(p); vLog(ok,msg); } catch(e){ vLog(false,e.message||String(e)); } }
+    let good=true; for(const p of parts){ try{ const [ok,msg]=await vRun(p); vLog(ok,msg); if(!ok) good=false; } catch(e){ good=false; vLog(false,e.message||String(e)); } }
+    if(good) vaDone(parts);
   }
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   let vRec=null, vOn=false;
@@ -10544,28 +10658,34 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     if(vOn){ try{ vRec.stop(); }catch(e){} return; }
     vRec=new SR(); vRec.lang="en-US"; vRec.interimResults=true; vRec.continuous=false; vRec.maxAlternatives=1;
     let finalT="", lastT="";
-    vRec.onstart=()=>{ vOn=true; $("#vPanel").classList.add("listening"); $("#vHeard").textContent="Listening\u2026"; };
-    vRec.onresult=e=>{ let t=""; for(let i=0;i<e.results.length;i++){ t+=e.results[i][0].transcript; if(e.results[i].isFinal) finalT=t; } lastT=t; $("#vHeard").textContent=t; };
+    vRec.onstart=()=>{ vOn=true; clearTimeout(va.closeT); vaMode("listen"); $("#vPanel").classList.add("listening"); $("#vHeard").textContent="Listening\u2026"; };
+    vRec.onresult=e=>{ let t=""; for(let i=0;i<e.results.length;i++){ t+=e.results[i][0].transcript; if(e.results[i].isFinal) finalT=t; } lastT=t; va.kick=1; $("#vHeard").textContent=t; };
     vRec.onerror=e=>{ if(e.error==="not-allowed"||e.error==="service-not-allowed") vLog(false,"Microphone is blocked. Allow it for this site in Settings, or type below."); else if(e.error!=="no-speech"&&e.error!=="aborted") vLog(false,"Listening stopped ("+e.error+")."); };
-    vRec.onend=()=>{ vOn=false; $("#vPanel").classList.remove("listening"); const t=finalT||lastT; if(t) vHandle(t); else if(/Listening/.test($("#vHeard").textContent)) $("#vHeard").textContent="Tap the mic and talk."; };
+    vRec.onend=()=>{ vOn=false; if(!$("#vPanel")) return; if(va.mode==="listen") vaMode("idle"); $("#vPanel").classList.remove("listening"); if(!vaOpen()) return; const t=finalT||lastT; if(t) vHandle(t); else if(/Listening/.test($("#vHeard").textContent)) $("#vHeard").textContent="Tap the mic and talk."; };
     try{ vRec.start(); }catch(e){ vLog(false,"Couldn't start the mic."); }
   }
   function vOpen(){
     let p=$("#vPanel");
     if(!p){
-      p=document.createElement("div"); p.id="vPanel"; p.className="v-panel";
-      p.innerHTML=`<div class="v-head"><b>AI assistant</b><span class="spacer"></span><button class="linkbtn" id="vHelpBtn" type="button">What can I say?</button><button class="x" id="vClose" aria-label="Close">\u00d7</button></div>
-        <div class="v-heard" id="vHeard">Tap the mic and tell me what you need.</div>
-        <div class="v-row"><button class="v-mic" id="vMic" type="button" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-          <form id="vForm" class="v-form"><input id="vText" placeholder="Or type what you need\u2026" autocomplete="off" enterkeyhint="go"><button class="btn sm" type="submit">Go</button></form></div>
-        <div class="v-log" id="vLog"></div><div class="v-help hidden"></div><div class="v-usage hidden" id="vUsage"></div>`;
+      p=document.createElement("div"); p.id="vPanel"; p.className="va hidden no-print"; p.setAttribute("role","dialog"); p.setAttribute("aria-label","Assistant");
+      const tries=["What\u2019s waiting on parts?","How many cars are open?","New work order","Who\u2019s on the calendar today?"];
+      p.innerHTML=`<div class="va-in"><div class="va-head"><h2>Assistant</h2><span class="spacer"></span><button class="linkbtn" id="vHelpBtn" type="button">What can I say?</button><button class="va-x" id="vClose" type="button" aria-label="Close">${VA_X}</button></div>
+        <div class="v-help hidden"></div>
+        ${vaWave()}<div class="va-live" id="vHeard" aria-live="polite">Tap the mic and tell me what you need.</div>
+        <div class="va-log" id="vLog"></div>
+        <div class="va-try">${tries.map(t=>`<button type="button">${t}</button>`).join("")}</div>
+        <div class="va-row"><button class="v-mic" id="vMic" type="button" aria-label="Talk">${VA_MIC}</button>
+          <form id="vForm"><input id="vText" placeholder="Type what you need" autocomplete="off" enterkeyhint="go" aria-label="Type what you need"><button class="btn" type="submit">Send</button></form></div>
+        <div class="v-usage hidden" id="vUsage"></div></div>`;
+      p.querySelector("#vHeard").textContent=SR?"Tap the mic and tell me what you need.":"Tell me what you need.";
       document.body.appendChild(p);
-      p.querySelector("#vClose").onclick=()=>{ p.classList.add("hidden"); try{ vRec&&vRec.stop(); }catch(e){} };
+      p.querySelectorAll(".va-try button").forEach(b=>b.onclick=()=>{ try{ if(vOn&&vRec) vRec.abort(); }catch(_){} vHandle(b.textContent); });
+      p.querySelector("#vClose").onclick=()=>{ try{ vRec&&vRec.abort(); }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} vaHide(p); };
       p.querySelector("#vMic").onclick=vListen;
       p.querySelector("#vHelpBtn").onclick=()=>{ const h=p.querySelector(".v-help"); if(h.classList.contains("hidden")) vShowHelp(); else h.classList.add("hidden"); };
       p.querySelector("#vForm").onsubmit=e=>{ e.preventDefault(); try{ if(vOn&&vRec) vRec.abort(); }catch(_){} const i=$("#vText"); const t=i.value; i.value=""; vHandle(t); };
     }
-    p.classList.remove("hidden"); aiUsage();
+    vaShow(p,$("#vFab")); aiUsage();
   }
   // AI credit: tokens used since the last top-up and what's left (managers only; the database checks this too)
   async function aiUsage(){
@@ -10600,13 +10720,13 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     if(fin.length) L.push("Inspection findings: "+fin.join(" / "));
     return {text:L.join("\n"),label:vehOf(j)||""};
   }
-  function techAiMsg(cls,text){ const l=$("#tLog"); if(!l) return null; const d=document.createElement("div"); d.className="t-msg "+cls; d.textContent=text; l.appendChild(d); l.scrollTop=l.scrollHeight; return d; }
+  function techAiMsg(cls,text){ const l=$("#tLog"); if(!l) return null; const d=document.createElement("div"); d.className="t-msg "+cls; d.textContent=text; return vaAdd(l,d); }
   async function techAiAsk(text,deep,hist){
     text=String(text||"").trim(); if(!text||techAi.busy) return;
     const before=hist||techAi.hist.slice();
-    techAi.busy=true; if(!deep) techAiMsg("me",text); const wait=techAiMsg("ai",deep?"Thinking harder about this one\u2026":"Thinking\u2026"), ctx=techJobCtx();
+    techAi.busy=true; if(!deep) techAiMsg("me",text); const wait=techAiMsg("ai",deep?"Thinking harder about this one\u2026":"Thinking\u2026"), ctx=techJobCtx(); vaMode("think");
     let r=null; try{ const {data,error}=await sb.functions.invoke("tech-assist",{body:{text,job:ctx.text,history:before,deep:!!deep}}); if(error) throw error; r=data; }catch(e){ r={error:"network"}; }
-    techAi.busy=false;
+    techAi.busy=false; vaMode("idle");
     if(r&&r.error==="deep_limit"){
       wait.textContent="You've used today's \u201cthink harder\u201d questions. Regular questions still work. You can ask your manager for more.";
       const rq=document.createElement("button"); rq.type="button"; rq.className="btn ghost sm t-deep"; rq.textContent="Request more think harder";
@@ -10625,50 +10745,52 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const l=$("#tLog"); if(l) l.scrollTop=l.scrollHeight;
   }
   function techAiListen(){
-    const b=$("#tMic"); if(!SR){ toast("This phone can't listen. Type your question."); $("#tText").focus(); return; }
+    if(!SR){ toast("This phone can't listen. Type your question."); $("#tText").focus(); return; }
     if(techAi.on){ try{ techAi.rec.stop(); }catch(e){} return; }
     const rec=new SR(); techAi.rec=rec; rec.lang="en-US"; rec.interimResults=true; rec.continuous=false; let last="";
-    rec.onstart=()=>{ techAi.on=true; b&&b.classList.add("on"); };
-    rec.onresult=e=>{ let s=""; for(let i=0;i<e.results.length;i++) s+=e.results[i][0].transcript; last=s; $("#tText").value=s; };
+    rec.onstart=()=>{ techAi.on=true; vaMode("listen"); const p=$("#tPanel"); p&&p.classList.add("listening"); };
+    rec.onresult=e=>{ let s=""; for(let i=0;i<e.results.length;i++) s+=e.results[i][0].transcript; last=s; va.kick=1; $("#tText").value=s; };
     rec.onerror=e=>{ if(e.error==="not-allowed"||e.error==="service-not-allowed") toast("Microphone is blocked for this site. Type your question."); };
-    rec.onend=()=>{ techAi.on=false; b&&b.classList.remove("on"); const v=$("#tText"); if(v&&last.trim()){ const q=v.value; v.value=""; techAiAsk(q); } };
+    rec.onend=()=>{ techAi.on=false; if(va.mode==="listen") vaMode("idle"); const p=$("#tPanel"); p&&p.classList.remove("listening"); const v=$("#tText"); if(v&&vaOpen()&&last.trim()){ const q=v.value; v.value=""; techAiAsk(q); } };
     try{ rec.start(); }catch(e){}
   }
   function techAiOpen(){
     let p=$("#tPanel");
     if(!p){
-      p=document.createElement("div"); p.id="tPanel"; p.className="t-panel no-print";
-      p.innerHTML=`<div class="v-head"><b>Repair help</b><span class="spacer"></span><button class="x" id="tClose" aria-label="Close" type="button">\u00d7</button></div>
-        <div class="t-ctx" id="tCtx"></div><div class="t-log" id="tLog"></div>
-        <div class="t-row"><button class="v-mic" id="tMic" type="button" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-          <textarea id="tText" rows="1" placeholder="Ask about this car or a repair\u2026" enterkeyhint="send"></textarea><button class="btn sm" id="tSend" type="button">Ask</button></div>`;
+      p=document.createElement("div"); p.id="tPanel"; p.className="va hidden no-print"; p.setAttribute("role","dialog"); p.setAttribute("aria-label","Repair help");
+      p.innerHTML=`<div class="va-in"><div class="va-head"><h2>Repair help</h2><span class="spacer"></span><button class="va-x" id="tClose" aria-label="Close" type="button">${VA_X}</button></div>
+        ${vaWave()}<div class="va-live" id="tHi">What are you working on?</div><div class="t-ctx" id="tCtx"></div><div class="va-log" id="tLog"></div>
+        <div class="va-row"><button class="v-mic" id="tMic" type="button" aria-label="Talk">${VA_MIC}</button>
+          <textarea id="tText" rows="1" placeholder="Ask about this car or a repair" enterkeyhint="send" aria-label="Your question"></textarea><button class="btn" id="tSend" type="button">Ask</button></div></div>`;
       document.body.appendChild(p);
-      p.querySelector("#tClose").onclick=()=>{ p.classList.add("hidden"); try{ techAi.rec&&techAi.rec.stop(); }catch(e){} };
+      p.querySelector("#tClose").onclick=()=>{ try{ techAi.rec&&techAi.rec.abort(); }catch(e){} vaHide(p); };
       p.querySelector("#tMic").onclick=techAiListen;
       const go=()=>{ const v=p.querySelector("#tText"), q=v.value; v.value=""; techAiAsk(q); };
       p.querySelector("#tSend").onclick=go;
       p.querySelector("#tText").onkeydown=e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); go(); } };
-      techAiMsg("ai","Ask me about a symptom, a test, a procedure or what to check next. I use the car you have open. Confirm torque specs in the service info.");
+      { const d=document.createElement("div"); d.className="t-msg ai"; d.textContent="Ask me about a symptom, a test, a procedure or what to check next. I use the car you have open. Confirm torque specs in the service info."; p.querySelector("#tLog").appendChild(d); }
     }
     const c=techJobCtx(); p.querySelector("#tCtx").textContent=c.label?"About: "+c.label:"No job open. Open a job and I'll use its car.";
-    p.classList.remove("hidden"); setTimeout(()=>{ try{ p.querySelector("#tText").focus(); }catch(e){} },50);
+    vaShow(p,$("#tFab")); if(matchMedia("(hover:hover)").matches) setTimeout(()=>{ try{ p.querySelector("#tText").focus({preventScroll:true}); }catch(e){} },600);
   }
   function techAiSetup(){
     let b=$("#tFab");
     if(!me||me.role!=="tech"){ if(b) b.remove(); const p=$("#tPanel"); if(p) p.remove(); techAi.hist=[]; return; }
+    if(techAiSetup.who!==me.id){ techAiSetup.who=me.id; techAi.hist=[]; const p=$("#tPanel"); if(p) p.remove(); }
     if(b) return;
     b=document.createElement("button"); b.id="tFab"; b.className="v-fab no-print"; b.type="button"; b.setAttribute("aria-label","Repair help");
     b.innerHTML=`<svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg><span class="v-ai">AI</span>`;
-    b.onclick=()=>{ const p=$("#tPanel"); if(p&&!p.classList.contains("hidden")){ p.classList.add("hidden"); return; } techAiOpen(); };
+    b.onclick=techAiOpen;
     document.body.appendChild(b);
   }
   function voiceSetup(){
     let b=$("#vFab");
     if(!me||me.role!=="manager"){ if(b) b.remove(); const p=$("#vPanel"); if(p) p.remove(); return; }
+    if(voiceSetup.who!==me.id){ voiceSetup.who=me.id; ai.hist=[]; const p=$("#vPanel"); if(p) p.remove(); }   // a new login never sees the last person's chat
     if(b) return;
     b=document.createElement("button"); b.id="vFab"; b.className="v-fab no-print"; b.type="button"; b.setAttribute("aria-label","AI assistant");
     b.innerHTML=`<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="v-ai">AI</span>`;
-    b.onclick=()=>{ const p=$("#vPanel"); if(p&&!p.classList.contains("hidden")){ vListen(); return; } vOpen(); vListen(); };
+    b.onclick=()=>{ vOpen(); if(SR) vListen(); };
     document.body.appendChild(b);
   }
 
