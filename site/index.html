@@ -255,11 +255,22 @@
     .bnav .bn-c{position:absolute;top:5px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-style:normal;font-size:11px;font-weight:700;line-height:18px;text-align:center}
     .bnav .bn-c:empty{display:none}
     #topNew{display:none!important}
+    body.bn-hassearch #searchBtn{display:none!important}
+    .bnav .bn-new svg{transition:background-color .18s} .bnav .bn-new.open svg{background:var(--ink);color:var(--surface)}
+    body:has(#bnMenu) .v-fab{visibility:hidden}
+    #bnMenu{position:fixed;inset:0;z-index:28}
+    #bnMenu .bm-bg{position:absolute;inset:0;background:rgba(0,0,0,.35);animation:bmBg .18s ease-out both}
+    #bnMenu .bm-box{position:absolute;width:min(280px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px}
+    #bnMenu .bm-box button{min-height:54px;padding:0 16px;display:flex;align-items:center;gap:14px;font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--hairline);border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer;animation:bmIn .26s var(--spring,ease) both;animation-delay:calc(var(--i)*40ms)}
+    #bnMenu .bm-box button:first-child{background:var(--red);border-color:var(--red);color:#fff}
+    #bnMenu .bm-box svg{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    @keyframes bmIn{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
+    @keyframes bmBg{from{opacity:0}to{opacity:1}}
     body.bn-hasmore .menu-btn{display:none}
     main#view,body.wo-open main#view{padding-bottom:calc(72px + var(--bn) + var(--sab))!important}
   }
   body.bcam-open .bnav,body.va-open .bnav,body.va-open .v-fab,body.va-open .ntf-toast{visibility:hidden}
-  @media (prefers-reduced-motion:reduce){ .va-anim>*,.va.listening .v-mic{animation:none} .va-wave,.bnav svg{transition:none} }
+  @media (prefers-reduced-motion:reduce){ #bnMenu .bm-box button,#bnMenu .bm-bg{animation:none} .va-anim>*,.va.listening .v-mic{animation:none} .va-wave,.bnav svg{transition:none} }
   @media print{.v-fab,.va,.bnav{display:none!important}}
   .scanbig{width:100%;min-height:58px;font-size:17px;font-weight:700;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0 10px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
   .scanbig svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
@@ -2993,21 +3004,39 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   function bnSetup(keys,mgr){
     const el=$("#bnav"), has=k=>keys.includes(k), canNew=mgr&&can("create"), I=x=>`<svg viewBox="0 0 24 24" aria-hidden="true">${x}</svg>`;
     let pages, more=false;
-    if(mgr){ const left=canNew?3:4; pages=["today","wip","calendar","customers","inbox","jobs","parts","clock","training"].filter(has).slice(0,left); more=true; }
+    const canAppt=mgr&&canPage("calendar")&&has("calendar"), newBtn=canNew||canAppt;
+    if(mgr){ pages=["today","wip","customers","inbox","jobs","parts","clock","training"].filter(has).slice(0,newBtn?2:3); more=true; }
     else { pages=keys.slice(); if(pages.length>5){ pages=pages.slice(0,4); more=true; } }
     const b=pages.map(k=>`<button type="button" data-bn="${k}">${I(ICONS[k])}<span>${BN_LABEL[k]||TITLES[k]}</span><i class="bn-c"></i></button>`);
-    if(canNew) b.splice(Math.min(2,b.length),0,`<button type="button" class="bn-new" aria-label="New work order">${I('<path d="M12 5v14M5 12h14"/>')}<span>New</span></button>`);
+    if(newBtn) b.splice(Math.min(2,b.length),0,`<button type="button" class="bn-new" aria-label="New" aria-haspopup="menu">${I('<path d="M12 5v14M5 12h14"/>')}<span>New</span></button>`);
+    if(mgr) b.push(`<button type="button" class="bn-search" aria-label="Search">${I('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}<span>Search</span></button>`);
     if(more) b.push(`<button type="button" class="bn-more" aria-label="More pages">${I('<path d="M3 6h18M3 12h18M3 18h18"/>')}<span>More</span><i class="bn-c"></i></button>`);
-    el.innerHTML=b.join(""); document.body.classList.toggle("bn-hasmore",more);
+    el.innerHTML=b.join(""); document.body.classList.toggle("bn-hasmore",more); document.body.classList.toggle("bn-hassearch",mgr); bnMenuClose();
+    const acts=[]; if(canNew) acts.push(["Work order",'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',()=>$("#topNew").click()]);
+    if(canAppt) acts.push(["Appointment",ICONS.calendar,()=>apptModal(null)]);
+    if(canNew) acts.push(["Quick estimate",'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',()=>qeEditor()]);
     el.onclick=e=>{ const t=e.target.closest("button"); if(!t) return; const app=$("#app");
       if(t.classList.contains("bn-more")){ app.classList.toggle("nav-open"); return; }
       if(app.classList.contains("nav-open")) return;
-      if(t.classList.contains("bn-new")){ $("#topNew").click(); return; }
+      if(t.classList.contains("bn-search")){ bnMenuClose(); openPalette("",t); return; }
+      if(t.classList.contains("bn-new")){ if($("#bnMenu")) return bnMenuClose(); if(acts.length===1) return acts[0][2](); bnMenu(t,acts,I); return; }
+      bnMenuClose();
       show(t.dataset.bn); };
     if(bnSetup.mo) bnSetup.mo.disconnect();
     bnSetup.mo=new MutationObserver(bnSync); bnSetup.mo.observe($("#tabs"),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class"]});
     bnSync();
   }
+  // the New button's menu: pops up above the button
+  function bnMenuClose(){ const m=$("#bnMenu"); if(!m) return; const nb=document.querySelector(".bnav .bn-new"); if(nb) nb.classList.remove("open"); m.remove(); }
+  function bnMenu(btn,acts,I){
+    const m=document.createElement("div"); m.id="bnMenu"; m.className="no-print";
+    m.innerHTML=`<div class="bm-bg"></div><div class="bm-box" role="menu" aria-label="New">${acts.map((a,i)=>`<button type="button" role="menuitem" data-i="${i}" style="--i:${acts.length-1-i}">${I(a[1])}<span>${a[0]}</span></button>`).join("")}</div>`;
+    document.body.appendChild(m); btn.classList.add("open");
+    const r=btn.getBoundingClientRect(), box=m.querySelector(".bm-box"); box.style.bottom=(innerHeight-r.top+10)+"px";
+    box.style.left=Math.max(12,Math.min(innerWidth-box.offsetWidth-12,r.left+r.width/2-box.offsetWidth/2))+"px";
+    m.onclick=e=>{ const b=e.target.closest("[data-i]"); bnMenuClose(); if(b) acts[+b.dataset.i][2](); };
+  }
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape") bnMenuClose(); });
   // highlight and red counts follow the side menu
   function bnSync(){
     const el=$("#bnav"); if(!el) return; const on=document.querySelector("#tabs button.on"), cur=on&&on.dataset.tab; let hit=false, rest=0;
@@ -3175,7 +3204,9 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const bg=root.querySelector(".pal-bg"), opened=Date.now(); let downOnBg=false;
     bg.onpointerdown=()=>{ downOnBg=Date.now()-opened>250; };
     bg.onclick=()=>{ if(downOnBg) close(); downOnBg=false; };
-    q.value=q0||""; palSel=0; draw(); setTimeout(()=>{ q.focus(); if(q.value) q.select(); },20);
+    q.value=q0||""; palSel=0; draw();
+    // focus right away, inside the tap itself: phones only bring up the keyboard that way
+    try{ q.focus({preventScroll:true}); if(q.value) q.select(); }catch(e){} setTimeout(()=>{ if(document.activeElement!==q){ q.focus(); if(q.value) q.select(); } },60);
   }
   document.addEventListener("keydown",e=>{
     if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey||String(e.key).toLowerCase()!=="g") return;
