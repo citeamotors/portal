@@ -272,6 +272,8 @@
     .bnav .bn-c{position:absolute;top:5px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-style:normal;font-size:11px;font-weight:700;line-height:18px;text-align:center}
     .bnav .bn-c:empty{display:none}
     #topNew{display:none!important}
+    .sidebar{bottom:calc(var(--bn) + var(--sab))!important;padding-bottom:0!important}
+    #app.nav-open .bnav{z-index:61}
     body.bn-hassearch #searchBtn{display:none!important}
     .bnav .bn-new svg{transition:background-color .18s} .bnav .bn-new.open svg{background:var(--ink);color:var(--surface)}
     body:has(#bnMenu) .v-fab{visibility:hidden}
@@ -498,7 +500,7 @@
   .menu-btn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2}
 
   @media (max-width:900px){
-    .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:60;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+    .sidebar{left:auto!important;right:0;transform:translateX(100%);transition:transform .24s cubic-bezier(.3,.7,.2,1);z-index:60;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
     .sidebar .nav{overflow-x:hidden;touch-action:pan-y}
     .side-logo{padding-top:calc(28px + env(safe-area-inset-top));flex:none}
     #app.nav-open .sidebar{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
@@ -2924,8 +2926,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       mode=null; decided=false; dx=0;
       if(!small() || e.touches.length!==1 || blocked()) return;
       const t=e.touches[0], open=app.classList.contains("nav-open");
-      if(!open && t.clientX<=EDGE) mode="open";
-      else if(open) mode="close";
+      if(open) mode="close";   // the menu opens from the More button only: an edge swipe fought with the phone's own back swipe
       else return;
       sx=t.clientX; sy=t.clientY; w=side.offsetWidth||280;
     }, {passive:true});
@@ -2934,19 +2935,19 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       const t=e.touches[0], mx=t.clientX-sx, my=t.clientY-sy;
       if(!decided){
         if(Math.abs(mx)<8 && Math.abs(my)<8) return;
-        if(Math.abs(my)>Math.abs(mx) || (mode==="open"&&mx<0) || (mode==="close"&&mx>0)){ mode=null; return; }
+        if(Math.abs(my)>Math.abs(mx) || mx<0){ mode=null; return; }
         decided=true; side.style.transition="none";
       }
       e.preventDefault();
       dx=mx;
-      const x = mode==="open" ? Math.min(0, -w+mx) : Math.min(0, mx);
+      const x = Math.max(0, mx);   // it sits on the right: drag it right to put it away
       side.style.transform=`translateX(${x}px)`;
     }, {passive:false});
     const end=()=>{
       if(!mode || !decided){ mode=null; return; }
       side.style.transition=""; side.style.transform="";
       if(mode==="open" && dx>w*0.3) app.classList.add("nav-open");
-      if(mode==="close" && dx<-w*0.3) app.classList.remove("nav-open");
+      if(mode==="close" && dx>w*0.3) app.classList.remove("nav-open");
       if(mode==="close") suppressClick=Date.now();
       mode=null;
     };
