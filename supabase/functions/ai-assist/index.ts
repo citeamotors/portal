@@ -40,6 +40,8 @@ Rules:
 - Shop pricing for new work orders (from Dec 10, 2026): labor $199/hr ($229/hr for Tesla); a one-hour diagnosis is $199 ($229 Tesla); credit cards get a 3.5% surcharge. Work orders written before then keep their old rate ($179, Tesla $199).
 - Customer texts always go through Google Voice (the text commands already do this).
 - Call people "team members". Do not use the word "owner"; say "manager".
+- Money questions (sales, revenue, fees, what is owed, payments taken in): call shop_numbers first and answer from what it returns. Say which dates and which work orders the number covers (for example "on picked-up cars" or "on everything past estimate"). Money actually earned means picked-up work orders or payments collected; estimates are not income. The shop's own cars are listed apart and are not customer income. If shop_numbers says the person does not have access, tell them that and stop.
+- If you still cannot answer after using the tools, say plainly what you could not see. Do not send them to another page unless that page really has the answer.
 - Always finish by calling the respond tool exactly once, even for a plain answer or a question back. Never reply with plain text: commands only run when they are in the respond tool.`;
 
 const TOOLS = [
@@ -48,6 +50,7 @@ const TOOLS = [
   { name: "open_work_orders", description: "List every open work order (not picked up), newest first, with status and wait reason. Use it to count cars by status.", input_schema: { type: "object", properties: {} } },
   { name: "appointments", description: "List appointments for a date (YYYY-MM-DD).", input_schema: { type: "object", properties: { date: { type: "string" } }, required: ["date"] } },
   { name: "find_parts", description: "Find parts in inventory by name or part number (shows quantity on the shelf and price).", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
+  { name: "shop_numbers", description: "Money numbers worked out by the portal from the work orders, the same way the screens add them up: labor, parts, shop supplies fee, hazardous waste fee, discounts, tax, totals, payments collected and balance due, split by work order status and by technician, plus the payments taken in during the dates. Use it for any question about sales, revenue, income, fees, what customers owe, averages, or who brought in what. Dates are YYYY-MM-DD and go by the work order's date; leave both out for all time. Set rows to true to also get one line per work order (up to 150).", input_schema: { type: "object", properties: { from: { type: "string" }, to: { type: "string" }, rows: { type: "boolean" } } } },
   { name: "respond", description: "Final answer: what to say and the portal commands to run.", input_schema: { type: "object", properties: { say: { type: "string" }, commands: { type: "array", items: { type: "string" } } }, required: ["say", "commands"] } },
 ];
 
@@ -152,15 +155,28 @@ Deno.serve(async (req) => {
     return { error: "unknown tool" };
   };
 
+  // Tools the page itself answers (it already holds the work orders and adds them up): the function hands the request
+  // back to the page, and the page sends the conversation and its answer in again.
+  const CLIENT_TOOLS = new Set(["shop_numbers"]);
+  const resume = body.resume && typeof body.resume === "object" && JSON.stringify(body.resume).length < 400000 ? body.resume : null;
   const history = Array.isArray(body.history) ? body.history.slice(-6).filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role, content: m.content.slice(0, 800) })) : [];
-  const messages: any[] = [...history, { role: "user", content: ctx + "\n\nRequest: " + text }];
+  let messages: any[] = [...history, { role: "user", content: ctx + "\n\nRequest: " + text }];
+  let step0 = 0;
+  if (resume && Array.isArray(resume.messages) && Array.isArray(resume.results) && resume.messages.length && resume.messages.length < 40
+      && resume.messages.every((m: any) => m && (m.role === "user" || m.role === "assistant"))) {
+    const last = resume.messages[resume.messages.length - 1];
+    const want = new Set((Array.isArray(last.content) ? last.content : []).filter((c: any) => c.type === "tool_use").map((c: any) => c.id));
+    const results = resume.results.filter((x: any) => x && want.has(x.tool_use_id)).map((x: any) => ({ type: "tool_result", tool_use_id: String(x.tool_use_id), content: String(x.content || "").slice(0, 60000) }));
+    if (last.role === "assistant" && results.length === want.size && want.size) { messages = [...resume.messages, { role: "user", content: results }]; step0 = Math.min(5, Math.max(1, Number(resume.step) || 1)); }
+  }
   let tin = 0, tout = 0, model = MODEL;
   const done = async (b: any, st = 200) => {
     await logTokens(u.user.id, "assistant", model, tin, tout);
     await logChat(u.user.id, prof.name || "", "assistant", model, text, b && (b.say || (b.error ? "[error: " + b.error + "]" : "")), shortCtx, b && b.commands ? b.commands : null, tin, tout);
     return out(b, st);
   };
-  for (let step = 0; step < 6; step++) {
+  if (step0 && typeof resume.model === "string" && [MODEL, FALLBACK].includes(resume.model)) model = resume.model;
+  for (let step = step0; step < 7; step++) {
     // later steps stay on whichever model answered the first one; max_tokens covers private thinking too
     const got = await ask(step ? [model] : [MODEL, FALLBACK], { max_tokens: 8000, output_config: { effort: "low" }, system: SYSTEM(prof.name || "a team member", today), tools: TOOLS, tool_choice: { type: "auto" }, messages });
     const r = got.r; model = got.model;
@@ -173,6 +189,13 @@ Deno.serve(async (req) => {
     if (fin) return done({ say: String(fin.input.say || ""), commands: (fin.input.commands || []).map(String).slice(0, 15) });
     if (!uses.length) return done({ say: (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join(" ").trim() || "I couldn't answer that one. Try asking it another way.", commands: [] });
     const results = [];
+    const mine = uses.filter((c: any) => CLIENT_TOOLS.has(c.name));
+    if (mine.length) {
+      // answer the server-side lookups now, and let the page fill in its own
+      for (const t of uses) if (!CLIENT_TOOLS.has(t.name)) results.push({ tool_use_id: t.id, content: JSON.stringify(await run(t.name, t.input || {})).slice(0, 14000) });
+      await logTokens(u.user.id, "assistant", model, tin, tout);
+      return out({ need: mine.map((c: any) => ({ id: c.id, name: c.name, input: c.input || {} })), carry: { messages, results, step: step + 1, model } });
+    }
     for (const t of uses) results.push({ type: "tool_result", tool_use_id: t.id, content: JSON.stringify(await run(t.name, t.input || {})).slice(0, 14000) });
     messages.push({ role: "user", content: results });
   }
