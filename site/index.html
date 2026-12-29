@@ -140,7 +140,7 @@
   #pal .pal-foot kbd{margin-right:3px}
   @keyframes palFade{from{opacity:0}}
   @keyframes palIn{from{opacity:0;transform:translateY(-8px) scale(.985)}}
-  @media (max-width:640px){ #pal .pal-bg{background:rgba(17,17,17,.45)} #pal{padding:calc(10px + env(safe-area-inset-top)) 10px 10px} #pal .pal-box{max-height:80vh} #pal .pal-foot{display:none} }
+  @media (max-width:640px){ #pal .pal-bg{background:rgba(17,17,17,.45)} #pal{padding:calc(10px + env(safe-area-inset-top)) 10px 10px} #pal .pal-box{max-height:80vh;transition:max-height .28s cubic-bezier(.2,.8,.2,1)} #pal .pal-foot{display:none} #pal .pal-in kbd{display:none} }
   @media (prefers-reduced-motion:reduce){ #pal .pal-bg,#pal .pal-box{animation:none} }
   #pal.pal-x .pal-box{animation:none;transform-origin:0 0;will-change:transform}
   #pal.pal-out .pal-bg{opacity:0;transition:opacity .2s ease}
@@ -3205,6 +3205,14 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     bg.onpointerdown=()=>{ downOnBg=Date.now()-opened>250; };
     bg.onclick=()=>{ if(downOnBg) close(); downOnBg=false; };
     q.value=q0||""; palSel=0; draw();
+    // phones: while the keyboard is up the box stays short, leaving a strip above the keyboard to tap out of search;
+    // put the keyboard down (or scroll the results) and the box grows to show more
+    { const vv=window.visualViewport; if(vv&&innerWidth<=640){ let full=vv.height;
+        const fit=()=>{ if(!root.isConnected){ vv.removeEventListener("resize",fit); vv.removeEventListener("scroll",fit); return; }
+          full=Math.max(full,vv.height); const kb=vv.height<full-120, top=box.getBoundingClientRect().top-vv.offsetTop;
+          box.style.maxHeight=Math.max(150,Math.round(vv.height-Math.max(top,10)-(kb?112:76)))+"px"; };
+        vv.addEventListener("resize",fit); vv.addEventListener("scroll",fit); fit(); setTimeout(fit,350);
+        list.addEventListener("touchmove",()=>{ if(document.activeElement===q) q.blur(); },{passive:true}); } }
     // focus right away, inside the tap itself: phones only bring up the keyboard that way
     try{ q.focus({preventScroll:true}); if(q.value) q.select(); }catch(e){} setTimeout(()=>{ if(document.activeElement!==q){ q.focus(); if(q.value) q.select(); } },60);
   }
