@@ -250,7 +250,14 @@
   .scanbig{width:100%;min-height:58px;font-size:17px;font-weight:700;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0 10px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
   .scanbig svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
   .scan2{margin-top:0}
-  .mtabs{display:none}
+  .mtabs{display:none} .st-row{display:none} .wotabs .wt-s{display:none}
+  @media (max-width:700px){ .wotabs .wt-s{display:inline} }
+  .st-pick{display:flex;flex-direction:column;gap:6px}
+  .st-pick button{min-height:52px;padding:0 14px;display:flex;align-items:center;gap:12px;font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--paper);border:1px solid var(--hairline);text-align:left;cursor:pointer}
+  .st-pick button i{width:10px;height:10px;border-radius:50%;background:var(--steel);flex:none}
+  .st-pick button.red i{background:var(--red)} .st-pick button.green i{background:var(--green)}
+  .st-pick button.cur{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+  .st-pick button.cur::after{content:"Now";margin-left:auto;font-size:13px;font-weight:500;opacity:.8}
   @media (max-width:700px){
     .mtabs{display:flex;gap:0;margin:0 0 12px;border:1px solid var(--hairline);background:var(--surface);position:sticky;top:var(--topbar-h,60px);z-index:4}
     .mtabs button{flex:1;min-width:0;padding:11px 4px 9px;border:0;border-right:1px solid var(--hairline);background:transparent;font:600 12.5px var(--sans);color:var(--steel);display:flex;flex-direction:column;align-items:center;gap:3px;border-bottom:3px solid transparent;cursor:pointer}
@@ -337,8 +344,22 @@
     .jnums.c4 label:nth-child(2){grid-column:auto}
   }
   @media (max-width:700px){
-    .wotabs{margin:10px 0 12px}
-    .wotabs button{font-size:12.5px;padding:12px 4px 10px;line-height:1.2}
+    /* phone work order: three big section buttons on top, and the status as one row (not a second grid of buttons) */
+    .wotabs{margin:0 0 12px;top:calc(var(--top) + env(safe-area-inset-top));padding:4px;gap:4px;border:0;background:var(--hairline);border-radius:6px;box-shadow:0 0 0 12px var(--paper)}
+    .wotabs button{min-height:48px;padding:0 4px;font-size:15px;font-weight:600;line-height:1.2;border:0!important;border-radius:4px!important;justify-content:center;color:var(--graphite)}
+    .wotabs button.on{background:var(--ink);color:var(--surface)}
+    .wotabs .wt-l{display:none}
+    .wotabs button span{font:inherit;color:inherit}
+    .ro-top .stepper{display:none}
+    .st-row{display:flex;align-items:center;gap:12px;padding:10px 14px}
+    .st-row>span{font-size:14px;color:var(--steel);font-weight:600}
+    .st-now{margin-left:auto;min-height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:var(--paper);border:1px solid var(--hairline);cursor:pointer}
+    .st-now i{width:10px;height:10px;border-radius:50%;background:var(--steel)}
+    .st-now.red i{background:var(--red)} .st-now.green i{background:var(--green)}
+    .st-now svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+    .ro-top.ro-new .ro-title>div:not(.ro-pills),.ro-top.ro-new .ro-title .spacer{display:none}
+    .ro-top .ro-title{padding:10px 14px;gap:8px}
+    .ro-top .wait-why{margin:0;padding:0 14px 12px;justify-content:flex-end}
     .ro-layout.wosec-cv [data-msec]:not([data-msec="cv"]),
     .ro-layout.wosec-jobs [data-msec]:not([data-msec="jobs"]),
     .ro-layout.wosec-det [data-msec]:not([data-msec="det"]){display:none!important}
@@ -8996,8 +9017,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       const spent=jobMs(j.id);
       const cur=STATUS.findIndex(s=>s[0]===j.status);
       $("#view").innerHTML=`
-      <div class="mtabs wotabs" role="tablist">${[["cv","Customer & vehicle"],["jobs","Jobs"],["det","Work order details"]].map(([k,l])=>`<button type="button" role="tab" data-wotab="${k}" class="${woTab===k?"on":""}">${l}</button>`).join("")}</div>
-      <div class="ro-top">
+      <div class="mtabs wotabs" role="tablist">${[["cv","Customer & vehicle","Customer"],["jobs","Jobs","Jobs"],["det","Work order details","Details"]].map(([k,l,sh])=>`<button type="button" role="tab" data-wotab="${k}" class="${woTab===k?"on":""}" aria-label="${l}"><span class="wt-l">${l}</span><span class="wt-s">${sh}</span></button>`).join("")}</div>
+      <div class="ro-top${existing?"":" ro-new"}">
         <div class="ro-title">
           <button class="btn ghost sm" id="woBack">\u2039 ${openWO.from==="reports"?"Reports":"Board"}</button>
           <div style="min-width:0"><h2>${existing?esc((cust||{}).name||"\u2014")+" \u00b7 "+esc(vehOf(j)):"New work order"}</h2>
@@ -9005,7 +9026,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
           <span class="spacer"></span>
           <div class="ro-pills">${existing&&j.status==="estimate"?`<button type="button" class="pill savepill" id="woTopSave">Save for later</button>`:""}${existing&&spent?`<span class="pill">\u23f1 ${fmtDur(spent)} tech time</span>`:""}</div>
         </div>
-        <div class="stepper">${STATUS.map(([k,l,c],i)=>`<button type="button" data-step="${k}" class="${i<cur?"past":""} ${i===cur?"cur "+(c==="red"||c==="green"?c:""):""}">${l}</button>`).join("")}</div>${j.status==="waiting_parts"?`<div class="wait-why"><span class="pill red">${esc(waitLabel(j))}</span> <button type="button" class="btn ghost sm" id="wWaitWhy">Change reason</button></div>`:""}
+        <div class="stepper">${STATUS.map(([k,l,c],i)=>`<button type="button" data-step="${k}" class="${i<cur?"past":""} ${i===cur?"cur "+(c==="red"||c==="green"?c:""):""}">${l}</button>`).join("")}</div>
+        <div class="st-row"><span>Status</span><button type="button" class="st-now ${(STATUS[cur]||[])[2]||""}" id="stNow" aria-haspopup="dialog"><i></i>${esc((STATUS[cur]||["",j.status])[1])}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>${j.status==="waiting_parts"?`<div class="wait-why"><span class="pill red">${esc(waitLabel(j))}</span> <button type="button" class="btn ghost sm" id="wWaitWhy">Change reason</button></div>`:""}
       </div>
       <input type="hidden" id="wStatus" value="${j.status}">
       <div class="ro-layout wosec-${woTab}">
@@ -9155,6 +9177,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       $("#view").querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{ pull(); if(needsSig(j,b.dataset.step)) return toast(SIG_MSG);
         if(b.dataset.step==="waiting_parts") return askWait(j, r=>{ j.waitReason=r; j.status="waiting_parts"; render(); });
         j.status=b.dataset.step; render(); });
+      { const sn=$("#stNow"); if(sn) sn.onclick=()=>modal(`<h2>Move this car to</h2><div class="st-pick">${STATUS.map(([k,l,c])=>`<button type="button" data-st="${k}" class="${c==="red"||c==="green"?c:""} ${k===j.status?"cur":""}"><i></i>${esc(l)}</button>`).join("")}</div>
+          <div class="row end" style="margin-top:12px"><button class="btn ghost" data-close type="button">Cancel</button></div>`, root=>root.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{ closeModal(); if(b.dataset.st===j.status) return; const t=document.querySelector(`#view [data-step="${b.dataset.st}"]`); if(t) t.click(); })); }
       { const wr=$("#wWaitWhy"); if(wr) wr.onclick=()=>askWait(j, r=>{ j.waitReason=r; render(); }); }
       const pickCust=c=>{ pull(); newCust=false; custLive=null; j.customerId=c.id; if(!existing) j.taxExempt=!!c.taxExempt; delete j._cName; delete j._cPhone; delete j._cEmail; delete j._cTextOk;
         const vs=db.vehicles.filter(v=>v.customerId===c.id);
