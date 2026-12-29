@@ -9386,6 +9386,11 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
         if(v){ fillVeh(v); newVeh=false; } else { j.vehicleId=""; newVeh=true; ["year","make","model","vin","engine","plate","mileage"].forEach(k=>j[k]=""); j._photo=undefined; j._keyPhoto=undefined; } render(); };
       $("#vMake").addEventListener("input",live);
       $("#wRate").addEventListener("input",()=>{ const r=parseFloat($("#wRate").value); j.rate=(!isNaN(r)&&(j.rateLocked||r!==defaultRate($("#vMake").value)))?r:null; if(j.rateLocked&&j.rate==null) j.rate=r; live(); });
+      // typing our cost fills Price ea. at cost + 25%, unless a different price was already typed in by hand
+      $("#view").querySelectorAll('[data-p][data-f="cost"]').forEach(e=>{ e._prev=e.value; e.addEventListener("input",()=>{
+        const row=e.closest(".jnums"), pe=row&&row.querySelector('[data-f="price"]'); if(!pe) return;
+        const c=parseFloat(e.value)||0, was=parseFloat(e._prev)||0, cur=parseFloat(pe.value)||0; e._prev=e.value;
+        if(c>0&&(cur===0||(was>0&&Math.abs(cur-r2(was*1.25))<0.006))) pe.value=r2(c*1.25).toFixed(2); }); });
       $("#view").querySelectorAll("[data-l],[data-p],[data-d]").forEach(e=>e.addEventListener(e.tagName==="SELECT"?"change":"input",live));
       $("#view").querySelectorAll("[data-dd]").forEach(b=>b.onclick=()=>{ pull(); const d=j.discounts[+b.dataset.dd]; if(d&&d.diagWaive) j.noDiagWaive=true; j.discounts.splice(+b.dataset.dd,1); render(); });
       $("#view").querySelectorAll("[data-warr]").forEach(b=>b.onclick=()=>{ pull(); const k=b.dataset.warr; askWarranty(j,k,w=>{ j.warranty=j.warranty||{}; if(w) j.warranty[k]=w; else delete j.warranty[k]; render(); toast(w?"Marked as warranty \u2014 no charge":"Warranty removed"); }); });
