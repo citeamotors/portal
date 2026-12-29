@@ -274,6 +274,10 @@
     #topNew{display:none!important}
     .sidebar{bottom:calc(var(--bn) + var(--sab))!important;padding-bottom:0!important}
     #app.nav-open .bnav{z-index:61}
+    /* phone menu: the whole menu scrolls as one piece, with the name, Settings and Log out at the end of it */
+    .sidebar .nav{flex:none!important;overflow:visible!important}
+    .sidebar .side-foot{margin-top:auto;padding-bottom:18px}
+    .sidebar .side-foot .services{display:none!important}
     /* the assistant button slides over with the menu so it can still be tapped */
     .v-fab{transition:transform .24s cubic-bezier(.3,.7,.2,1)}
     #app.nav-open~.v-fab{transform:translateX(calc(-1 * var(--side)))}
