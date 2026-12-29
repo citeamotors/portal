@@ -7241,7 +7241,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const sub=r2(Number(s.labor_total||0)+Number(s.parts_total||0)-Number(s.discount||0));
     return `<div class="inv" id="${opt.id||"invoice"}">
       <div class="inv-head"><img src="${logo}" alt="Citea Motors"><div class="inv-shop">3274 Palm Parkway<br>Las Vegas, NV 89104<br>Phone: (702) 907-2107<br>citeamotors.com</div></div>
-      <div class="inv-title"><span>${esc(kind)}${no}</span><span>${/estimate/i.test(kind)?"Estimate total":"Balance Due"} <b>${money(bal)}</b></span></div>
+      <div class="inv-title"><span>${esc(kind)}${no}</span><span>${/estimate|quote/i.test(kind)?esc(kind)+" total":"Balance Due"} <b>${money(bal)}</b></span></div>
       <div class="inv-bars">
         <div><b>Customer</b>${esc(s.customer||"")}${s.phone?`<br>${esc(s.phone)}`:""}${s.email?`<br>${esc(s.email)}`:""}</div>
         <div><b>Vehicle</b>${esc(veh)}${s.engine?`<br>${esc(s.engine)}`:""}${vin?`<br>VIN <span class="mono">${vinHTML}</span>`:""}${s.mileage?`<br>Odometer in ${esc(s.mileage)}`:""}${String(s.plate||"").trim().length>2?`<br>License plate ${esc(s.plate)}`:""}</div>
@@ -8134,10 +8134,72 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     return s;
   }
   function qePrint(d){ return CustReceipt.printReceipt({stage:"estimate",title:"Quote",snapshot:qeSnapshot(d),photos:[],payments:[],pay:{cash_discount_pct:cashDiscPct()},pre:null}); }
-  function qeText(d){
+
+  /* quote PDF: built in the browser from the quick estimate, kept in the shop's storage, and texted to the customer as a link */
+  const QPDF={lib:null,fonts:null,logo:null};
+  const qpLib=()=>QPDF.lib||(QPDF.lib=new Promise((ok,no)=>{ if(window.jspdf) return ok(); const s=document.createElement("script"); s.src="/vendor/jspdf.umd.min.js";
+    s.onload=()=>ok(); s.onerror=()=>{ QPDF.lib=null; no(new Error("the PDF tool didn\u2019t load")); }; document.head.appendChild(s); }));
+  const qpB64=buf=>{ let o="", u=new Uint8Array(buf); for(let i=0;i<u.length;i+=0x8000) o+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(o); };
+  const qpFonts=()=>QPDF.fonts||(QPDF.fonts=Promise.all([["M3","mont-300"],["M4","mont-400"],["M6","mont-600"],["J4","mono-400"],["J6","mono-600"]].map(async([k,f])=>{
+    const r=await fetch("/vendor/quote-fonts/"+f+".ttf"); if(!r.ok) throw new Error("the fonts didn\u2019t load"); return [k,qpB64(await r.arrayBuffer())]; })).catch(e=>{ QPDF.fonts=null; throw e; }));
+  const qpLogo=()=>QPDF.logo||(QPDF.logo=(async()=>{ try{ let svg=await (await fetch("/logo-dark.svg")).text(); if(!/<svg[^>]*\swidth=/.test(svg)) svg=svg.replace("<svg ",'<svg width="466" height="150" ');
+      const im=new Image(); await new Promise((ok,no)=>{ im.onload=ok; im.onerror=no; im.src="data:image/svg+xml;base64,"+btoa(svg); });
+      const c=document.createElement("canvas"); c.width=932; c.height=300; const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,932,300); x.drawImage(im,0,0,932,300); return c.toDataURL("image/png"); }catch(e){ return null; } })());
+  async function qePdfBlob(d){
+    await qpLib(); const [fonts,logo]=await Promise.all([qpFonts(),qpLogo()]);
+    const doc=new window.jspdf.jsPDF({unit:"pt",format:"letter",compress:true});
+    fonts.forEach(([k,b])=>{ doc.addFileToVFS(k+".ttf",b); doc.addFont(k+".ttf",k,"normal"); });
+    const s=qeSnapshot(d), jobs=s.jobs||[], W=612, H=792, L=40, R=W-40, CW=R-L;
+    const F=(k,sz,col)=>{ doc.setFont(k,"normal"); doc.setFontSize(sz); doc.setTextColor(col==null?17:col); };
+    const T=(t,x,y,o)=>doc.text(String(t),x,y,o||{});
+    const rule=(y,w,g)=>{ doc.setDrawColor(g==null?0:g); doc.setLineWidth(w); doc.line(L,y,R,y); };
+    const colT=R-6, colP=R-86, colQ=R-164, descX=L+54, descW=colQ-58-descX;
+    let y=40;
+    const head=small=>{
+      if(logo) doc.addImage(logo,"PNG",L,y,small?84:152,small?27:49);
+      if(small){ F("M4",8,110); T("Quote \u00b7 "+(s.customer||qeCar(d)||""),R,y+16,{align:"right"}); y+=40; rule(y,.6,200); y+=18; return; }
+      F("M4",8.5,90); ["3274 Palm Parkway","Las Vegas, NV 89104","(702) 907-2107","citeamotors.com"].forEach((t,i)=>T(t,R,y+10+i*12,{align:"right"}));
+      y+=78; F("M3",20); doc.setCharSpace(4); T("QUOTE",L,y); doc.setCharSpace(0);
+      F("M4",10,70); const tot=money(s.total); F("J6",15); const tw=doc.getTextWidth(tot); T(tot,R,y,{align:"right"}); F("M4",10,70); T("Quote total",R-tw-8,y,{align:"right"});
+      y+=9; rule(y,2.6); y+=1;
+      const bw=CW/3, veh=[s.year,s.make,s.model].filter(Boolean).join(" "), box=[["CUSTOMER",[s.customer,s.phone].filter(Boolean)],["VEHICLE",[veh].filter(Boolean)],["DATE",[new Date().toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"})],"SERVICE ADVISOR",[s.advisor||""]]];
+      doc.setDrawColor(215); doc.setLineWidth(.6); doc.rect(L,y,CW,62); doc.line(L+bw,y,L+bw,y+62); doc.line(L+2*bw,y,L+2*bw,y+62);
+      box.forEach((b,i)=>{ let by=y+15; const bx=L+i*bw+8; for(let n=0;n<b.length;n+=2){ F("M6",6.5,90); doc.setCharSpace(1); T(b[n],bx,by); doc.setCharSpace(0); by+=12; F("M4",9.5); b[n+1].forEach(v=>{ T(doc.splitTextToSize(String(v),bw-16)[0],bx,by); by+=12; }); by+=3; } });
+      y+=62+20; cols(); };
+    const cols=()=>{ F("M6",6.5,90); doc.setCharSpace(1); T("TYPE",L+6,y); T("DESCRIPTION",descX,y); T("QTY/HR",colQ,y,{align:"right"}); T("PRICE",colP,y,{align:"right"}); T("TOTAL",colT,y,{align:"right"}); doc.setCharSpace(0); y+=6; rule(y,1.2); y+=10; };
+    const room=h=>{ if(y+h>H-56){ doc.addPage(); y=36; head(true); cols(); } };
+    head(false);
+    jobs.forEach(x=>{
+      F("M6",9.5); const tl=doc.splitTextToSize(String(x.title||"Repairs"),CW-110), bh=tl.length*12+10; room(bh+30);
+      doc.setFillColor(226,226,223); doc.rect(L,y,CW,bh,"F"); F("M6",9.5); tl.forEach((t,i)=>T(t,L+6,y+15+i*12)); F("J6",9.5); T(money(x.total),colT,y+15,{align:"right"}); y+=bh+4;
+      const rowsOf=[...(x.parts||[]).map(p=>["Part",p.desc,Number(p.qty||0).toFixed(2),money(p.price),money(p.amount)]),
+        ...shownLaborQ(x).map(l=>["Labor",l.desc,l.flat?"":Number(l.hours||0).toFixed(2)+" hr","",Number(l.amount)?money(l.amount):"No charge"])];
+      rowsOf.forEach(r=>{ F("M4",9); const dl=doc.splitTextToSize(String(r[1]||""),descW), rh=dl.length*11.5+9; room(rh);
+        F("M4",9,70); T(r[0],L+6,y+11); F("M4",9); dl.forEach((t,i)=>T(t,descX,y+11+i*11.5)); F("J4",9); T(r[2],colQ,y+11,{align:"right"}); T(r[3],colP,y+11,{align:"right"}); T(r[4],colT,y+11,{align:"right"});
+        y+=rh; doc.setDrawColor(222); doc.setLineWidth(.5); doc.setLineDashPattern([2,2],0); doc.line(L,y,R,y); doc.setLineDashPattern([],0); });
+      room(22); F("J4",8.5,60); T(`Parts ${money(x.parts_total)}    Labor ${money(x.labor_total)}    Tax ${money(x.tax)}`,L+6,y+13); y+=30; });
+    room(120); const tx=R-200, line=(a,b,big)=>{ F(big?"M6":"M4",big?11:9.5); T(a,tx,y); F(big?"J6":"J4",big?11:9.5); T(b,R,y,{align:"right"}); y+=big?0:17; };
+    y+=6; line("Labor",money(s.labor_total)); line("Parts",money(s.parts_total)); line("Subtotal",money(r2(Number(s.labor_total||0)+Number(s.parts_total||0)-Number(s.discount||0)))); line("Tax on parts",money(s.tax));
+    doc.setDrawColor(0); doc.setLineWidth(1.6); doc.line(tx,y-6,R,y-6); y+=10; line("Quote total",money(s.total),true); y+=28;
+    const para=(t,k,sz,col)=>{ F(k,sz,col); const ls=doc.splitTextToSize(t,CW); room(ls.length*(sz+3)+8); ls.forEach(l=>{ T(l,L,y); y+=sz+3; }); y+=6; };
+    if(s.est_note) para(s.est_note,"M4",9.5);
+    rule(y-4,.6,200); y+=8;
+    para("This quote is based on the details you gave us. We confirm the final price once we see the vehicle, and no work starts without your approval. Tax applies to parts only. Questions, or ready to book? Call or text (702) 907-2107.","M4",8,90);
+    return doc.output("blob");
+  }
+  const shownLaborQ=x=>{ const A=x.labor||[]; return A.filter(l=>Number(l.amount)||Number(l.hours)||!(A.length>1||(x.parts||[]).length)); };
+  // saves the PDF under an address nobody can guess, and remembers it on the quick estimate so the same link keeps working after changes
+  async function qePdfLink(rec,d){
+    const blob=await qePdfBlob(d);
+    let key=String(d.pdf||""); if(!/^[a-z0-9]{24,40}$/.test(key)){ const a=new Uint8Array(15); crypto.getRandomValues(a); key=Array.from(a,b=>b.toString(36).padStart(2,"0")).join("").slice(0,28); }
+    const {error}=await sb.storage.from("quotes").upload(key+".pdf",blob,{contentType:"application/pdf",upsert:true,cacheControl:"60"}); if(error) throw error;
+    if(d.pdf!==key){ d.pdf=key; const {error:e2}=await sb.from("quick_estimates").update({data:d,updated_at:new Date().toISOString()}).eq("id",rec.id); if(e2) throw e2; rec.data=JSON.parse(JSON.stringify(d)); }
+    return {url:"https://teams.citeamotors.com/q.html#"+key, file:sb.storage.from("quotes").getPublicUrl(key+".pdf").data.publicUrl, blob};
+  }
+  function qeText(d,link){
     const j=qePseudo(d), t=woTotals(j), g=jobGroups(j), first=String(d.name||"").trim().split(/\s+/)[0], car=qeCar(d);
     const lines=g.map(x=>`- ${x.title}: ${money(x.total)}`).join("\n");
-    const msg=`Hi${first?" "+first:""}, here's your quote from Citea Motors${car?" for your "+car:""}:\n${lines}\nTotal: ${money(t.total)}${t.tax?" (incl. "+money(t.tax)+" tax on parts)":""}\n${String(d.notes||"").trim()?String(d.notes).trim()+"\n":""}Call or text (702) 907-2107 to book. 3274 Palm Pkwy, Las Vegas.`;
+    const msg=`Hi${first?" "+first:""}, here's your quote from Citea Motors${car?" for your "+car:""}:\n${lines}\nTotal: ${money(t.total)}${t.tax?" (incl. "+money(t.tax)+" tax on parts)":""}\n${link?"Your quote (PDF): "+link+"\n":""}${String(d.notes||"").trim()?String(d.notes).trim()+"\n":""}Call or text (702) 907-2107 to book. 3274 Palm Pkwy, Las Vegas.`;
     textModal("Text the quote", {name:d.name||"",phone:d.phone||""}, msg, "Send this quote to", null);
   }
   function qeConvert(rec){
@@ -8198,8 +8260,13 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
         rec.data=JSON.parse(JSON.stringify(d)); rec.total=t.total; if(rec.isNew){ delete rec.isNew; (QE.list=QE.list||[]).unshift(rec); }
         if(!quiet) toast("Quick estimate saved \u00b7 "+money(t.total)); if(tab==="wip") viewWipCount(); return true; };
       $q("#qeSave").onclick=async()=>{ if(await saveIt()) closeModal(); };
-      $q("#qePrint").onclick=async()=>{ if(!(await saveIt(true))) return; qePrint(d); };
-      $q("#qeText").onclick=async()=>{ if(!(await saveIt(true))) return; if(!phoneDigits(d.phone)){ toast("Add the customer's phone number first."); return; } qeText(d); };
+      // the PDF is made on its own tab opened inside the tap, so phones don't block it
+      $q("#qePrint").onclick=async()=>{ const b=$q("#qePrint"), w=window.open("","_blank"); if(!(await saveIt(true))){ if(w) w.close(); return; } b.disabled=true; const was=b.textContent; b.textContent="Making the PDF\u2026";
+        try{ const r=await qePdfLink(rec,d); if(w) w.location=r.file; else location.href=r.file; }catch(e){ if(w) w.close(); toast("Couldn\u2019t make the PDF ("+(e.message||e)+"). Printing instead."); qePrint(d); } finally{ b.disabled=false; b.textContent=was; } };
+      $q("#qeText").onclick=async()=>{ if(!(await saveIt(true))) return; if(!phoneDigits(d.phone)){ toast("Add the customer's phone number first."); return; }
+        const b=$q("#qeText"), was=b.textContent; b.disabled=true; b.textContent="Making the PDF\u2026"; let link="";
+        try{ link=(await qePdfLink(rec,d)).url; }catch(e){ toast("Couldn\u2019t make the PDF ("+(e.message||e)+"). The text has the prices only."); } finally{ b.disabled=false; b.textContent=was; }
+        qeText(d,link); };
       $q("#qeConv").onclick=async()=>{ if(conv){ closeModal(); openWO(conv.id); return; } if(!(await saveIt(true))) return; qeConvert(rec); };
       const dl=$q("#qeDel"); if(dl) dl.onclick=async()=>{ if(dl.dataset.sure!=="1"){ dl.dataset.sure="1"; dl.textContent="Tap again to delete"; return; }
         const {error}=await sb.from("quick_estimates").delete().eq("id",rec.id); if(error){ toast(error.message); return; }
