@@ -142,6 +142,7 @@
   @keyframes palIn{from{opacity:0;transform:translateY(-8px) scale(.985)}}
   @media (max-width:640px){ #pal .pal-bg{background:rgba(17,17,17,.45)} #pal{padding:calc(10px + env(safe-area-inset-top)) 10px 10px} #pal .pal-box{max-height:80vh;transition:max-height .28s cubic-bezier(.2,.8,.2,1)} #pal .pal-foot{display:none} #pal .pal-in kbd{display:none} }
   @media (prefers-reduced-motion:reduce){ #pal .pal-bg,#pal .pal-box{animation:none} }
+  #pal.pal-bare .pal-list,#pal.pal-bare .pal-foot{display:none} #pal.pal-bare .pal-in{border-bottom:0}
   #pal.pal-x .pal-box{animation:none;transform-origin:0 0;will-change:transform,opacity}
   #pal.pal-out .pal-bg{opacity:0;transition:opacity .2s ease}
   /* skeleton shown while the shop's data loads, then handed off to the real page */
@@ -3229,6 +3230,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const pick=i=>{ const it=palItems[i]; if(!it) return; palMemo={q:"",t:0}; root.remove(); it.run(); };
     const mark=()=>list.querySelectorAll(".pal-it").forEach(x=>{ const on=+x.dataset.i===palSel; x.classList.toggle("sel",on); x.setAttribute("aria-selected",on); if(on) x.scrollIntoView({block:"nearest"}); });
     const draw=()=>{
+      // nothing typed yet: just the search bar. Results appear once there is something to search for.
+      const bare=!q.value.trim(); root.classList.toggle("pal-bare",bare); if(bare){ palItems=[]; list.innerHTML=""; return; }
       palItems=palResults(q.value.trim().toLowerCase()); palSel=Math.min(palSel,Math.max(0,palItems.length-1));
       let g="";
       list.innerHTML=palItems.length?palItems.map((it,i)=>{ const h=it.group!==g?`<div class="pal-g">${esc(it.group)}</div>`:""; g=it.group;
