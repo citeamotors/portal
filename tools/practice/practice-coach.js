@@ -106,7 +106,7 @@
     + "@media(max-width:700px){#pc{left:0;right:0;top:0;bottom:auto;width:auto;max-width:none;border:0;border-bottom:3px solid #D40000;box-shadow:0 2px 10px rgba(0,0,0,.3)}#pc .bd{max-height:62vh}"
     + "#pc.min header{display:none}#pc.min .mini{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:36px;line-height:20px;background:#111;color:#fff;font-size:13px}"
     + "#pc.min .mini::before{content:'COACH';color:#FF8A80;letter-spacing:.12em;font-size:10.5px;margin-right:8px}"
-    + "body{padding-top:36px!important}.topbar{top:36px!important}.mtabs{top:calc(var(--topbar-h,60px) + 36px)!important}}";
+    + "body{padding-top:36px!important}.topbar{top:36px!important}.mtabs,.wotabs{top:calc(var(--stick,60px) + 36px)!important}}";
   document.head.appendChild(css);
   var pc = document.createElement("section"); pc.id = "pc"; pc.setAttribute("aria-label", "Practice coach");
   pc.innerHTML = '<header><b style="color:#D40000">Practice</b><b>Coach</b><span id="pcStage"></span></header><div class="mini" id="pcMini"></div><div class="bd" id="pcBody"></div>';
