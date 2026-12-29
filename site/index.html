@@ -245,6 +245,16 @@
     body.wo-open:has(.ro-layout.wosec-det .m-savebar:not(:has(.btn))) .v-fab,body.wo-open:has(.m-savebar:not(:has(.btn))) .v-fab{bottom:calc(46px + var(--bn,0px) + var(--sab,0px))}
     body.wo-open:has(.ro-layout.wosec-det .m-savebar:not(:has(.btn))) .v-fab{bottom:calc(12px + var(--bn,0px) + var(--sab,0px))}
   }
+  /* ---- phones: the top bar slides away while you scroll down and comes back as soon as you scroll up ---- */
+  @media (max-width:900px){
+    body{--stick:calc(var(--top) + env(safe-area-inset-top))}
+    body.top-hid{--stick:env(safe-area-inset-top)}
+    .topbar{transition:transform .24s cubic-bezier(.3,.7,.2,1);will-change:transform}
+    body.top-hid .topbar{transform:translateY(-100%)}
+    .mtabs,.wotabs{top:var(--stick)!important;transition:top .24s cubic-bezier(.3,.7,.2,1)}
+    .main::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--surface);z-index:36;pointer-events:none}
+  }
+  @media (prefers-reduced-motion:reduce){ .topbar,.mtabs,.wotabs{transition:none!important} }
   /* ---- phone navigation bar: up to five buttons ---- */
   .bnav{display:none}
   @media (max-width:900px){
@@ -3072,6 +3082,15 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     document.querySelectorAll("#tabs button[data-tab]").forEach(t=>{ if(inBar.has(t.dataset.tab)) put(el.querySelector(`[data-bn="${t.dataset.tab}"]`),n(t)); else rest+=n(t); });
     const m=el.querySelector(".bn-more"); if(m){ m.classList.toggle("on",!hit); put(m,rest); }
   }
+  // phones: hide the top bar on the way down, bring it back on the way up
+  (function(){ let last=0, acc=0, raf=0; const B=document.body;
+    const run=()=>{ raf=0; const y=Math.max(0,window.scrollY||0), dy=y-last; last=y;
+      if(innerWidth>900||y<70||B.classList.contains("va-open")||$("#app").classList.contains("nav-open")||document.getElementById("pal")||$("#modalRoot").innerHTML){ acc=0; B.classList.remove("top-hid"); return; }
+      if(y+innerHeight>=document.documentElement.scrollHeight-4) return;   // the bounce at the very bottom is not a scroll up
+      acc=(dy>0)===(acc>0)?acc+dy:dy;
+      if(acc>24) B.classList.add("top-hid"); else if(acc<-12) B.classList.remove("top-hid"); };
+    addEventListener("scroll",()=>{ if(!raf) raf=requestAnimationFrame(run); },{passive:true});
+  })();
   function updateChrome(){
     if(!me) return;
     const p=openPunch(me.id), pill=$("#clockPill");
@@ -3120,7 +3139,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     if(tab==="jobs") wsOpenId=null;
     if(woCtl&&woCtl.flush){ try{ woCtl.flush(); }catch(e){} }
     if(woCtl&&woCtl.flushNew&&tab==="wo"){ try{ woCtl.flushNew(); }catch(e){} }
-    tab=t; clearInterval(tick); woCtl=null; document.body.classList.remove("wo-open");
+    tab=t; clearInterval(tick); woCtl=null; document.body.classList.remove("wo-open"); if(!show.bg) document.body.classList.remove("top-hid");
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t||(b.dataset.tab==="team"&&(t==="timesheets"||t==="earnings"))));
     $("#pageTitle").textContent = (innerWidth<=480&&SHORT_TITLES[t])||TITLES[t]||"";
     document.querySelector(".topbar").classList.remove("search-open");
