@@ -206,7 +206,7 @@
   .va-anim>*{animation:vaMsg .28s var(--spring,ease) both}
   @keyframes vaMsg{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   .v-ask{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
-  .va-try{flex:none;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));padding-bottom:12px}
+  .va-try{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));padding-bottom:12px}
   .va-try button{min-height:46px;padding:10px 13px;text-align:left;font:inherit;font-size:14.5px;color:var(--ink);background:var(--paper);border:1px solid var(--hairline);cursor:pointer}
   .va-try button:active{background:var(--hairline)}
   .va.talked .va-try{display:none}
@@ -223,6 +223,11 @@
   .v-help.hidden{display:none}.v-help b{display:block;font-weight:600}.v-help span{color:var(--steel)}
   .va .v-usage{flex:none;margin-top:0;padding-top:8px;padding-bottom:8px}
   .t-ctx{flex:none;font-size:13.5px;color:var(--steel);text-align:center}
+  /* typing: the keyboard takes half the screen, so the wave shrinks to a strip and the suggestions step aside; the box you type in always stays in view */
+  .va.typing .va-wave{height:44px}
+  .va.typing .va-live{min-height:0;font-size:15px;font-weight:500;color:var(--steel);padding-top:2px}
+  .va.typing .va-try,.va.typing .v-usage,.va.typing .t-ctx{display:none}
+  .va-try{flex:0 1 auto;min-height:0;overflow:hidden}
   body.va-open{overflow:hidden}
   @media (max-width:900px){ .v-fab{width:48px;height:48px;right:12px} .v-fab svg{width:22px;height:22px} body.wo-open .v-fab{bottom:calc(64px + var(--bn,0px) + var(--sab,env(safe-area-inset-bottom)))} }
   /* phones: shorter top bar, and a slim one-line total on saved work orders (hidden on Details, where the total is already on the page) */
@@ -10660,7 +10665,13 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       b.style.transform="scaleY("+Math.max(.035,Math.min(1,v)).toFixed(3)+")"; });
     va.raf=requestAnimationFrame(vaTick);
   }
-  function vaFit(){ const p=va.p, vv=window.visualViewport; if(!p||!vv) return; p.style.height=vv.height+"px"; p.style.top=vv.offsetTop+"px"; }   // stay above the phone keyboard
+  function vaFit(){ const p=va.p, vv=window.visualViewport; if(!p||!vv) return; p.style.height=vv.height+"px"; p.style.top=vv.offsetTop+"px"; const l=p.querySelector(".va-log"); if(l) l.scrollTop=l.scrollHeight; }
+  // tapping the box to type: stop listening, make room, and keep the page from sliding under the keyboard
+  document.addEventListener("focusin",e=>{ const p=e.target.closest&&e.target.closest(".va"); if(!p||!e.target.matches("input,textarea")) return;
+    p.classList.add("typing"); try{ if(vOn&&vRec){ vRec._drop=1; vRec.abort(); } }catch(_){} try{ if(techAi.on&&techAi.rec) techAi.rec.abort(); }catch(_){}
+    const h=p.querySelector(".va-live"); if(h&&p.id==="vPanel") h.textContent="";
+    [0,120,350,700].forEach(t=>setTimeout(()=>{ vaFit(); window.scrollTo(0,window.scrollY); },t)); });
+  document.addEventListener("focusout",e=>{ const p=e.target.closest&&e.target.closest(".va"); if(p&&e.target.matches("input,textarea")) setTimeout(()=>{ if(!p.contains(document.activeElement)||!document.activeElement.matches("input,textarea")){ p.classList.remove("typing"); vaFit(); } },150); });   // stay above the phone keyboard
   if(window.visualViewport){ visualViewport.addEventListener("resize",()=>vaFit()); visualViewport.addEventListener("scroll",()=>vaFit()); }
   function vaFrom(p){ const f=va.fab&&va.fab.getBoundingClientRect(), b=p.getBoundingClientRect(); const x=f&&f.width?f.left+f.width/2-b.left:b.width-44, y=f&&f.width?f.top+f.height/2-b.top:b.height-60;
     return {x,y,r:Math.hypot(Math.max(x,b.width-x),Math.max(y,b.height-y))+8}; }
@@ -10677,7 +10688,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     [...inn.children].forEach((k,i)=>k.animate([{opacity:0,transform:"translateY(22px)"},{opacity:1,transform:"none"}],{duration:420,delay:480+i*60,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards",id:"va"}));
   }
   function vaHide(p){
-    p=p||va.p; if(!p||p.classList.contains("hidden")) return; clearTimeout(va.closeT); document.body.classList.remove("va-open");
+    p=p||va.p; if(!p||p.classList.contains("hidden")) return; clearTimeout(va.closeT); document.body.classList.remove("va-open"); p.classList.remove("typing");
     try{ if(document.activeElement&&p.contains(document.activeElement)) document.activeElement.blur(); }catch(e){}
     const end=()=>p.classList.add("hidden"); if(RMOTION()) return end();
     const o=vaFrom(p), c=r=>`circle(${r}px at ${o.x}px ${o.y}px)`;
@@ -10738,7 +10749,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     vRec.onstart=()=>{ vOn=true; clearTimeout(va.closeT); vaMode("listen"); $("#vPanel").classList.add("listening"); $("#vHeard").textContent="Listening\u2026"; };
     vRec.onresult=e=>{ let t=""; for(let i=0;i<e.results.length;i++){ t+=e.results[i][0].transcript; if(e.results[i].isFinal) finalT=t; } lastT=t; va.kick=1; $("#vHeard").textContent=t; };
     vRec.onerror=e=>{ if(e.error==="not-allowed"||e.error==="service-not-allowed") vLog(false,"Microphone is blocked. Allow it for this site in Settings, or type below."); else if(e.error!=="no-speech"&&e.error!=="aborted") vLog(false,"Listening stopped ("+e.error+")."); };
-    vRec.onend=()=>{ vOn=false; if(!$("#vPanel")) return; if(va.mode==="listen") vaMode("idle"); $("#vPanel").classList.remove("listening"); if(!vaOpen()) return; const t=finalT||lastT; if(t) vHandle(t); else if(/Listening/.test($("#vHeard").textContent)) $("#vHeard").textContent="Tap the mic and talk."; };
+    vRec.onend=()=>{ vOn=false; if(!$("#vPanel")) return; if(va.mode==="listen") vaMode("idle"); $("#vPanel").classList.remove("listening"); if(!vaOpen()) return; const t=vRec&&vRec._drop?"":(finalT||lastT); if(t) vHandle(t); else if(/Listening/.test($("#vHeard").textContent)) $("#vHeard").textContent="Tap the mic and talk."; };
     try{ vRec.start(); }catch(e){ vLog(false,"Couldn't start the mic."); }
   }
   function vOpen(){
