@@ -6316,6 +6316,23 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   }
   function statusTag(a){ const l=(APPT_ST.find(s=>s[0]===a.status)||[])[1]||"";
     return `<span class="pill ${a.status==="arrived"?"green":a.status==="confirmed"?"prog":a.status==="no_show"?"":"est"}">${l}</span>`; }
+  // the text that tells the customer they're on the schedule; the shop only introduces itself to someone it hasn't worked with yet
+  const apptWhen=x=>x.date+"|"+x.start;
+  function apptTextMsg(x){
+    const c=db.customers.find(o=>o.id===x.customerId)||{}, v=db.vehicles.find(o=>o.id===x.vehicleId), first=String(c.name||"").trim().split(/\s+/)[0];
+    const car=v?[v.year,v.make,v.model].filter(Boolean).join(" "):String(x.vehicle||"").trim(), d=new Date(x.date+"T12:00");
+    const day=isNaN(d)?x.date:d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+    const known=db.jobs.some(j=>j.customerId===c.id)||db.appointments.some(o=>o.customerId===c.id&&o.id!==x.id&&o.textAt);
+    const what=String(x.concern||"").trim();
+    return `Hi${first?" "+first:""}, ${known?"you\u2019re scheduled at Citea Motors":"this is Citea Motors. You\u2019re scheduled"} for ${day} at ${fmtT(x.start)}${car?" for your "+car:""}${what?" ("+what+")":""}. `
+      +(x.type==="waiting"?"We\u2019ll have you set up to wait while we work on it. ":"Plan to drop the car off with us. ")
+      +"We\u2019re at 3274 Palm Pkwy, Las Vegas, NV 89104. Need to change the time? Call or text (702) 907-2107.";
+  }
+  function apptText(x){
+    const c=db.customers.find(o=>o.id===x.customerId); if(!c) return;
+    textModal("Text the appointment", {name:c.name||"",phone:c.phone||""}, apptTextMsg(x), "Let the customer know they\u2019re scheduled. Send this to", ()=>{
+      const o=db.appointments.find(q=>q.id===x.id); if(o){ o.textAt=Date.now(); o.textFor=apptWhen(o); save(); if(tab==="calendar") viewCalendar(); } });
+  }
   function apptModal(a, preset){
     const isNew=!a;
     const x = a ? {...a} : Object.assign({id:uid(),date:todayStr(),start:"09:00",mins:60,customerId:"",vehicleId:"",concern:"",tech:"",type:"dropoff",status:"scheduled",notes:""}, preset||{});
@@ -6343,10 +6360,11 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
           <div><label>Customer will</label><select id="aType"><option value="dropoff" ${x.type==="dropoff"?"selected":""}>Drop off</option><option value="waiting" ${x.type==="waiting"?"selected":""}>Wait</option></select></div>
           <div><label>Status</label><select id="aSt">${APPT_ST.map(([k,l])=>`<option value="${k}" ${k===x.status?"selected":""}>${l}</option>`).join("")}</select></div></div>
         <label>Notes</label><textarea id="aNotes" rows="2">${esc(x.notes||"")}</textarea>
-        <div class="hint" id="aHint"></div>
+        <div class="hint" id="aHint">${!isNew&&x.textAt?(x.textFor===apptWhen(x)?"Customer was texted this appointment "+new Date(x.textAt).toLocaleDateString("en-US",{month:"short",day:"numeric"})+".":"The time changed since the customer was texted."):""}</div>
         <div class="row end" style="flex-wrap:wrap;gap:8px">
           ${!isNew?`<button class="btn ghost" id="aDel" type="button" style="color:var(--red)">Delete</button>`:""}
           <span class="spacer"></span>
+          ${!isNew&&!["cancelled","no_show","arrived"].includes(x.status)?`<button class="btn ghost" id="aText" type="button">${x.textAt&&x.textFor===apptWhen(x)?"Text again":"Text the customer"}</button>`:""}
           ${!isNew?(wo?`<button class="btn ghost" id="aOpenWO" type="button">Open work order</button>`:`<button class="btn ghost" id="aCheckIn" type="button">Check in \u2192 work order</button>`):""}
           <button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="aSave" type="button">Save</button></div>`, root=>{
         const q=s=>root.querySelector(s);
@@ -6372,7 +6390,12 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
           const i=db.appointments.findIndex(o=>o.id===x.id); if(i<0) db.appointments.push(x); else db.appointments[i]=x;
           save(); if(clash) toast(`Heads up: ${userName(x.tech)} is double-booked at ${fmtT(clash.start)}`); return true;
         };
-        q("#aSave").onclick=()=>{ if(commit()){ closeModal(); toast(isNew?"Appointment booked":"Appointment saved"); if(tab==="calendar") viewCalendar(); } };
+        // a new booking, or a new day or time on one the customer was already told about, goes straight to the text so they know
+        q("#aSave").onclick=()=>{ const moved=!isNew&&a&&apptWhen(a)!==`${q("#aDate").value||x.date}|${q("#aStart").value}`; if(!commit()) return;
+          closeModal(); toast(isNew?"Appointment booked":"Appointment saved"); if(tab==="calendar") viewCalendar();
+          if((isNew||moved)&&!["cancelled","no_show","arrived"].includes(x.status)){ const c=db.customers.find(o=>o.id===x.customerId);
+            if(c&&phoneDigits(c.phone)) apptText(x); else toast((isNew?"Appointment booked":"Appointment saved")+". No phone number on file to text the customer."); } };
+        if(q("#aText")) q("#aText").onclick=()=>{ if(!commit()) return; closeModal(); if(tab==="calendar") viewCalendar(); apptText(x); };
         if(q("#aDel")) q("#aDel").onclick=()=>{ q("#aDel").outerHTML=`<button class="btn" id="aDel2" type="button" style="background:var(--red);border-color:var(--red)">Confirm delete</button>`;
           q("#aDel2").onclick=()=>{ db.appointments=db.appointments.filter(o=>o.id!==x.id); save(); closeModal(); toast("Appointment deleted"); viewCalendar(); }; };
         if(q("#aOpenWO")) q("#aOpenWO").onclick=()=>{ closeModal(); openWO(x.woId); };
