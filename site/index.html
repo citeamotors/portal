@@ -274,6 +274,9 @@
     #topNew{display:none!important}
     .sidebar{bottom:calc(var(--bn) + var(--sab))!important;padding-bottom:0!important}
     #app.nav-open .bnav{z-index:61}
+    /* the assistant button slides over with the menu so it can still be tapped */
+    .v-fab{transition:transform .24s cubic-bezier(.3,.7,.2,1)}
+    #app.nav-open~.v-fab{transform:translateX(calc(-1 * var(--side)))}
     body.bn-hassearch #searchBtn{display:none!important}
     .bnav .bn-new svg{transition:background-color .18s} .bnav .bn-new.open svg{background:var(--ink);color:var(--surface)}
     body:has(#bnMenu) .v-fab{visibility:hidden}
@@ -2943,10 +2946,11 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       dx=mx;
       const x = mode==="open" ? Math.max(0, w+mx) : Math.max(0, mx);   // it sits on the right: pull it in, or drag it right to put it away
       side.style.transform=`translateX(${x}px)`;
+      document.querySelectorAll(".v-fab").forEach(f=>{ f.style.transition="none"; f.style.transform=`translateX(${x-w}px)`; });
     }, {passive:false});
     const end=()=>{
       if(!mode || !decided){ mode=null; return; }
-      side.style.transition=""; side.style.transform="";
+      side.style.transition=""; side.style.transform=""; document.querySelectorAll(".v-fab").forEach(f=>{ f.style.transition=""; f.style.transform=""; });
       if(mode==="open" && dx<-w*0.3) app.classList.add("nav-open");
       if(mode==="close" && dx>w*0.3) app.classList.remove("nav-open");
       if(mode==="close") suppressClick=Date.now();
