@@ -137,7 +137,7 @@ MEGA = [
     ("more", "More", [
         (None, "Vehicles we've serviced", "shop.html", False),
         ("assets/menu/more/about-shop.webp", "About Citea Motors", "about.html", False),
-        (None, "Careers", "careers.html", False),
+        ("assets/menu/more/careers.webp", "Careers", "careers.html", False),
     ], [("Contact", "contact.html"), ("Service terms", "service-terms.html")]),
 ]
 
