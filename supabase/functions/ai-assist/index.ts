@@ -4,7 +4,8 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const KEY = Deno.env.get("ANTHROPIC_API_KEY") || "";
-const MODEL = Deno.env.get("AI_MODEL") || "claude-haiku-5-5";
+const MODEL = Deno.env.get("AI_MODEL") || "claude-opus-5-6";
+const FALLBACK = "claude-haiku-5-5";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -36,10 +37,10 @@ Rules:
 - Never invent prices, hours, phone numbers or VINs. Use what the person said, or ask.
 - If the request is unclear or a needed detail is missing, return no commands and ask one short question.
 - Work order status names in the data and what the board calls them: estimate = Estimates; approved = Approved (in the queue); in_progress = In progress; waiting_parts = Waiting (the "wait" field says why: parts, customer or diag); qc = Final QC; completed = Ready for pickup; picked_up = Picked up (gone). Count with these exact meanings.
-- Shop pricing: labor $179/hr ($199/hr for Tesla); diagnostic fee $179 ($199 Tesla); credit cards get a 3.5% surcharge.
+- Shop pricing for new work orders (from Dec 10, 2026): labor $199/hr ($229/hr for Tesla); a one-hour diagnosis is $199 ($229 Tesla); credit cards get a 3.5% surcharge. Work orders written before then keep their old rate ($179, Tesla $199).
 - Customer texts always go through Google Voice (the text commands already do this).
 - Call people "team members". Do not use the word "owner"; say "manager".
-- When you are done, call the respond tool exactly once.`;
+- Always finish by calling the respond tool exactly once, even for a plain answer or a question back. Never reply with plain text: commands only run when they are in the respond tool.`;
 
 const TOOLS = [
   { name: "find_customers", description: "Find customers by name or phone.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
@@ -51,7 +52,7 @@ const TOOLS = [
 ];
 
 // $ per million tokens (input, output). Haiku 5.5 rate is for prompts up to 100k tokens.
-const PRICES: Record<string, [number, number]> = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20] };
+const PRICES: Record<string, [number, number]> = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20], "claude-opus-5-6": [4, 20] };
 const costOf = (m: string, i: number, o: number) => { const p = PRICES[m] || [2, 10]; return (i * p[0] + o * p[1]) / 1e6; };
 async function logTokens(uid: string, feature: string, model: string, i: number, o: number) {
   if (!i && !o) return;
@@ -59,6 +60,29 @@ async function logTokens(uid: string, feature: string, model: string, i: number,
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     await admin.from("ai_token_log").insert({ user_id: uid, feature, model, input_tokens: i, output_tokens: o, cost: costOf(model, i, o) });
   } catch (_) { /* never block an answer over logging */ }
+}
+// What was asked and answered, so managers can see how the assistant is used (read-only for them in the portal).
+async function logChat(uid: string, name: string, feature: string, model: string, prompt: string, reply: string, context: string, cmds: string[] | null, i: number, o: number) {
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    await admin.from("ai_chat_log").insert({ user_id: uid, user_name: name || "", feature, model, prompt: String(prompt || "").slice(0, 2000), reply: String(reply || "").slice(0, 4000), context: context ? String(context).slice(0, 300) : null, commands: cmds && cmds.length ? cmds : null, input_tokens: i, output_tokens: o, cost: costOf(model, i, o) });
+  } catch (_) { /* never block an answer over logging */ }
+}
+
+// One call to the model. If Anthropic rejects the request for the main model (400/403/404), the older model answers instead,
+// so team members are never left without an answer. The model that really answered is what gets logged.
+async function ask(models: string[], req: Record<string, unknown>) {
+  let r!: Response, model = models[0];
+  for (model of models) {
+    r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model, ...req }),
+    });
+    if (r.ok || ![400, 403, 404].includes(r.status)) break;
+    console.error("model rejected", model, r.status, (await r.clone().text()).slice(0, 300));
+  }
+  return { r, model };
 }
 
 const like = (q: string) => "%" + String(q || "").replace(/[%_,()]/g, " ").trim() + "%";
@@ -79,6 +103,7 @@ Deno.serve(async (req) => {
   if (!text) return out({ error: "empty" }, 400);
   const today = String(body.today || new Date().toISOString().slice(0, 10));
   const ctx = `Screen: ${String(body.page || "").slice(0, 40)}\nOpen work order: ${body.wo ? JSON.stringify(body.wo).slice(0, 3000) : "none"}`;
+  const shortCtx = `Screen: ${String(body.page || "").slice(0, 40)}` + (body.wo && body.wo.number ? ` | RO #${body.wo.number}` : "");
 
   const run = async (name: string, a: any) => {
     if (name === "find_customers") {
@@ -129,14 +154,16 @@ Deno.serve(async (req) => {
 
   const history = Array.isArray(body.history) ? body.history.slice(-6).filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role, content: m.content.slice(0, 800) })) : [];
   const messages: any[] = [...history, { role: "user", content: ctx + "\n\nRequest: " + text }];
-  let tin = 0, tout = 0;
-  const done = async (b: unknown, st = 200) => { await logTokens(u.user.id, "assistant", MODEL, tin, tout); return out(b, st); };
+  let tin = 0, tout = 0, model = MODEL;
+  const done = async (b: any, st = 200) => {
+    await logTokens(u.user.id, "assistant", model, tin, tout);
+    await logChat(u.user.id, prof.name || "", "assistant", model, text, b && (b.say || (b.error ? "[error: " + b.error + "]" : "")), shortCtx, b && b.commands ? b.commands : null, tin, tout);
+    return out(b, st);
+  };
   for (let step = 0; step < 6; step++) {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 900, system: SYSTEM(prof.name || "a team member", today), tools: TOOLS, tool_choice: { type: "any" }, messages }),
-    });
+    // later steps stay on whichever model answered the first one; max_tokens covers private thinking too
+    const got = await ask(step ? [model] : [MODEL, FALLBACK], { max_tokens: 8000, output_config: { effort: "low" }, system: SYSTEM(prof.name || "a team member", today), tools: TOOLS, tool_choice: { type: "auto" }, messages });
+    const r = got.r; model = got.model;
     if (!r.ok) return done({ error: "ai_error", detail: (await r.text()).slice(0, 300) }, 502);
     const res = await r.json();
     tin += Number(res.usage?.input_tokens || 0) + Number(res.usage?.cache_read_input_tokens || 0) + Number(res.usage?.cache_creation_input_tokens || 0); tout += Number(res.usage?.output_tokens || 0);
@@ -144,7 +171,7 @@ Deno.serve(async (req) => {
     const uses = (res.content || []).filter((c: any) => c.type === "tool_use");
     const fin = uses.find((c: any) => c.name === "respond");
     if (fin) return done({ say: String(fin.input.say || ""), commands: (fin.input.commands || []).map(String).slice(0, 15) });
-    if (!uses.length) return done({ say: (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join(" ").trim(), commands: [] });
+    if (!uses.length) return done({ say: (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join(" ").trim() || "I couldn't answer that one. Try asking it another way.", commands: [] });
     const results = [];
     for (const t of uses) results.push({ type: "tool_result", tool_use_id: t.id, content: JSON.stringify(await run(t.name, t.input || {})).slice(0, 14000) });
     messages.push({ role: "user", content: results });
