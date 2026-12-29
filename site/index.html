@@ -6336,7 +6336,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   function apptModal(a, preset){
     const isNew=!a;
     const x = a ? {...a} : Object.assign({id:uid(),date:todayStr(),start:"09:00",mins:60,customerId:"",vehicleId:"",concern:"",tech:"",type:"dropoff",status:"scheduled",notes:""}, preset||{});
-    let newC = a ? !x.customerId : db.customers.length===0;
+    let newC = a ? !x.customerId : (db.customers.length===0 || !!(preset&&preset._name&&!preset.customerId));
     const times=[]; for(let m=CAL_START*60;m<CAL_END*60;m+=15) times.push(`${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`);
     const durs=[30,45,60,90,120,180,240,300,360,480];
     const wo = x.woId && db.jobs.find(j=>j.id===x.woId);
@@ -6399,11 +6399,14 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
         if(q("#aDel")) q("#aDel").onclick=()=>{ q("#aDel").outerHTML=`<button class="btn" id="aDel2" type="button" style="background:var(--red);border-color:var(--red)">Confirm delete</button>`;
           q("#aDel2").onclick=()=>{ db.appointments=db.appointments.filter(o=>o.id!==x.id); save(); closeModal(); toast("Appointment deleted"); viewCalendar(); }; };
         if(q("#aOpenWO")) q("#aOpenWO").onclick=()=>{ closeModal(); openWO(x.woId); };
-        if(q("#aCheckIn")) q("#aCheckIn").onclick=()=>{
+        if(q("#aCheckIn")) q("#aCheckIn").onclick=async()=>{
           if(!commit()) return;
           const v=db.vehicles.find(o=>o.id===x.vehicleId)||{};
+          // booked from a quick estimate: the work order starts with that estimate's jobs and parts
+          let qj=null; if(x.qeId){ try{ const qr=((await qeLoad())||[]).find(r=>r.id===x.qeId); if(qr&&!qr.converted_wo){ qj=qePseudo(qr.data||{}); qj._rec=qr; } }catch(e){} }
           const woId=uid(); x.status="arrived"; x.woId=woId; save(); closeModal();
-          openWO(null,{id:woId,customerId:x.customerId,vehicleId:x.vehicleId||"",year:v.year||"",make:v.make||"",model:v.model||"",vin:v.vin||"",engine:v.engine||"",mileage:v.mileage||"",plate:v.plate||"",
+          if(qj&&qj.labor.length) sb.from("quick_estimates").update({converted_wo:woId,updated_at:new Date().toISOString()}).eq("id",qj._rec.id).then(()=>{ qj._rec.converted_wo=woId; });
+          openWO(null,{...(qj&&qj.labor.length?{labor:qj.labor,parts:qj.parts}:{}),id:woId,customerId:x.customerId,vehicleId:x.vehicleId||"",year:v.year||"",make:v.make||"",model:v.model||"",vin:v.vin||"",engine:v.engine||"",mileage:v.mileage||"",plate:v.plate||"",
             title:x.concern,assignee:x.tech||(db.users.find(u=>u.role==="tech")||db.users[0]).id,date:x.date,priority:x.type==="waiting"?"high":"normal",notes:x.notes||""});
         };
       });
@@ -8258,6 +8261,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       <div class="hint" id="qeRate"></div>
       <div class="qe-tots" id="qeTots"></div>
       <div class="qe-btns"><button class="btn" id="qeSave" type="button">Save</button><button class="btn dark" id="qePrint" type="button">Make quote (PDF)</button><button class="btn ghost" id="qeText" type="button">Text quote</button>
+        ${conv?"":`<button class="btn ghost" id="qeAppt" type="button">Book appointment</button>`}
         <button class="btn ghost" id="qeConv" type="button">${conv?"Open work order #"+esc(String(conv.number||"")):"Turn into a work order"}</button>
         ${rec.isNew?"":`<button class="btn ghost" id="qeDel" type="button">Delete</button>`}<button class="btn ghost" data-close type="button">Close</button></div></div>`, root=>{
       const $q=s=>root.querySelector(s);
@@ -8291,6 +8295,14 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
         try{ link=(await qePdfLink(rec,d)).url; }catch(e){ toast("Couldn\u2019t make the PDF ("+(e.message||e)+"). The text has the prices only."); } finally{ b.disabled=false; b.textContent=was; }
         qeText(d,link); };
       $q("#qeConv").onclick=async()=>{ if(conv){ closeModal(); openWO(conv.id); return; } if(!(await saveIt(true))) return; qeConvert(rec); };
+      // book the visit from the quote: the customer, car and jobs carry into the appointment
+      const ap=$q("#qeAppt"); if(ap) ap.onclick=async()=>{ if(!(await saveIt(true))) return;
+        const dig=phoneDigits(d.phone), nm=String(d.name||"").trim(), car=qeCar(d), t=woTotals(qePseudo(d));
+        const c=dig?db.customers.find(o=>phoneDigits(o.phone)===dig):(nm?db.customers.find(o=>String(o.name||"").trim().toLowerCase()===nm.toLowerCase()):null);
+        const v=c&&db.vehicles.find(o=>o.customerId===c.id&&String(o.model||"").toLowerCase()===String(d.model||"").toLowerCase()&&String(o.year||"")===String(d.year||""));
+        const pre={qeId:rec.id,concern:qePseudo(d).labor.map(l=>l[0]).filter(Boolean).join("; ").slice(0,160),notes:("Quick estimate "+money(t.total)+(String(d.notes||"").trim()?". "+String(d.notes).trim():"")).slice(0,400)};
+        if(c){ pre.customerId=c.id; if(v) pre.vehicleId=v.id; else if(car) pre.vehicle=car; } else { pre._name=nm; pre._phone=dig?fmtPhone(d.phone):""; pre.vehicle=car; }
+        closeModal(); apptModal(null,pre); };
       const dl=$q("#qeDel"); if(dl) dl.onclick=async()=>{ if(dl.dataset.sure!=="1"){ dl.dataset.sure="1"; dl.textContent="Tap again to delete"; return; }
         const {error}=await sb.from("quick_estimates").delete().eq("id",rec.id); if(error){ toast(error.message); return; }
         QE.list=(QE.list||[]).filter(x=>x.id!==rec.id); closeModal(); toast("Quick estimate deleted"); if(tab==="wip") viewWipCount(); };
