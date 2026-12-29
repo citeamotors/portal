@@ -2801,6 +2801,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   function finishFirst(j,key){
     if(!isWO(j)||String(key||"").startsWith("__")) return Promise.resolve(true);
     if(db.jobTime.some(s=>s.jobId===j.id&&s.userId===me.id)) return Promise.resolve(true);   // already working on this car
+    if(j.assignee&&j.assignee!==me.id&&(j.techs||[]).includes(me.id)) return Promise.resolve(true);   // helping on a car someone else leads: not a new car of their own
     const open=myUnfinished(j); if(!open.length) return Promise.resolve(true);
     const a=open[0], av=esc(vehOf(a)||a.title||"another car");
     return new Promise(res=>{
@@ -7276,7 +7277,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const extra=`${s.est_note?`<div class="rc-appr">${esc(s.est_note)}</div>`:""}${preRcHTML(d.pre)}${ap?`<div class="rc-appr">Estimate approved and signed${ap.signer?" by "+esc(ap.signer):""}${ap.at?" on "+esc(fmtWhen(ap.at)):""}.</div>`:""}
       ${ph.length?`<div class="rc-ph"><div class="band">Photos of your vehicle</div><div class="rc-gal">${ph.map(u=>`<img src="${esc(u)}" alt="">`).join("")}</div></div>`:""}
 `;
-    return invoiceHTML(d,{id:"receiptDoc",title:done?"Invoice":"Estimate",extra,fine:(done?INV_FINE:TERMS_TXT+" "+FINE_PRINT)+" Questions? Call or text (702) 907-2107."});
+    return invoiceHTML(d,{id:"receiptDoc",title:done?"Invoice":(d.title||"Estimate"),extra,fine:(done?INV_FINE:TERMS_TXT+" "+FINE_PRINT)+" Questions? Call or text (702) 907-2107."});
   }
   async function printReceipt(d){
     let pa=$("#printArea"); if(!pa){ pa=document.createElement("div"); pa.id="printArea"; document.body.appendChild(pa); }
@@ -7286,7 +7287,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     let waited=!!d._waited;
     const imgs=[...pa.querySelectorAll("img")].filter(im=>!im.complete&&!/^data:/.test(im.getAttribute("src")||""));
     if(imgs.length){ waited=true; await Promise.race([Promise.all(imgs.map(im=>new Promise(r=>{ im.onload=im.onerror=r; }))), new Promise(r=>setTimeout(r,2500))]); }
-    const old=document.title; document.title=`Citea Motors ${d.stage==="invoice"?"receipt":"estimate"} - ${((d.snapshot||{}).vehicle)||""}`.trim();
+    const old=document.title; document.title=`Citea Motors ${d.stage==="invoice"?"receipt":d.title?d.title.toLowerCase():"estimate"} - ${((d.snapshot||{}).vehicle)||""}`.trim();
     // phones open the print sheet after print() returns, so only undo this once printing is really over
     // (the class only changes the printed page, never the screen)
     const done=()=>{ window.removeEventListener("afterprint",done); document.body.classList.remove("print-inv"); document.title=old; };
@@ -8132,12 +8133,12 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     s.labor=s.jobs.flatMap(x=>x.labor); s.parts=s.jobs.flatMap(x=>x.parts); delete s.number;
     return s;
   }
-  function qePrint(d){ return CustReceipt.printReceipt({stage:"estimate",snapshot:qeSnapshot(d),photos:[],payments:[],pay:{cash_discount_pct:cashDiscPct()},pre:null}); }
+  function qePrint(d){ return CustReceipt.printReceipt({stage:"estimate",title:"Quote",snapshot:qeSnapshot(d),photos:[],payments:[],pay:{cash_discount_pct:cashDiscPct()},pre:null}); }
   function qeText(d){
     const j=qePseudo(d), t=woTotals(j), g=jobGroups(j), first=String(d.name||"").trim().split(/\s+/)[0], car=qeCar(d);
     const lines=g.map(x=>`- ${x.title}: ${money(x.total)}`).join("\n");
-    const msg=`Hi${first?" "+first:""}, here's your estimate from Citea Motors${car?" for your "+car:""}:\n${lines}\nTotal: ${money(t.total)}${t.tax?" (incl. "+money(t.tax)+" tax on parts)":""}\n${String(d.notes||"").trim()?String(d.notes).trim()+"\n":""}Call or text (702) 907-2107 to book. 3274 Palm Pkwy, Las Vegas.`;
-    textModal("Text the estimate", {name:d.name||"",phone:d.phone||""}, msg, "Send this estimate to", null);
+    const msg=`Hi${first?" "+first:""}, here's your quote from Citea Motors${car?" for your "+car:""}:\n${lines}\nTotal: ${money(t.total)}${t.tax?" (incl. "+money(t.tax)+" tax on parts)":""}\n${String(d.notes||"").trim()?String(d.notes).trim()+"\n":""}Call or text (702) 907-2107 to book. 3274 Palm Pkwy, Las Vegas.`;
+    textModal("Text the quote", {name:d.name||"",phone:d.phone||""}, msg, "Send this quote to", null);
   }
   function qeConvert(rec){
     const d=rec.data||{}, j=qePseudo(d), dig=phoneDigits(d.phone);
@@ -8171,7 +8172,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       <label>Note on the estimate</label><textarea id="qeNotes" rows="2" placeholder="Optional, e.g. customer is bringing the parts">${esc(d.notes||"")}</textarea>
       <div class="hint" id="qeRate"></div>
       <div class="qe-tots" id="qeTots"></div>
-      <div class="qe-btns"><button class="btn" id="qeSave" type="button">Save</button><button class="btn dark" id="qePrint" type="button">Print</button><button class="btn ghost" id="qeText" type="button">Text it</button>
+      <div class="qe-btns"><button class="btn" id="qeSave" type="button">Save</button><button class="btn dark" id="qePrint" type="button">Make quote (PDF)</button><button class="btn ghost" id="qeText" type="button">Text quote</button>
         <button class="btn ghost" id="qeConv" type="button">${conv?"Open work order #"+esc(String(conv.number||"")):"Turn into a work order"}</button>
         ${rec.isNew?"":`<button class="btn ghost" id="qeDel" type="button">Delete</button>`}<button class="btn ghost" data-close type="button">Close</button></div></div>`, root=>{
       const $q=s=>root.querySelector(s);
