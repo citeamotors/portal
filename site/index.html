@@ -10735,6 +10735,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     return {x,y,r:Math.hypot(Math.max(x,b.width-x),Math.max(y,b.height-y))+8}; }
   const vaOpen=()=>!!va.p&&!va.p.classList.contains("hidden");
   function vaShow(p,fab){
+    $("#app").classList.remove("nav-open"); bnMenuClose(); { const pl=document.getElementById("pal"); if(pl) pl.remove(); }   // the assistant always opens in front, on its own
     clearTimeout(va.closeT); va.p=p; va.fab=fab; p.classList.remove("hidden"); p.getAnimations({subtree:true}).forEach(a=>{ if(a.id==="va") a.cancel(); });
     document.body.classList.add("va-open"); vaFit(); vaMode("idle"); va.kick=1;
     if(RMOTION()){ p.querySelectorAll(".va-wave i").forEach((b,i)=>{ b.style.transform="scaleY("+(.12+.5*Math.pow(1-Math.abs(i-(VA_N-1)/2)/((VA_N-1)/2),1.4)).toFixed(2)+")"; }); return; }
