@@ -996,6 +996,8 @@
   .ts-punch{margin-left:6px;padding:3px 8px;font-size:11.5px} .ts-punch.out{border-color:var(--red,#D40000);color:var(--red,#D40000)}
   .ws-last{font-size:12.5px;color:var(--steel,#686868);margin:2px 0 6px;line-height:1.4}.ws-last b{font-weight:700}
   .ws-last .lv-repair,.ws-last .lv-issue{color:#D40000}.ws-last .lv-watch{color:#B07A00}.ws-last .lv-ok{color:#2E7D32}
+  .obd-row-btn{display:flex;flex-direction:column;gap:2px;width:100%;min-height:44px;padding:10px 0;border:0;border-top:1px solid var(--hairline);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+  .obd-row-btn b{font-size:14px} .obd-row-btn>span{font-size:12.5px;color:var(--steel)} .obd-row-btn em{font-style:normal;font-weight:600;color:var(--red)} .obd-row-btn:hover b{text-decoration:underline}
   .hist-btn{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 14px;padding:12px 14px;border:1px solid var(--hairline);border-left:4px solid #D9A400;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
   .hist-btn b{font-size:14px}.hist-btn span{flex:1;font-size:13px;color:var(--steel,#686868)}.hist-btn i{font-style:normal;font-size:20px}
   .hist-wrap{position:fixed;inset:0;z-index:300}.hist-bg{position:absolute;inset:0;background:rgba(0,0,0,.45)}
@@ -2554,7 +2556,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       if(!verCheck.v) verCheck.v=v; else if(v!==verCheck.v) verCheck.stale=true; }catch(e){}
   }
   async function reloadIfStale(){
-    if(!verCheck.stale||reloadIfStale.busy||document.querySelector(".modal")||document.getElementById("pal")||bank.linkOpen||document.querySelector('iframe[id^="plaid-link"]')) return; reloadIfStale.busy=true;
+    if(!verCheck.stale||reloadIfStale.busy||document.querySelector(".modal,.obd")||document.getElementById("pal")||bank.linkOpen||document.querySelector('iframe[id^="plaid-link"]')) return; reloadIfStale.busy=true;
     try{ if(woCtl&&woCtl.flush) await woCtl.flush(); await flushPush(); if(push.failed||sessionDead) return; location.reload(); }
     catch(e){} finally{ reloadIfStale.busy=false; }
   }
@@ -2944,7 +2946,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     let sx=0, sy=0, mode=null, w=0, dx=0, decided=false, t0=0;
     new MutationObserver(()=>{ if(!app.classList.contains("nav-open")&&app.classList.contains("nav-pulled")) app.classList.remove("nav-pulled"); }).observe(app,{attributes:true,attributeFilter:["class"]});
     const small=()=>window.innerWidth<=900;
-    const blocked=()=>!me || document.body.classList.contains("va-open") || $("#modalRoot").innerHTML || document.querySelector("[data-vin-scanner]");
+    const blocked=()=>!me || document.body.classList.contains("va-open") || $("#modalRoot").innerHTML || document.querySelector("[data-vin-scanner],.obd");
     document.addEventListener("touchstart", e=>{
       mode=null; decided=false; dx=0;
       if(!small() || e.touches.length!==1 || blocked()) return;
@@ -3680,6 +3682,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
         ${!wo?`<div class="row tjd-acts">${timerButtons(j)}</div>`:""}
         ${me.role==="manager"?`<div class="row tjd-acts"><button class="btn ghost sm" data-edit="${j.id}" type="button">Edit work order</button></div>`:""}
       </div>
+      ${obdCard(j)}
       ${wo?`
       <div class="card"><h2>Repairs</h2>
         ${!approved?`<div class="tjd-wait">${okKeys&&okKeys.size?"Revised estimate sent \u2014 keep going on the approved repairs. Grayed-out repairs are waiting on the customer.":"Waiting on customer approval \u2014 jobs can't be started yet."}</div>`:""}
@@ -8594,6 +8597,26 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const go=()=>loadVinScanner().then(VS=>VS.preload&&VS.preload()).catch(()=>{});
     setTimeout(()=>{ if("requestIdleCallback" in window) requestIdleCallback(go,{timeout:5000}); else go(); },3000);
   }
+  // ---------- OBD2 scanner: reads a car through a Bluetooth or USB adapter, scans are saved to the work order (files in m/obd/) ----------
+  let obdP=null; const obdRows={};   // obdRows[work order id] = {at, rows}
+  function loadObd(){ if(window.OBDScanner) return Promise.resolve(window.OBDScanner);
+    return obdP||(obdP=new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src="/m/obd/obd-scanner.js?v=1";
+      sc.onload=()=>window.OBDScanner?res(window.OBDScanner):(obdP=null,rej(new Error("The scanner didn't start."))); sc.onerror=()=>{ obdP=null; rej(new Error("Couldn't load the scanner. Check the internet connection.")); }; document.head.appendChild(sc); })); }
+  const obdListHTML=id=>{ const c=obdRows[id]; if(!c) return '<div class="hint">Loading scans\u2026</div>'; if(c.err) return '<div class="hint">Couldn\u2019t load earlier scans.</div>'; if(!c.rows.length) return '<div class="hint">No scans on this car yet.</div>';
+    return c.rows.map(r=>`<button type="button" class="obd-row-btn" data-obdview="${esc(r.id)}" data-obdwo="${esc(id)}"><b>${r.kind==="clear"?"Codes cleared":r.codes.length?`<span class="mono">${esc(r.codes.slice(0,4).join(", "))}${r.codes.length>4?" +"+(r.codes.length-4):""}</span>`:r.incomplete==="true"?"Codes not confirmed":"No codes"}</b><span>${esc(new Date(r.taken_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} \u00b7 ${esc(userName(r.taken_by))}${r.vin_match===false?' \u00b7 <em>VIN didn\u2019t match</em>':""}</span></button>`).join(""); };
+  async function obdLoad(id,force){ const c=obdRows[id]; if(c&&!force&&Date.now()-c.at<60000) return; if(c) c.at=Date.now();
+    let rows=null; try{ const {data,error}=await sb.from("obd_scans").select("id,kind,vin_match,codes,taken_by,taken_at,incomplete:data->>incomplete").eq("wo_id",id).order("taken_at",{ascending:false}).limit(20); if(!error) rows=data||[]; }catch(e){}
+    obdRows[id]=rows?{at:Date.now(),rows}:(c&&c.rows?c:{at:Date.now(),err:true,rows:[]});
+    document.querySelectorAll("[data-obdlist]").forEach(e=>{ if(e.dataset.obdlist===id) e.innerHTML=obdListHTML(id); }); }
+  function obdCard(j,attr){ if(!j||!isWO(j)||!j.id) return ""; setTimeout(()=>obdLoad(j.id),0);
+    return `<div class="card obd-card" ${attr||""}><div class="card-head"><h2>OBD2 scans</h2><span class="spacer"></span><button class="btn sm" type="button" data-obdscan="${esc(j.id)}">Scan car</button></div><div data-obdlist="${esc(j.id)}">${obdListHTML(j.id)}</div></div>`; }
+  document.addEventListener("click",async e=>{ const t=e.target.closest&&e.target.closest("[data-obdscan],[data-obdview]"); if(!t||!me) return; const id=t.dataset.obdscan||t.dataset.obdwo, j=db.jobs.find(x=>x.id===id); if(!j) return;
+    if(t.disabled) return; t.disabled=true;
+    try{ const O=await loadObd();
+      if(t.dataset.obdview){ const {data,error}=await sb.from("obd_scans").select("*").eq("id",t.dataset.obdview).maybeSingle(); if(error||!data) throw new Error("Couldn't open that scan. Check the internet connection."); await O.view(data,{label:vehOf(j),who:userName(data.taken_by),vin:j.vin}); }
+      else O.open({ro:{id:j.id,number:j.number,label:vehOf(j),make:j.make,vin:j.vin},canSave:me.role==="manager"||onCrew(j,me.id),link:location.origin+"/"+(me.role==="manager"&&j.number?"#wo/"+j.number:""),
+        save:async p=>{ const {error}=await sb.from("obd_scans").insert({id:uid(),wo_id:j.id,kind:p.kind,vin:p.vin,codes:p.codes,data:p.data,taken_by:me.id,taken_at:new Date().toISOString()}); if(error) throw new Error(error.message); logAct("action",(p.kind==="clear"?"Cleared engine codes":"Saved an OBD2 scan")+(j.number?" on #"+j.number:"")); toast(p.kind==="clear"?"Clear saved to the work order":"Scan saved to the work order"); obdLoad(j.id,true); }});
+    }catch(er){ toast(er.message||"Couldn't open the scanner"); } finally{ t.disabled=false; } });
   // ---------- key photo + on-phone photo sorter (key / car / other) ----------
   const keyIcon='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></svg>';
   const keyPhotoOf = j => { if(j._keyPhoto!==undefined) return j._keyPhoto; const v=db.vehicles.find(x=>x.id===j.vehicleId); return (v&&v.keyPhoto)||""; };
@@ -9347,6 +9370,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
             <label>Also working on this job</label>
               <div class="crew">${db.users.filter(u=>u.id!==j.assignee&&(worksOnCars(u)||(j.techs||[]).includes(u.id))).map(u=>`<label class="crew-pick ${(j.techs||[]).includes(u.id)?"on":""}"><input type="checkbox" data-crew="${u.id}" ${(j.techs||[]).includes(u.id)?"checked":""}>${esc(u.name)}</label>`).join("")}</div>
           </div>
+          ${existing?obdCard(j,'data-msec="jobs"'):""}
           <div class="card jobs-card" data-msec="jobs">
             <div class="card-head"><h2>Jobs</h2><span class="spacer"></span>
               <span class="muted" style="font-size:12px" id="rateLbl">${j.rate&&j.rateLocked?"Rate when written up":j.rate?"Custom rate":isTesla(j.make)?"Tesla rate":"Standard rate"}</span>
@@ -9905,6 +9929,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       <div class="card"><dl class="kv ws-kv"><dt>VIN</dt><dd class="mono">${esc(j.vin||"\u2014")}</dd><dt>Engine</dt><dd>${esc(j.engine||"\u2014")}</dd><dt>Mileage in</dt><dd class="mono">${esc(odoFmt(j.mileage)||"\u2014")}</dd>
         <dt>Technician</dt><dd>${esc(crewNames(j))}</dd><dt>Service writer</dt><dd>Basir Dur</dd></dl>
         ${keyPhotoOf(j)?`<div class="keyrow"><div class="keyimg"><img src="${keyPhotoOf(j)}" alt="Key photo" id="wsKeyImg"></div><div><div class="kr-t">Key</div><div class="hint" style="margin-top:2px">Tap to enlarge. Make sure this is the key you take.</div></div></div>`:""}</div>
+      ${obdCard(j)}
       ${wsPhotos("before","Before photos",ph("before"),can)}
       ${histBtn(j)}${preHTML(d,dis,j)}
       ${wsInspHTML(d,dis,j)}

@@ -1,0 +1,6 @@
+-- OBD2 scanner results. Applied to the database Dec 30 2026 as migration "obd_scans"; the full version is in the
+-- database's migration history. Kept here for reference only, do not run again.
+-- A saved scan is a permanent record: rows can't be edited. Technicians can save only to cars they're on.
+-- The private.obd_scan_stamp() trigger sets who saved it, when, and whether the car's VIN matches the work order.
+-- Policies: "staff read", "crew insert", "mgr delete".
+-- Columns: id, wo_id, vehicle_id, kind ('scan' or 'clear'), vin, vin_match, codes text[], data jsonb, taken_by, taken_at
