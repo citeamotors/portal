@@ -805,7 +805,7 @@
       ${V2?"":stepsHTML(d.status)}
       <div class="hello">${V2?`<h1>${esc(nowTxt)}</h1>`:`<div class="eyebrow">Your repair</div><h1>Hi ${esc(s.first||"there")}</h1>`}
         <div class="muted" style="font-size:14px">${esc(s.vehicle||"Your vehicle")}${s.vin?`<div class="mono" style="font-size:13px;margin-top:2px;letter-spacing:.04em;word-break:break-all">VIN ${esc(String(s.vin))}</div>`:""}</div></div>
-      ${justDecided==="approved"?`<section><div class="card seal"><div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div style="font-size:14px;line-height:1.5"><b>Thank you \u2014 we have your approval.</b><br><span class="muted">You'll get a text when your car is ready.</span></div></div></section>`:""}
+      ${justDecided==="approved"?`<section><div class="card seal"><div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div style="font-size:14px;line-height:1.5"><b>Thank you \u2014 we have your approval.</b><br><span class="muted">You'll get a text when your car is ready.</span></div></div></section>`:justDecided==="declined"&&(d.declined_work||[]).length?`<section><div class="card" style="font-size:14px;line-height:1.5"><b>Got it. We won't do the new work.</b><br><span class="muted">The work you already approved stays approved.</span></div></section>`:""}
       ${V2?stepsHTML(d.status):""}
       <section><div class="card${V2?" v2-facts":""}">
         <div class="now">${esc(d.status==="waiting_parts"?(d.wait_reason==="customer"?"Waiting on you \u2014 we'll reach out":d.wait_reason==="parts"?"Waiting for parts":"Your repair is in progress"):(NOW_TEXT[d.status]||"In the shop"))}</div>
@@ -829,6 +829,7 @@
           ${pays.map(p=>`<div class="ln"><span>${p.kind==="deposit"?"Deposit":p.kind==="refund"?"Refund":"Payment"} \u00b7 ${esc(M_LABEL[p.method]||p.method)}<small>${esc(fmtWhen(p.at))}${Number(p.surcharge)>0?` \u00b7 charged ${money(r2(Number(p.amount)+Number(p.surcharge)))} incl. ${money(p.surcharge)} credit card surcharge (3.5%)`:""}</small></span><span>${p.kind==="refund"?"+":"\u2212"}${money(r2(Number(p.amount)+Number(p.discount||0)))}</span></div>`).join("")}
           <div class="ln tot"><span>Balance</span><span>${money(bal)}</span></div>
         </div></section>
+      ${(d.declined_work||[]).length?`<h2>Work you declined</h2><section><div class="card">${d.declined_work.map(t=>`<div style="font-weight:600">${esc(t)}</div>`).join("")}<div class="muted" style="font-size:13px;margin-top:6px">We won't do ${d.declined_work.length>1?"these":"this"}. Changed your mind? Call or text ${PHONE}.</div></div></section>`:""}
 
 
       ${footer}`;
@@ -867,12 +868,19 @@
     renderHowTo();
   }
   let lastShown="";
+  // once the customer has answered, work they declined is not part of their approved estimate, its total or the work being done
+  function dropDeclined(d){ const ap=d.approval, s=d.snapshot||{}; if(d.stage==="estimate"||!ap||!Array.isArray(s.jobs)||!(ap.declined_jobs||[]).length||Date.parse(ap.at)<Date.parse(d.updated_at)) return;
+    const no=new Set(ap.declined_jobs.map(String)), gone=s.jobs.filter(x=>no.has(String(x.key))), keep=s.jobs.filter(x=>!no.has(String(x.key))); if(!gone.length||!keep.length) return;
+    const less=k=>r2(gone.reduce((a,x)=>a+Number(x[k]||0),0)), n={...s,jobs:keep,total:Number(ap.total||0)};
+    for(const k of ["labor_total","parts_total","tax","discount"]) if(s[k]!=null) n[k]=Math.max(0,r2(Number(s[k])-less(k)));
+    d.snapshot=n; d.declined_work=gone.map(x=>x.title); }
   async function loadStatus(quiet){
     const {data,error}=await sb.rpc("get_work_status",{p_token:statusToken});
     if(error||!data){ if(!quiet) message("Can't load your repair","Please check your internet connection and try again, or call "+PHONE+"."); return; }
     if(data.error) return message("Link not found","We couldn't find this repair. Please use the full link from your text message, or call or text "+PHONE+".");
     const busy=document.activeElement&&["payAmt","name"].includes(document.activeElement.id);
     if(quiet&&(busy||(data.stage==="estimate"&&lastShown===data.stage+data.doc_hash))) { clearTimeout(stTimer); stTimer=setTimeout(()=>loadStatus(true),60000); return; }
+    dropDeclined(data);
     st=data; lastShown=data.stage+data.doc_hash;
     if(data.stage==="estimate"){
       document.title="Your estimate \u2013 Citea Motors";
