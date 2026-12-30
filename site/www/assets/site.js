@@ -506,12 +506,16 @@
       var ag = $("input[name=agree_terms]", f);
       if (ag && !ag.checked) return say("Please agree to the terms and conditions to continue.");
       btn.disabled = true; btn.textContent = "Sending…";
-      fetch(SB + "/rest/v1/rpc/submit_lead", {method: "POST", headers: Object.assign({"Content-Type": "application/json"}, H), body: JSON.stringify({p_kind: f.dataset.kind, p_name: fd.get("name") || "", p_phone: phone, p_email: email, p_message: fd.get("message") || "", p_data: data, p_listing: null, p_hp: fd.get("website") || ""})})
+      // never leave the button on "Sending…": if nothing comes back in 20 seconds, stop and say so
+      var ctl = window.AbortController ? new AbortController() : null, slow = setTimeout(function(){ if (ctl) ctl.abort(); }, 20000);
+      fetch(SB + "/rest/v1/rpc/submit_lead", {method: "POST", signal: ctl ? ctl.signal : undefined, headers: Object.assign({"Content-Type": "application/json"}, H), body: JSON.stringify({p_kind: f.dataset.kind, p_name: fd.get("name") || "", p_phone: phone, p_email: email, p_message: fd.get("message") || "", p_data: data, p_listing: null, p_hp: fd.get("website") || ""})})
         .then(function(r){ return r.json(); }).then(function(r){
+          clearTimeout(slow);
           if (!r || !r.ok) throw new Error(r && r.error);
           var first = esc(String(fd.get("name")).trim().split(" ")[0]);
           f.outerHTML = '<div class="ok" role="status">Thanks, ' + first + '. We have your request and will text you to confirm. Need us now? Call <a href="tel:+17029072107">(702) 907-2107</a>.</div>';
         }).catch(function(err){
+          clearTimeout(slow);
           btn.disabled = false; btn.textContent = label;
           say(err && err.message === "too_many" ? "We already have your request. We'll be in touch soon." : "That didn't go through. Please try again or call (702) 907-2107.");
         });
