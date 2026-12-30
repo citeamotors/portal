@@ -10946,7 +10946,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     if(!r||r.error){ vLog(false,"The AI couldn't answer right now, so I used the basic commands."); return false; }
     const cmds=(r.commands||[]).filter(Boolean);
     ai.hist.push({role:"user",content:text},{role:"assistant",content:(r.say||"")+(cmds.length?" [commands: "+cmds.join("; ")+"]":"")}); ai.hist=ai.hist.slice(-6);
-    if(r.say){ aiLine(r.say); vSay(r.say); }
+    if(r.say){ aiLine(r.say); vSay(String(r.say).split("\n")[0]); }
     if(!cmds.length) return true;
     if(cmds.some(c=>AI_ASK.test(c))){
       const box=aiLine("I'll do this:\n\u2022 "+cmds.join("\n\u2022 ")); if(!box){ return true; } box.style.whiteSpace="pre-line";
