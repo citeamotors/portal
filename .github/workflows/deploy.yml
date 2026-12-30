@@ -13,7 +13,7 @@ on:
     - cron: "23 * * * *"
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -76,3 +76,29 @@ jobs:
         run: sleep 20
       - id: deployment
         uses: actions/deploy-pages@v4
+      # The public website (site/www) also goes to the www-live branch. Cloudflare Pages serves citeamotors.com from that branch.
+      # Only pushes when a page actually changed, so Cloudflare rebuilds only then.
+      - name: Publish the public website to the www-live branch
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          tmp="$(mktemp -d)"
+          if ! git clone -q --depth 1 --branch www-live "$url" "$tmp" 2>/dev/null; then
+            rm -rf "$tmp"; mkdir -p "$tmp"; git -C "$tmp" init -q -b www-live; git -C "$tmp" remote add origin "$url"
+          fi
+          find "$tmp" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r site/www/. "$tmp/"
+          cd "$tmp"
+          git config user.name "Citea deploy"
+          git config user.email "service@citeamotors.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Website unchanged, nothing to publish."
+          else
+            git commit -q -m "Website $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push -q origin www-live
+            echo "Website published to www-live."
+          fi
