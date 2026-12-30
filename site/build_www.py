@@ -135,7 +135,7 @@ MEGA = [
         (HYBRID_ROT, "Hybrid service", "hybrid-maintenance.html", True),
     ], [("Rivian repair", "rivian-repair.html"), ("Lucid repair", "lucid-repair.html"), ("Hybrid service", "hybrid-maintenance.html"), ("White glove offering", "schedule.html#white-glove")]),
     ("more", "More", [
-        (None, "Vehicles we've serviced", "shop.html", False),
+        ("assets/menu/more/serviced.webp", "Vehicles we've serviced", "shop.html", False),
         ("assets/menu/more/about-shop.webp", "About Citea Motors", "about.html", False),
         ("assets/menu/more/careers.webp", "Careers", "careers.html", False),
     ], [("Contact", "contact.html"), ("Service terms", "service-terms.html")]),
