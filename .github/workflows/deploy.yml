@@ -29,6 +29,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Read the vehicles for sale from the team portal (Vehicle inventory) for the website's Inventory page
+        env:
+          SB: https://asobgojrhatjpazgwnjp.supabase.co
+          KEY: sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9
+        run: |
+          if curl -sf -g -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "$SB/rest/v1/listings?select=id,status,year,make,model,trim,body,price,miles,vin,stock,engine,transmission,drivetrain,ext_color,int_color,fuel,mpg,description,photos,featured,sort,created_at&status=in.(for_sale,pending)&order=sort.asc,created_at.desc" -o /tmp/listings.json && python3 -c 'import json,sys;r=json.load(open("/tmp/listings.json"));sys.exit(0 if isinstance(r,list) else 1)'; then
+            cp /tmp/listings.json site/www_src/listings.json
+            echo "$(python3 -c 'import json;print(len(json.load(open("site/www_src/listings.json"))))') vehicles for sale"
+          else
+            echo "Couldn't read the vehicles; keeping the saved list."
+          fi
       - name: Write website text changes from the team portal into the pages
         env:
           SB: https://asobgojrhatjpazgwnjp.supabase.co

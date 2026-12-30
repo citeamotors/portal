@@ -68,8 +68,10 @@
   var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); };
 
   // header menu: Service, Tesla and EV, More open panels (hover or click on desktop); the menu button opens the phone sheet
-  var top = $(".top"), mb = $(".menu"), sheet = $("#msheet"), nvs = $$(".top .nv"), timer = 0;
+  var top = $(".top"), mb = $(".menu"), sheet = $("#msheet"), nvs = $$(".top button.nv"), timer = 0;
   var here = location.pathname.split("/").pop() || "index.html";
+  if (here.indexOf(".") < 0) here += ".html";   // citeamotors.com serves pages without .html
+  $$(".top a.nv").forEach(function(a){ if (a.getAttribute("href") === here) a.classList.add("here"); a.addEventListener("mouseenter", function(){ if (hov()){ clearTimeout(timer); openP(null); } }); });
   var hov = function(){ return matchMedia("(hover:hover)").matches; };
   var openP = function(btn){
     nvs.forEach(function(b){ var on = b === btn; b.setAttribute("aria-expanded", on); document.getElementById(b.getAttribute("aria-controls")).hidden = !on; });
@@ -79,6 +81,7 @@
   // highlight the tab this page belongs to: a tab that shows the page as one of its picture cards wins over one that only lists it
   var owns = function(b, sel){ return $$(sel, document.getElementById(b.getAttribute("aria-controls"))).some(function(a){ return a.getAttribute("href") === here; }); };
   var hereBtn = nvs.filter(function(b){ return owns(b, "a.mg-pic"); })[0] || nvs.filter(function(b){ return owns(b, "a"); })[0];
+  if ($$(".top a.nv").some(function(a){ return a.getAttribute("href") === here; })) hereBtn = null;
   if (hereBtn) hereBtn.classList.add("here");
   nvs.forEach(function(b){
     var p = document.getElementById(b.getAttribute("aria-controls"));
@@ -491,7 +494,7 @@
   // forms -> team portal (Leads)
   var CONSENT = '<p class="consent">By sending, you agree that Citea Motors may call or text you at the number you give about this request. Message and data rates may apply. We never sell your information.</p>';
   $$("[data-consent]").forEach(function(e){ e.outerHTML = CONSENT; });
-  $$("form[data-kind]").forEach(function(f){
+  var bindForm = function(f){
     if (!$(".hp", f)) f.insertAdjacentHTML("afterbegin", '<div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>');
     f.onsubmit = function(e){
       e.preventDefault();
@@ -508,7 +511,7 @@
       btn.disabled = true; btn.textContent = "Sending…";
       // never leave the button on "Sending…": if nothing comes back in 20 seconds, stop and say so
       var ctl = window.AbortController ? new AbortController() : null, slow = setTimeout(function(){ if (ctl) ctl.abort(); }, 20000);
-      fetch(SB + "/rest/v1/rpc/submit_lead", {method: "POST", signal: ctl ? ctl.signal : undefined, headers: Object.assign({"Content-Type": "application/json"}, H), body: JSON.stringify({p_kind: f.dataset.kind, p_name: fd.get("name") || "", p_phone: phone, p_email: email, p_message: fd.get("message") || "", p_data: data, p_listing: null, p_hp: fd.get("website") || ""})})
+      fetch(SB + "/rest/v1/rpc/submit_lead", {method: "POST", signal: ctl ? ctl.signal : undefined, headers: Object.assign({"Content-Type": "application/json"}, H), body: JSON.stringify({p_kind: f.dataset.kind, p_name: fd.get("name") || "", p_phone: phone, p_email: email, p_message: fd.get("message") || "", p_data: data, p_listing: f.dataset.listing || null, p_hp: fd.get("website") || ""})})
         .then(function(r){ return r.json(); }).then(function(r){
           clearTimeout(slow);
           if (!r || !r.ok) throw new Error(r && r.error);
@@ -520,7 +523,111 @@
           say(err && err.message === "too_many" ? "We already have your request. We'll be in touch soon." : "That didn't go through. Please try again or call (702) 907-2107.");
         });
     };
-  });
+  };
+  $$("form[data-kind]").forEach(bindForm);
+
+  // inventory: vehicles for sale, kept in the team portal (Vehicle inventory). The page arrives with the cars
+  // already in it; the live list replaces them so a change in the portal shows without waiting for a deploy.
+  var ig = $(".inv-grid");
+  if (ig){
+    var cars = [], make = "", dlg = $(".inv-dlg"), cur = null, pi = 0;
+    try { cars = JSON.parse($("#inv-data").textContent) || []; } catch(e){}
+    var okUrl = function(u){ return typeof u === "string" && /^https:\/\//.test(u) && !/["<>\s]/.test(u); };
+    var photos = function(c){ return (Array.isArray(c.photos) ? c.photos : []).filter(okUrl); };
+    var keyOf = function(c){ return (String(c.vin || "").replace(/[^A-Za-z0-9]/g, "").slice(-6) || String(c.id || "").slice(0, 8)).toLowerCase(); };
+    var nameOf = function(c){ return [c.year, c.make, c.model].filter(Boolean).join(" "); };
+    var num = function(n){ return Number(n).toLocaleString("en-US"); };
+    var priceOf = function(c){ return c.price ? "$" + num(c.price) : "Call for price"; };
+    var el = function(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    var draw = function(){
+      var makes = []; cars.forEach(function(c){ if (c.make && makes.indexOf(c.make) < 0) makes.push(c.make); }); makes.sort();
+      if (make && makes.indexOf(make) < 0) make = "";
+      var fb = $(".inv-filters"); fb.textContent = "";
+      if (makes.length > 1) [""].concat(makes).forEach(function(m){
+        var b = el("button", "chip" + (m === make ? " on" : ""), m || "All"); b.type = "button"; b.setAttribute("aria-pressed", m === make);
+        b.onclick = function(){ make = m; draw(); }; fb.appendChild(b);
+      });
+      var list = cars.filter(function(c){ return !make || c.make === make; });
+      $(".inv-count").textContent = list.length + " vehicle" + (list.length === 1 ? "" : "s") + " for sale";
+      ig.textContent = "";
+      if (!list.length){ ig.appendChild(el("p", "muted inv-empty", "Nothing is listed right now. Call or text (702) 907-2107 to ask what is coming in.")); return; }
+      list.forEach(function(c, i){
+        var a = el("a", "inv-card"), pic = el("span", "inv-pic"), body = el("span", "inv-body"), ph = photos(c)[0];
+        a.href = "inventory.html?car=" + encodeURIComponent(keyOf(c)); a.style.setProperty("--i", i);
+        if (ph){ var im = el("img"); im.src = ph; im.alt = nameOf(c); im.loading = "lazy"; im.decoding = "async"; im.width = 720; im.height = 540; pic.appendChild(im); }
+        else pic.appendChild(el("span", "inv-noph", "Photos coming soon"));
+        if (c.status === "pending") pic.appendChild(el("span", "inv-tag", "Sale pending"));
+        body.appendChild(el("span", "inv-name", nameOf(c))); body.appendChild(el("span", "inv-trim", c.trim || ""));
+        body.appendChild(el("span", "inv-price", priceOf(c)));
+        body.appendChild(el("span", "inv-facts", [c.miles ? num(c.miles) + " mi" : "", c.transmission, c.drivetrain].filter(Boolean).join(" · ")));
+        a.appendChild(pic); a.appendChild(body);
+        a.onclick = function(e){ if (e.metaKey || e.ctrlKey || e.shiftKey || !dlg || !dlg.showModal) return; e.preventDefault(); openCar(c, true); };
+        ig.appendChild(a);
+      });
+    };
+    // description from the portal: a line starting with - is a bullet, **text** is bold. Built with text nodes only.
+    var rich = function(box, t){
+      var ul = null;
+      String(t || "").slice(0, 8000).split(/\n+/).forEach(function(line){
+        line = line.trim(); if (!line) return;
+        var bullet = /^[-•]\s+/.test(line), node;
+        if (bullet){ line = line.replace(/^[-•]\s+/, ""); if (!ul){ ul = el("ul"); box.appendChild(ul); } node = el("li"); ul.appendChild(node); }
+        else { ul = null; node = el("p"); box.appendChild(node); }
+        line.split(/(\*\*[^*]+\*\*)/).forEach(function(part){ if (/^\*\*[^*]+\*\*$/.test(part)) node.appendChild(el("b", "", part.slice(2, -2))); else if (part) node.appendChild(document.createTextNode(part.replace(/\*\*/g, ""))); });
+      });
+    };
+    var showPhoto = function(i){
+      var ph = photos(cur), main = $(".inv-main", dlg), im = $("img", main);
+      if (!ph.length){ main.hidden = true; $(".inv-thumbs", dlg).hidden = true; return; }
+      main.hidden = false; pi = (i + ph.length) % ph.length;
+      im.src = ph[pi]; im.alt = nameOf(cur) + ", photo " + (pi + 1) + " of " + ph.length;
+      $(".inv-n", dlg).textContent = (pi + 1) + " / " + ph.length;
+      $$(".inv-nav", dlg).forEach(function(b){ b.hidden = ph.length < 2; });
+      $$(".inv-thumbs button", dlg).forEach(function(b, k){ b.classList.toggle("on", k === pi); b.setAttribute("aria-current", k === pi ? "true" : "false"); });
+    };
+    var openCar = function(c, push){
+      cur = c;
+      $(".inv-status", dlg).textContent = c.status === "pending" ? "SALE PENDING" : "FOR SALE";
+      $("#invTitle").textContent = nameOf(c); $(".inv-dtrim", dlg).textContent = c.trim || ""; $(".inv-dprice", dlg).textContent = priceOf(c);
+      var dl = $(".inv-specs", dlg); dl.textContent = "";
+      [["Mileage", c.miles ? num(c.miles) + " mi" : ""], ["Engine", c.engine], ["Transmission", c.transmission], ["Drivetrain", c.drivetrain], ["Exterior", c.ext_color], ["Interior", c.int_color], ["Fuel", c.fuel], ["MPG / range", c.mpg], ["Body", c.body], ["VIN", c.vin, 1], ["Stock #", c.stock, 1]]
+        .forEach(function(r){ if (!r[1]) return; var d = el("div"); d.appendChild(el("dt", "", r[0])); d.appendChild(el("dd", r[2] ? "mono" : "", r[1])); dl.appendChild(d); });
+      var th = $(".inv-thumbs", dlg), ph = photos(c); th.textContent = ""; th.hidden = ph.length < 2;
+      ph.forEach(function(u, k){ var b = el("button"), im = el("img"); b.type = "button"; b.setAttribute("aria-label", "Photo " + (k + 1)); im.src = u; im.alt = ""; im.loading = "lazy"; b.appendChild(im); b.onclick = function(){ showPhoto(k); }; th.appendChild(b); });
+      showPhoto(0);
+      var ds = $(".inv-desc", dlg); ds.textContent = ""; rich(ds, c.description);
+      var ask = $(".inv-ask", dlg); ask.textContent = ""; ask.appendChild($("#inv-form").content.cloneNode(true));
+      var f = $("form", ask); f.dataset.listing = c.id || "";
+      $("input[name=vehicle]", f).value = [nameOf(c), c.trim, c.vin ? "VIN " + c.vin : ""].filter(Boolean).join(" ");
+      $$("[data-consent]", f).forEach(function(e){ e.outerHTML = CONSENT; }); bindForm(f);
+      $$(".inv-act a", dlg)[1].href = "sms:+17029072107?&body=" + encodeURIComponent("Hi, I'm interested in the " + nameOf(c) + (c.trim ? " " + c.trim : "") + ".");
+      if (!dlg.open) dlg.showModal();
+      $(".inv-sheet", dlg).scrollTop = 0;
+      if (push) try { history.pushState({car: keyOf(c)}, "", "inventory.html?car=" + encodeURIComponent(keyOf(c))); } catch(e){}
+    };
+    var fromUrl = function(){
+      var k = (/[?&]car=([^&]+)/.exec(location.search) || [])[1], c = k && cars.filter(function(x){ return keyOf(x) === decodeURIComponent(k).toLowerCase(); })[0];
+      if (c && dlg && dlg.showModal) openCar(c, false); else if (dlg && dlg.open) dlg.close();
+    };
+    if (dlg){
+      $(".inv-x", dlg).onclick = function(){ dlg.close(); };
+      dlg.addEventListener("click", function(e){ if (e.target === dlg) dlg.close(); });
+      dlg.addEventListener("close", function(){ if (/[?&]car=/.test(location.search)) try { history.pushState({}, "", "inventory.html"); } catch(e){} });
+      $(".inv-nav.prev", dlg).onclick = function(){ showPhoto(pi - 1); }; $(".inv-nav.next", dlg).onclick = function(){ showPhoto(pi + 1); };
+      dlg.addEventListener("keydown", function(e){ if (e.target.matches("input,textarea")) return; if (e.key === "ArrowLeft") showPhoto(pi - 1); if (e.key === "ArrowRight") showPhoto(pi + 1); });
+      window.addEventListener("popstate", fromUrl);
+    }
+    draw(); fromUrl();
+    var ctl2 = window.AbortController ? new AbortController() : null; setTimeout(function(){ if (ctl2) ctl2.abort(); }, 12000);
+    fetch(SB + "/rest/v1/listings?select=id,status,year,make,model,trim,body,price,miles,vin,stock,engine,transmission,drivetrain,ext_color,int_color,fuel,mpg,description,photos,featured,sort,created_at&status=in.(for_sale,pending)&order=sort.asc,created_at.desc", {headers: H, signal: ctl2 ? ctl2.signal : undefined})
+      .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+      .then(function(rows){
+        if (!Array.isArray(rows)) return;
+        rows.sort(function(a, b){ return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); });
+        var same = JSON.stringify(rows) === JSON.stringify(cars); cars = rows;
+        if (!same){ draw(); if (!dlg || !dlg.open) fromUrl(); }
+      }).catch(function(){});
+  }
 
   // inspection report: tap a photo to see it full size
   var lb = $(".pt-lb");
@@ -571,6 +678,7 @@
   var SB = "https://asobgojrhatjpazgwnjp.supabase.co", KEY = "sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9";
   var MEDIA = SB + "/storage/v1/object/public/site-media/";
   var page = location.pathname.split("/").pop() || "index.html";
+  if (page.indexOf(".") < 0) page += ".html";
   var esc = function(s){ return String(s).replace(/[&<>]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); };
   var clean = function(h){
     var t = document.createElement("template"); t.innerHTML = String(h); var out = "";

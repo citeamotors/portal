@@ -138,7 +138,7 @@ MEGA = [
         ("assets/menu/more/serviced.webp", "Vehicles we've serviced", "shop.html", False),
         ("assets/menu/more/about-shop.webp", "About Citea Motors", "about.html", False),
         ("assets/menu/more/careers.webp", "Careers", "careers.html", False),
-    ], [("Contact", "contact.html"), ("Service terms", "service-terms.html")]),
+    ], [("Inventory", "inventory.html"), ("Contact", "contact.html"), ("Service terms", "service-terms.html")]),
 ]
 
 LANDING = {"service": "auto-repair.html", "tesla": "tesla-repair.html"}
@@ -180,6 +180,8 @@ def mega_html():
             if h not in seen: seen.add(h); rows.append(f'<a href="{h}">{t}</a>')
         head = f'<a class="ms-h" href="{land}">{label}{VCHK if key == "tesla" else ""}</a>' if land else f'<p class="ms-h">{label}</p>'
         sheet.append(f'<div class="ms-group">{head}{"".join(rows)}</div>')
+    btns.append('<a class="nv nv-link" href="inventory.html" data-noedit>Inventory</a>')
+    sheet.insert(len(sheet) - 1, '<div class="ms-group"><p class="ms-h">Inventory</p><a href="inventory.html">Vehicles for sale</a></div>')
     return "".join(btns), "".join(panels), "".join(sheet)
 
 
@@ -429,7 +431,7 @@ def page(fname, title, desc, body, ld=False):
 <div><img src="assets/logo-white.svg" alt="Citea Motors: Service, Sales, Collision" width="200" height="64"><p class="tagline">Your car, taken care of.</p></div>
 <div><h4>Visit</h4><p>3274 Palm Parkway<br>Las Vegas, NV 89104</p><p>Mon – Sat <span class="mono">7:00 AM – 4:30 PM</span><br>Sun by appointment</p></div>
 <div><h4>Contact</h4><ul><li><a href="tel:+17029072107">(702) 907-2107</a></li><li><a href="sms:+17029072107">Text us</a></li><li><a href="mailto:service@citeamotors.com">service@citeamotors.com</a></li></ul></div>
-<div><h4>Company</h4><ul><li><a href="auto-repair.html">Service and repair</a></li><li><a href="tesla-repair.html">Tesla Service</a></li><li><a href="rivian-repair.html">EV</a></li><li><a href="about.html">About</a></li><li><a href="careers.html">Careers</a></li><li><a href="https://teams.citeamotors.com/">Team portal</a></li></ul></div>
+<div><h4>Company</h4><ul><li><a href="auto-repair.html">Service and repair</a></li><li><a href="tesla-repair.html">Tesla Service</a></li><li><a href="rivian-repair.html">EV</a></li><li><a href="inventory.html">Inventory</a></li><li><a href="about.html">About</a></li><li><a href="careers.html">Careers</a></li><li><a href="https://teams.citeamotors.com/">Team portal</a></li></ul></div>
 </div>
 <div class="legal"><span>© <span data-year>2026</span> Citea Motors LLC. Independent repair shop, not affiliated with Tesla, Inc. or any vehicle manufacturer.</span><span><a href="service-terms.html">Service terms</a></span></div>
 </div></footer>
@@ -868,6 +870,73 @@ shop = '''
 '''
 page("shop.html", "Vehicles We've Serviced | Citea Motors, Las Vegas", "Vehicles Citea Motors has serviced and repaired in Las Vegas: Tesla, Subaru, BMW, Porsche and more.", shop)
 
+# ---------------------------------------------------------------- inventory (vehicles for sale)
+# The cars come from the team portal's Vehicle inventory page (Supabase table listings). The deploy saves
+# them to www_src/listings.json so they are in the page for search engines; site.js reads the live list
+# when the page opens, so a car added, changed or marked sold in the portal shows right away.
+try:
+    _CARS = [c for c in json.load(open(os.path.join(_HERE, "www_src/listings.json"))) if isinstance(c, dict) and c.get("status") in ("for_sale", "pending")]
+except (OSError, ValueError):
+    _CARS = []
+_CARS.sort(key=lambda c: (not c.get("featured"), c.get("sort") or 0))
+def _car_key(c): return (re.sub(r"[^A-Za-z0-9]", "", c.get("vin") or "")[-6:] or str(c.get("id") or "")[:8]).lower()
+def _car_name(c): return " ".join(str(x) for x in (c.get("year"), c.get("make"), c.get("model")) if x)
+def _car_photo(c):
+    ph = [u for u in (c.get("photos") or []) if isinstance(u, str) and u.startswith("https://") and '"' not in u and "<" not in u]
+    return ph[0] if ph else ""
+def _car_card(c):
+    name, ph = _car_name(c), _car_photo(c)
+    price = f'${int(c["price"]):,}' if c.get("price") else "Call for price"
+    facts = [f'{int(c["miles"]):,} mi' if c.get("miles") else "", c.get("transmission") or "", c.get("drivetrain") or ""]
+    img = f'<img src="{_esc(ph)}" alt="{_esc(name)}" loading="lazy" decoding="async" width="720" height="540" data-noedit>' if ph else '<span class="inv-noph">Photos coming soon</span>'
+    pend = '<span class="inv-tag">Sale pending</span>' if c.get("status") == "pending" else ""
+    return (f'<a class="inv-card" href="inventory.html?car={_esc(_car_key(c))}" data-car="{_esc(_car_key(c))}"><span class="inv-pic">{img}{pend}</span>'
+            f'<span class="inv-body"><span class="inv-name">{_esc(name)}</span><span class="inv-trim">{_esc(c.get("trim") or "")}</span>'
+            f'<span class="inv-price">{price}</span><span class="inv-facts">{_esc(" · ".join(x for x in facts if x))}</span></span></a>')
+_INV_LD = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
+    {"@type": "ListItem", "position": i + 1, "item": {"@type": "Car", "name": " ".join(x for x in (_car_name(c), c.get("trim") or "") if x), "url": f"https://citeamotors.com/inventory?car={_car_key(c)}",
+        **({"image": _car_photo(c)} if _car_photo(c) else {}), **({"vehicleIdentificationNumber": c["vin"]} if c.get("vin") else {}),
+        **({"mileageFromOdometer": {"@type": "QuantitativeValue", "value": c["miles"], "unitCode": "SMI"}} if c.get("miles") else {}),
+        **({"offers": {"@type": "Offer", "price": c["price"], "priceCurrency": "USD", "availability": "https://schema.org/InStock"}} if c.get("price") else {})}}
+    for i, c in enumerate(_CARS)]}
+_INV_DATA = json.dumps(_CARS, separators=(",", ":")).replace("</", "<\\/")
+inventory = f"""
+<section class="shop-head"><div class="wrap">
+<span class="bar" aria-hidden="true"></span>
+<h1 class="shop-h">Inventory</h1>
+<p class="lead">Vehicles for sale at Citea Motors. Every one is at our shop on Palm Parkway, where our technicians have been through it.</p>
+</div></section>
+<section class="inv-list"><div class="wrap">
+<div class="shop-filters inv-filters" role="group" aria-label="Filter by make"></div>
+<p class="shop-count inv-count" aria-live="polite">{len(_CARS)} vehicle{"" if len(_CARS) == 1 else "s"} for sale</p>
+<div class="inv-grid">{"".join(_car_card(c) for c in _CARS) or '<p class="muted inv-empty">Nothing is listed right now. Call or text (702) 907-2107 to ask what is coming in.</p>'}</div>
+<p class="inv-note">Prices do not include tax, title and registration. Call or text <a href="tel:+17029072107">(702) 907-2107</a> to see a vehicle in person.</p>
+<script type="application/json" id="inv-data">{_INV_DATA}</script>
+<script type="application/ld+json">{json.dumps(_INV_LD, separators=(",", ":")).replace("</", "<\\/")}</script>
+<dialog class="inv-dlg" aria-labelledby="invTitle"><div class="inv-sheet">
+<button type="button" class="sg-x inv-x" aria-label="Close">&times;</button>
+<div class="inv-gal"><div class="inv-main"><img alt="" width="720" height="960" data-noedit><button type="button" class="inv-nav prev" aria-label="Previous photo">&#8249;</button><button type="button" class="inv-nav next" aria-label="Next photo">&#8250;</button><span class="inv-n"></span></div><div class="inv-thumbs"></div></div>
+<div class="inv-info">
+<p class="sg-meta inv-status"></p><h2 id="invTitle" class="sg-h"></h2><p class="inv-dtrim"></p><p class="inv-dprice"></p>
+<dl class="inv-specs"></dl>
+<div class="btns inv-act"><a class="btn" href="tel:+17029072107">Call (702) 907-2107</a><a class="btn line" href="sms:+17029072107">Text us</a></div>
+<div class="inv-desc"></div>
+<h3 class="inv-askh">Ask about this vehicle</h3>
+<div class="inv-ask"></div>
+</div>
+</div></dialog>
+<template id="inv-form"><form class="form" data-kind="availability">
+<input type="hidden" name="vehicle">
+<div class="two"><div><label for="iv-name">Name</label><input id="iv-name" name="name" autocomplete="name" required></div><div><label for="iv-phone">Mobile number</label><input id="iv-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel"></div></div>
+<div><label for="iv-email">Email (optional)</label><input id="iv-email" name="email" type="email" autocomplete="email"></div>
+<div><label for="iv-msg">Message</label><textarea id="iv-msg" name="message" rows="3">Is this vehicle still available? I'd like to come see it.</textarea></div>
+<div data-consent></div>
+<button class="btn" type="submit">Send</button>
+</form></template>
+</div></section>
+"""
+page("inventory.html", "Inventory: Vehicles for Sale | Citea Motors, Las Vegas", "Vehicles for sale at Citea Motors, 3274 Palm Parkway, Las Vegas. See photos, price and mileage, then call or text (702) 907-2107.", inventory)
+
 page("contact.html", "Contact Citea Motors | Las Vegas", "Call, text or message Citea Motors at 3274 Palm Parkway, Las Vegas, NV 89104. (702) 907-2107.", contact)
 
 # ---------------------------------------------------------------- legal + 404
@@ -882,8 +951,8 @@ open(os.path.join(W, "terms.html"), "w").write('<!DOCTYPE html><html lang="en"><
 page("404.html", "Page not found | Citea Motors", "This page has moved. Find service, Tesla repair and pickup at Citea Motors, Las Vegas.", '''
 <section class="hero simple"><div class="wrap"><div>
 <div class="bar"></div><h1 class="display">This page<br>has moved.</h1>
-<p class="lead">We no longer list cars for sale on this site. Here's where to go instead.</p>
-<div class="btns"><a class="btn" href="index.html">Home</a><a class="btn line" href="schedule.html">Schedule a service</a><a class="btn line" href="contact.html">Contact</a></div>
+<p class="lead">Here's where to go instead.</p>
+<div class="btns"><a class="btn" href="index.html">Home</a><a class="btn line" href="inventory.html">Inventory</a><a class="btn line" href="schedule.html">Schedule a service</a><a class="btn line" href="contact.html">Contact</a></div>
 </div></div></section>''')
 
 for old in ("cars.html", "car.html", "sell-or-trade.html"):

@@ -3016,8 +3016,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     inbox:'<path d="M3 5h18v12H8l-5 4z"/><path d="M8 10l2.5 2.5L16 8"/>',
     earnings:'<rect x="2" y="6" width="20" height="13"/><circle cx="12" cy="12.5" r="3"/><path d="M6 9.5v6M18 9.5v6"/>'
   };
-  const SHORT_TITLES = {wip:"In Progress",forsale:"For Sale",leads:"Leads",traffic:"Traffic",collision:"Collision",bodyjobs:"Body Jobs"};
-  const TITLES = {today:"Today",inbox:"Messages",settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",aiuse:"AI Activity",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Cars for Sale",leads:"Website Leads",traffic:"Website Traffic",siteedit:"Edit Website",email:"Email",team:"Team",earnings:"Earnings"};
+  const SHORT_TITLES = {wip:"In Progress",forsale:"Vehicles",leads:"Leads",traffic:"Traffic",collision:"Collision",bodyjobs:"Body Jobs"};
+  const TITLES = {today:"Today",inbox:"Messages",settings:"Settings",wip:"Work in Progress",calendar:"Calendar",board:"Tech Board",customers:"Customers",inventory:"Inventory",parts:"Parts",timesheets:"Timesheets",reports:"Reports",clock:"Time Clock",jobs:"My Jobs",training:"Training",logins:"Logins",aiuse:"AI Activity",collision:"Collision Board",bodyjobs:"My Body Jobs",forsale:"Vehicle Inventory",leads:"Website Leads",traffic:"Website Traffic",siteedit:"Edit Website",email:"Email",team:"Team",earnings:"Earnings"};
   let chromeTick=null;
 
   const roleLabel=u=>{ const r=roleOfU(u); return r?r.name:u.dbRole==="owner"?"Owner":u.dbRole==="gm"?"Manager":"Technician"; };
@@ -3849,10 +3849,10 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const f=viewForSale.f||"live", list=web.cars.filter(c=>f==="all"||(f==="live"?["for_sale","pending"].includes(c.status):c.status===f));
     const pill=s=>s==="for_sale"?'<span class="pill green">For sale</span>':s==="pending"?'<span class="pill">Sale pending</span>':s==="sold"?'<span class="pill">Sold</span>':'<span class="pill red">Draft</span>';
     const n=k=>web.cars.filter(c=>k==="live"?["for_sale","pending"].includes(c.status):c.status===k).length;
-    $("#view").innerHTML=`<div class="card"><div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Cars for sale</h2><span class="spacer"></span><a class="btn ghost sm" href="https://teams.citeamotors.com/www/cars.html" target="_blank" rel="noopener">View website</a><button class="btn sm" id="lstAdd" type="button">+ Add a car</button></div>
+    $("#view").innerHTML=`<div class="card"><div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Vehicle inventory</h2><span class="spacer"></span><a class="btn ghost sm" href="https://citeamotors.com/inventory" target="_blank" rel="noopener">View on website</a><button class="btn sm" id="lstAdd" type="button">+ Add a car</button></div>
       <div class="jtabs">${[["live","On the website"],["draft","Drafts"],["sold","Sold"],["all","All"]].map(([k,l])=>`<button type="button" class="${k===f?"on":""}" data-lf="${k}">${l}<span>${k==="all"?web.cars.length:n(k)}</span></button>`).join("")}</div>
       ${list.length?`<div class="lst">${list.map(c=>`<div class="lst-row"><div class="lst-ph" style="background-image:url('${esc((c.photos||[])[0]||"")}')"></div><div style="flex:1;min-width:0"><b>${esc(lstName(c))}</b> <span class="muted">${esc(c.trim||"")}</span><div class="muted" style="font-size:12.5px;margin-top:2px"><span class="mono">${c.price?"$"+Number(c.price).toLocaleString():"No price"}</span> \u00b7 <span class="mono">${c.miles?Number(c.miles).toLocaleString()+" mi":"No miles"}</span> \u00b7 ${(c.photos||[]).length} photo${(c.photos||[]).length===1?"":"s"}${c.vin?` \u00b7 <span class="mono">${esc(c.vin)}</span>`:""}</div></div>${pill(c.status)}<button class="btn ghost sm" type="button" data-led="${esc(c.id)}">Edit</button></div>`).join("")}</div>`:'<div class="empty">No cars here.</div>'}
-      <div class="hint">Cars marked For sale or Sale pending show on citeamotors.com right away. Drafts and sold cars are hidden.</div></div>`;
+      <div class="hint">Cars marked For sale or Sale pending show on citeamotors.com/inventory right away. Drafts and sold cars are hidden.</div></div>`;
     $("#view").querySelectorAll("[data-lf]").forEach(b=>b.onclick=()=>{ viewForSale.f=b.dataset.lf; viewForSale(); });
     $("#lstAdd").onclick=()=>listingModal(null);
     $("#view").querySelectorAll("[data-led]").forEach(b=>b.onclick=()=>listingModal(web.cars.find(c=>c.id===b.dataset.led)));
