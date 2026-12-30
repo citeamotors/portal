@@ -563,6 +563,7 @@
   .pill.red{background:var(--red);color:#fff}
   .pill.amber{background:var(--surface);color:var(--graphite);border-color:var(--hairline)}
   .pill.green{background:var(--green);color:#fff}
+  .pill.part{background:var(--graphite);color:#fff}
   .pill.blue,.pill.est{background:var(--surface);color:var(--steel);border-color:#BDBDBA}
   .pill.appr{background:var(--green);color:#fff}
   .pill.work{background:#1E6FD9;color:#fff;border-color:#1E6FD9;animation:glow 1.6s ease-in-out infinite}
@@ -2446,8 +2447,9 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       if(ev==="DELETE"){ if(i>=0) db.estimates.splice(i,1); return scheduleRender(); }
       if(i>=0) db.estimates[i]={...prev,...nw}; else db.estimates.push(nw);
       if(me.role==="manager" && (!prev||prev.status==="sent") && (nw.status==="approved"||nw.status==="declined")){
-        const s=nw.snapshot||{}; notify(nw.status==="approved"?`${s.customer||"Customer"} approved the estimate`:`${s.customer||"Customer"} declined the estimate`,
-          `${s.vehicle||""} \u00b7 ${s.title||""}${nw.status==="approved"?" \u00b7 "+money(Number(nw.approved_total||0)):""}`); }
+        const s=nw.snapshot||{}; const what=decisionOf(nw)[1], no=new Set((nw.declined_jobs||[]).map(String)), gone=(s.jobs||[]).filter(x=>no.has(String(x.key))).map(x=>x.title);
+        notify(`${s.customer||"Customer"} ${what==="Partly approved"?"approved part of the estimate":what==="New work declined"?"declined the new work":nw.status==="approved"?"approved the estimate":"declined the estimate"}`,
+          `${s.vehicle||""} \u00b7 ${gone.length&&nw.status==="approved"?"Declined: "+gone.join("; "):s.title||""}${nw.status==="approved"?" \u00b7 "+money(Number(nw.approved_total||0))+" approved":""}`); }
       return scheduleRender(); }
     if(t==="qbo_links"){ db.qboLinks=db.qboLinks||{}; if(ev==="DELETE") delete db.qboLinks[od.wo_id]; else db.qboLinks[nw.wo_id]=nw; return scheduleRender(); }
     if(t==="customer_links"){ db.custLinks=db.custLinks||{}; if(ev==="DELETE") delete db.custLinks[od.wo_id]; else db.custLinks[nw.wo_id]={...(db.custLinks[nw.wo_id]||{}),...nw}; return; }
@@ -6706,6 +6708,20 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
         if(x.noPrice||Number(cur.get(k).lab+cur.get(k).par)-(Number(x.labor_total||0)+Number(x.parts_total||0))<=0.05) ok.add(k); }
       dec.forEach(k=>seen.add(k)); }
     return ok; }
+  // what the customer really said on one decision: all of it, part of it, none of the new work (what they approved before still stands), or no
+  const isDecided=r=>!!r&&(r.status==="approved"||r.status==="declined"), decAt=r=>String(r.decided_at||r.created_at);
+  function decisionOf(r){ if(r.status==="declined") return ["red","Declined"];
+    const no=(r.declined_jobs||[]).length; if(!no) return ["green","Approved"];
+    const before=new Set(); (db.estimates||[]).forEach(x=>{ if(x.wo_id===r.wo_id&&x.id!==r.id&&x.status==="approved"&&decAt(x)<decAt(r)) (x.approved_jobs||[]).forEach(k=>before.add(String(k))); });
+    const yes=(r.approved_jobs||[]).map(String).filter(k=>k!=="fees");
+    return yes.length&&yes.every(k=>before.has(k))?["red","New work declined"]:["part","Partly approved"]; }
+  const decisionPill=r=>{ const [c,t]=decisionOf(r); return `<span class="pill ${c}">${t}</span>`; };
+  // the jobs still marked declined from the customer's newest answer (put one back on the estimate and it drops off)
+  function declinedNow(j){ const r=(db.estimates||[]).filter(x=>x.wo_id===j.id&&isDecided(x)).sort((a,b)=>decAt(b).localeCompare(decAt(a)))[0];
+    if(!r||r.status!=="approved"||!(r.declined_jobs||[]).length) return null;
+    const no=new Set(r.declined_jobs.map(String)), names=(j.labor||[]).filter(l=>l&&l[5]&&!l[6]&&no.has(String(l[4]))).map(l=>String(l[0]||"").trim()||"Job");
+    return names.length?{r,names}:null; }
+  const declinedPill=d=>`<span class="pill red">Declined: ${esc(d.names.length>2?d.names.length+" jobs":d.names.map(n=>n.length>44?n.slice(0,42).trim()+"\u2026":n).join("; "))}</span>`;
   // technicians see approval, not the estimate stage
   const techStatusPill=j=>isOwnCar(j)&&["estimate","approved"].includes(j.status)?'<span class="pill green">Shop car</span>':isFreeRO(j)&&["estimate","approved"].includes(j.status)?'<span class="pill green">No charge</span>':j.status==="estimate"?(validApproval(j)?'<span class="pill green">Approved</span>':approvedJobKeys(j).size?'<span class="pill red">New jobs not approved</span>':'<span class="pill red">Not approved</span>'):statusPill(j.status);
   function lastApproval(j){ return (db.estimates||[]).filter(r=>r.wo_id===j.id&&r.status==="approved").sort((a,b)=>String(b.decided_at||b.created_at).localeCompare(String(a.decided_at||a.created_at)))[0]||null; }
@@ -7434,7 +7450,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     if(error){ toast("Couldn't void: "+error.message); return; } p.voided_at=at; toast("Payment voided"); after&&after();
   }
   const whenStr = d => d?new Date(d).toLocaleString([],{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit"}):"";
-  const apprStatus = r => r.status==="approved"?`<span class="pill green">${(r.declined_jobs||[]).length?"Partly approved":"Approved"}</span>`:r.status==="declined"?'<span class="pill red">Declined</span>':r.status==="sent"?'<span class="pill prog">Waiting</span>':'<span class="pill">Link closed</span>';
+  const apprStatus = r => isDecided(r)?decisionPill(r):r.status==="sent"?'<span class="pill prog">Waiting</span>':'<span class="pill">Link closed</span>';
   const apprWhere = r => { const g=((r.evidence||{}).geo)||{}; return g.lat!=null?`<a href="https://maps.google.com/?q=${g.lat},${g.lon}" target="_blank" rel="noopener">Map</a>`:esc(g.status||""); };
   // every approval record for a set of work orders, newest first
   function apprRows(rs, showWO){
@@ -7465,8 +7481,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const dec=(r.declined_jobs||[]).length, jobsN=((r.snapshot||{}).jobs||[]).length;
     const la=lastApproval(j), stale=la&&!validApproval(j);
     const staleNote=stale?`<span class="pill red">New estimate not approved</span><p style="margin:10px 0 0">The price went up from <b class="mono">${money(Number(la.approved_total||0))}</b> (approved ${when(la.decided_at)}) to <b class="mono">${money(woTotals(j).total)}</b>. The customer needs to approve the new estimate.</p>`:"";
-    const body = r.status==="approved" ? (stale?staleNote:`<span class="pill green">${dec?"Partly approved":"Approved"}</span><p style="margin:10px 0 4px">Signed by <b>${esc(r.signer_name||"")}</b> \u00b7 ${when(r.decided_at)}</p>
-        <p class="muted" style="margin:0 0 6px">Approved total <b class="mono">${money(Number(r.approved_total||0))}</b>${dec?` \u00b7 declined ${dec} of ${jobsN} jobs`:""}</p>${sigTag(r)}
+    const body = r.status==="approved" ? (stale?staleNote:`${decisionPill(r)}<p style="margin:10px 0 4px">Signed by <b>${esc(r.signer_name||"")}</b> \u00b7 ${when(r.decided_at)}</p>
+        <p class="muted" style="margin:0 0 6px">Approved total <b class="mono">${money(Number(r.approved_total||0))}</b>${dec?` \u00b7 declined ${dec} of ${jobsN} jobs`:""}</p>${dec?`<p style="margin:0 0 6px"><b>Declined:</b> ${esc(((r.snapshot||{}).jobs||[]).filter(x=>(r.declined_jobs||[]).map(String).includes(String(x.key))).map(x=>x.title).join("; "))}</p>`:""}${sigTag(r)}
         <button class="btn ghost sm" data-rec="${r.id}" type="button" style="margin-top:8px">View signed record</button>`)
       : r.status==="declined" ? `<span class="pill red">Declined</span><p style="margin:10px 0 0">${esc(r.signer_name||"Customer")} declined \u00b7 ${when(r.decided_at)}</p><button class="btn ghost sm" data-rec="${r.id}" type="button" style="margin-top:8px">View record</button>`
       : r.status==="cancelled" ? `<span class="pill red">${stale?"New estimate not approved":"Not approved"}</span><p class="muted" style="margin:10px 0 0">The price changed after the last link was sent. Click Send for approval to text the customer the new price.</p>`
@@ -7633,7 +7649,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const items=ntfItems(), pf=ntfPref(), hist=me.role==="manager"?noticeList().slice(0,8):[], perm=("Notification" in window)?Notification.permission:"none";
     p.innerHTML=`<div class="ntf-h"><h2>Notifications</h2><span class="spacer"></span>${items.length?'<button class="linkish" id="ntfAll" type="button">Clear all</button>':""}<button class="ntf-x" id="ntfClose" type="button" aria-label="Close">\u00d7</button></div>
       <div class="ntf-list">${items.length?items.map((a,i)=>ntfRow(a,i,"np")).join(""):'<div class="ntf-empty">You\u2019re all caught up.</div>'}</div>
-      ${hist.length?`<div class="ntf-sub">Recent customer decisions</div><div class="ntf-hist">${hist.map(r=>`<button type="button" data-nh="${r.wo_id}"><span class="pill ${r.status==="approved"?"green":"red"}">${r.status==="approved"?((r.declined_jobs||[]).length?"Partly":"Approved"):"Declined"}</span> <b>${esc((r.snapshot||{}).customer||"")}</b> <span class="muted">${esc((r.snapshot||{}).vehicle||"")} \u00b7 ${ntfAgo(Date.parse(r.decided_at))}</span></button>`).join("")}</div>`:""}
+      ${hist.length?`<div class="ntf-sub">Recent customer decisions</div><div class="ntf-hist">${hist.map(r=>`<button type="button" data-nh="${r.wo_id}">${decisionPill(r)} <b>${esc((r.snapshot||{}).customer||"")}</b> <span class="muted">${esc((r.snapshot||{}).vehicle||"")} \u00b7 ${ntfAgo(Date.parse(r.decided_at))}</span></button>`).join("")}</div>`:""}
       <div class="ntf-f"><label class="inline"><input type="checkbox" id="ntfSnd" ${pf.sound?"checked":""}> Sound</label>
         ${perm==="granted"?`<label class="inline"><input type="checkbox" id="ntfDesk" ${pf.desktop?"checked":""}> Pop-ups when the portal is in the background</label>`:perm==="default"?'<button class="btn ghost sm" id="ntfPerm" type="button">Turn on pop-ups when the portal is in the background</button>':""}</div>`;
     p.querySelector("#ntfClose").onclick=()=>ntfPanel(false);
@@ -9166,9 +9182,9 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const c=custOf(j)||{}, t=woTotals(j), runs=db.jobTime.filter(s=>s.jobId===j.id&&!s.end), run=runs[0], tech=crewNames(j);
     const er=(db.estimates||[]).filter(r=>r.wo_id===j.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0];
     const tm=d=>new Date(d).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-    const apr=validApproval(j);
+    const apr=validApproval(j), dn=apr&&!apr.own?declinedNow(j):null;
     const tags=[ j.priority==="high"?'<span class="pill red">Urgent</span>':"", schedPill(j), j.status==="estimate"&&woMissing(j)?'<span class="pill" style="background:var(--graphite);color:#fff">Write-up not finished</span>':"", showStatus&&!(j.status==="approved"&&apr)&&j.status!=="waiting_parts"?statusPill(j.status):"", j.status==="waiting_parts"?`<span class="pill red">${esc(waitLabel(j))}</span>`:"",
-      apr&&apr.own?'<span class="pill green">Shop car</span>':apr?'<span class="pill green">Approved</span>':lastApproval(j)?'<span class="pill red">New estimate not approved</span>':j.status==="estimate"?'<span class="pill red">Not approved</span>':"",
+      apr&&apr.own?'<span class="pill green">Shop car</span>':dn?decisionPill(dn.r)+declinedPill(dn):apr?'<span class="pill green">Approved</span>':lastApproval(j)?'<span class="pill red">New estimate not approved</span>':j.status==="estimate"?'<span class="pill red">Not approved</span>':"",
       run?`<span class="pill work">\u25cf ${esc([...new Set(runs.map(r=>userName(r.userId)))].join(", "))} working</span>`:"",
       canCost()&&PARTS.rows.some(r=>r.wo_id===j.id&&r.status==="ready")?'<span class="pill red">Part ready to order</span>':"", PARTS.rows.some(r=>r.wo_id===j.id&&P_WAY.includes(r.status))?'<span class="pill">Parts on the way</span>':"",
       er&&er.status==="declined"?`<span class="pill red">Customer declined estimate ${esc(tm(er.decided_at||er.created_at))}</span>`:!apr&&er&&er.status==="sent"&&(j.status==="estimate"||lastApproval(j))?(er.seen_at?`<span class="pill appr" style="background:var(--graphite)">Customer opened ${j.status==="estimate"?"":"revised "}estimate ${esc(tm(er.seen_at))}</span>`:`<span class="pill prog">${j.status==="estimate"?"Estimate":"Revised estimate"} sent ${esc(tm(er.created_at))}</span><span class="pill">Not opened yet</span>`):"" ].join("");
