@@ -1921,6 +1921,14 @@ html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="da
 .pill.red,.inv-oq{background:rgba(212,0,0,.10)!important;color:var(--red-dk)!important}
 .wocard.urgent,.tb-card.urgent{border-color:rgba(212,0,0,.55)!important;background:#FDF4F4!important;box-shadow:var(--g-shadow)!important}
 html[data-theme="dark"] .wocard.urgent,html[data-theme="dark"] .tb-card.urgent{background:#201313!important}
+.push-ask{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--hairline);border-left:4px solid var(--red)}
+.push-ask.hidden{display:none}
+.push-ask .pa-t{flex:1 1 240px;min-width:0;font-size:14px;line-height:1.4}
+.push-ask .pa-t b{display:block}
+.push-ask .pa-t span{color:var(--graphite)}
+.push-ask .pa-b{display:flex;gap:8px;flex:none}
+.push-ask .btn{min-height:44px}
+body.wo-open .push-ask{display:none}
 html[data-theme="dark"] .pill.red,html[data-theme="dark"] .inv-oq{background:rgba(212,0,0,.24)!important;color:#FFA3A3!important}
 html[data-theme="dark"] .step-hint{color:var(--steel)} html[data-theme="dark"] .linkbtn{color:#FF7A7A}
 .wocard.urgent::after{display:none!important}
@@ -2107,6 +2115,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       </div>
     </header>
     <div id="alertBar" class="alert-bar hidden" role="status" aria-live="polite"></div>
+    <div id="pushAsk" class="push-ask hidden no-print" role="region" aria-label="Notifications"></div>
     <main id="view"></main>
     <nav class="bnav no-print" id="bnav" aria-label="Main"></nav>
   </div>
@@ -3037,7 +3046,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   function startApp(){
     $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
     loadOnClock().then(()=>{ if(db.onClock) scheduleRender(); });
-    warmVinScanner();
+    warmVinScanner(); setTimeout(()=>{ try{ pushAsk(); }catch(e){} },1500);
     voiceSetup(); techAiSetup(); partsLoad().then(()=>{ try{ renderAlerts(); }catch(e){} });
     $("#whoName").textContent=me.name; $("#whoRole").textContent= roleLabel(me);
     $("#whoInit").textContent=(me.name||"?").slice(0,1).toUpperCase();
@@ -6458,6 +6467,46 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   const pushKey=s=>{ const p="=".repeat((4-s.length%4)%4), b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(b,c=>c.charCodeAt(0)); };
   async function pushSub(){ if(!pushOK()) return null; const r=await navigator.serviceWorker.getRegistration("./"); return r?await r.pushManager.getSubscription():null; }
   async function pushOff(){ try{ const s=await pushSub(); if(s){ await sb.from("push_subscriptions").delete().eq("endpoint",s.endpoint); await s.unsubscribe(); } }catch(e){} }
+  // Turn notifications on for this device. Returns false when the person didn't allow them; throws when something else failed.
+  async function pushTurnOn(){
+    const leadsToo=me.role==="manager"&&canPage("leads");
+    if(await Notification.requestPermission()!=="granted") return false;
+    const reg=await navigator.serviceWorker.register("sw.js",{scope:"./"}); await navigator.serviceWorker.ready;
+    const {data:key,error:ke}=await sb.rpc("push_public_key"); if(ke||!key) throw new Error("Notifications aren't set up on the server yet.");
+    let sub=await reg.pushManager.getSubscription(); if(sub){ try{ await sb.from("push_subscriptions").delete().eq("endpoint",sub.endpoint); }catch(e){} await sub.unsubscribe(); }
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKey(key)});
+    const j=sub.toJSON(), dev=(isIOS()?"iPhone/iPad":/Android/.test(navigator.userAgent)?"Android":/Mac/.test(navigator.userAgent)?"Mac":/Windows/.test(navigator.userAgent)?"Windows":"Browser");
+    const {error}=await sb.from("push_subscriptions").insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:dev,prefs:{leads:leadsToo,messages:true}});
+    if(error) throw error;
+    logAct("notifications","turned on ("+dev+")"); return true;
+  }
+  /* A bar under the top bar asks each team member to turn notifications on, on every device where they're still off.
+     A browser only allows this from the person's own tap, so it can't be switched on for them. "Not now" hides it for a week. */
+  const PUSH_ASK="citea-push-ask";
+  async function pushAsk(){
+    const bar=$("#pushAsk"); if(!bar||!me) return;
+    const hide=()=>{ bar.classList.add("hidden"); bar.innerHTML=""; };
+    let snooze=0; try{ snooze=+localStorage.getItem(PUSH_ASK)||0; }catch(e){}
+    if(Date.now()<snooze) return hide();
+    const later=`<button class="btn ghost sm" type="button" id="paLater">Not now</button>`;
+    const wireLater=()=>{ const l=$("#paLater"); if(l) l.onclick=()=>{ try{ localStorage.setItem(PUSH_ASK,String(Date.now()+7*864e5)); }catch(e){} hide(); }; };
+    if(isIOS()&&!isApp()){
+      bar.innerHTML=`<div class="pa-t"><b>Get notifications on this iPhone</b><span id="paMsg">They only work from the Home Screen app.</span></div><div class="pa-b"><button class="btn sm" type="button" id="paHow">Show me how</button>${later}</div>`;
+      bar.classList.remove("hidden"); wireLater();
+      $("#paHow").onclick=()=>{ $("#paMsg").innerHTML="1. Open this page in Safari. 2. Tap Share, then <b>Add to Home Screen</b>. 3. Open <b>Citea</b> from your Home Screen, sign in, and tap Turn on."; $("#paHow").remove(); };
+      return;
+    }
+    if(!pushOK()||Notification.permission==="denied") return hide();
+    try{ const sub=await pushSub(); if(sub){ const {data}=await sb.from("push_subscriptions").select("id").eq("endpoint",sub.endpoint).maybeSingle(); if(data) return hide(); } }catch(e){ return hide(); }
+    const leadsToo=me.role==="manager"&&canPage("leads");
+    bar.innerHTML=`<div class="pa-t"><b>Turn on notifications</b><span id="paMsg">Know right away when ${leadsToo?"a website lead comes in or ":""}someone messages you, even with the portal closed.</span></div><div class="pa-b"><button class="btn sm" type="button" id="paOn">Turn on</button>${later}</div>`;
+    bar.classList.remove("hidden"); wireLater();
+    $("#paOn").onclick=async()=>{ const b=$("#paOn"); b.disabled=true; b.textContent="Turning on\u2026";
+      try{ if(await pushTurnOn()){ toast("Notifications are on for this device."); hide(); if($("#pushBody")) pushWire(); }
+           else if(Notification.permission==="denied"){ $("#paMsg").textContent="Notifications are blocked for this site. Allow them in the browser's site settings or the phone's Settings, then reopen the portal."; b.remove(); }
+           else { $("#paMsg").textContent="Notifications weren't allowed. Tap Turn on again and choose Allow."; b.disabled=false; b.textContent="Turn on"; }
+      }catch(e){ $("#paMsg").textContent="Couldn't turn on notifications: "+(e.message||e); b.disabled=false; b.textContent="Turn on"; } };
+  }
   function pushCard(){
     const leadsToo=me.role==="manager"&&canPage("leads");
     queueMicrotask(pushWire);
@@ -6482,17 +6531,10 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const msg=t=>{ const m=$("#pushMsg"); if(m) m.textContent=t; };
     const onB=$("#pushOnBtn"); if(onB) onB.onclick=async()=>{ onB.disabled=true; onB.textContent="Turning on…";
       try{
-        if(await Notification.requestPermission()!=="granted"){ msg("Notifications weren't allowed. Tap Turn on again and choose Allow."); onB.disabled=false; onB.textContent="Turn on for this device"; return; }
-        const reg=await navigator.serviceWorker.register("sw.js",{scope:"./"}); await navigator.serviceWorker.ready;
-        const {data:key,error:ke}=await sb.rpc("push_public_key"); if(ke||!key) throw new Error("Notifications aren't set up on the server yet.");
-        let sub=await reg.pushManager.getSubscription(); if(sub){ try{ await sb.from("push_subscriptions").delete().eq("endpoint",sub.endpoint); }catch(e){} await sub.unsubscribe(); }
-        sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKey(key)});
-        const j=sub.toJSON(), dev=(isIOS()?"iPhone/iPad":/Android/.test(navigator.userAgent)?"Android":/Mac/.test(navigator.userAgent)?"Mac":/Windows/.test(navigator.userAgent)?"Windows":"Browser");
-        const {error}=await sb.from("push_subscriptions").insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:dev,prefs:{leads:leadsToo,messages:true}});
-        if(error) throw error;
-        logAct("notifications","turned on ("+dev+")"); toast("Notifications are on for this device."); pushWire();
+        if(!await pushTurnOn()){ msg("Notifications weren't allowed. Tap Turn on again and choose Allow."); onB.disabled=false; onB.textContent="Turn on for this device"; return; }
+        toast("Notifications are on for this device."); pushWire(); pushAsk();
       }catch(e){ msg("Couldn't turn on notifications: "+(e.message||e)); onB.disabled=false; onB.textContent="Turn on for this device"; } };
-    const offB=$("#pushOffBtn"); if(offB) offB.onclick=async()=>{ offB.disabled=true; await pushOff(); toast("Notifications are off for this device."); pushWire(); };
+    const offB=$("#pushOffBtn"); if(offB) offB.onclick=async()=>{ offB.disabled=true; await pushOff(); try{ localStorage.setItem(PUSH_ASK,String(Date.now()+7*864e5)); }catch(e){} toast("Notifications are off for this device."); pushWire(); };
     const tB=$("#pushTest"); if(tB) tB.onclick=async()=>{ tB.disabled=true; msg("Sending…");
       const {data,error}=await sb.functions.invoke("push-send",{body:{type:"test"}});
       msg(error?"Couldn't send the test: "+error.message:data&&data.sent?"Sent. It should show up in a few seconds.":"Nothing was sent. Turn notifications off and on again."); tB.disabled=false; };
