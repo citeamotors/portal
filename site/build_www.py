@@ -180,7 +180,7 @@ def mega_html():
             if h not in seen: seen.add(h); rows.append(f'<a href="{h}">{t}</a>')
         head = f'<a class="ms-h" href="{land}">{label}{VCHK if key == "tesla" else ""}</a>' if land else f'<p class="ms-h">{label}</p>'
         sheet.append(f'<div class="ms-group">{head}{"".join(rows)}</div>')
-    btns.append('<a class="nv nv-link" href="inventory.html" data-noedit>Inventory</a>')
+    btns.insert(len(btns) - 1, '<a class="nv nv-link" href="inventory.html" data-noedit>Inventory</a>')   # before More
     sheet.insert(len(sheet) - 1, '<div class="ms-group"><p class="ms-h">Inventory</p><a href="inventory.html">Vehicles for sale</a></div>')
     return "".join(btns), "".join(panels), "".join(sheet)
 
