@@ -214,6 +214,7 @@
     if(name === "vin-decode") return J({error: "VIN lookup isn't available in the demo. Type the vehicle in by hand."});
     if(name === "qbo") return J({error: "QuickBooks isn't connected in the demo."});
     if(name === "team-admin") return J({error: "Adding or changing logins is turned off in the demo."});
+    if(name === "tech-assist" && typeof window.__demoAi === "function") return J(window.__demoAi(body));   // lets the automated checks stand in for the repair helper
     return J({error: "Not available in the demo."});
   }
 
