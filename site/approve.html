@@ -255,6 +255,31 @@
   .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gal a{display:block;aspect-ratio:1;background:var(--sub);overflow:hidden}.gal img{width:100%;height:100%;object-fit:cover;display:block}
   .smsok{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--ink)!important;font-weight:500!important}
   @media (max-width:420px){ .inv-bars{grid-template-columns:1fr 1fr} .inv-bars>div:last-child{grid-column:1/-1} .inv-cols{grid-template-columns:44px 1fr 56px 70px}.inv-cols .pn,.inv-cols .sl,.inv-job .pn,.inv-job .sl{display:none} }
+  /* service history: pick the vehicle, then the visit */
+  .hist{padding:0}
+  .hist-lab{padding:14px 16px 8px;font-size:12.5px;font-weight:600;color:var(--steel)}
+  .hist-one{padding:16px 16px 0;font-size:16px;font-weight:700}
+  .hist-one small{display:block;margin-top:3px;font-size:12px;font-weight:400;color:var(--steel);letter-spacing:.04em;word-break:break-all}
+  .hist-veh{display:flex;gap:8px;padding:0 16px 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .hist-veh::-webkit-scrollbar{display:none}
+  .hist-veh button{flex:none;min-height:52px;max-width:240px;padding:8px 14px;border:1px solid var(--hairline);background:var(--surface);color:var(--ink);font:600 14px/1.25 var(--sans);text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hist-veh button small{display:block;font-size:12px;font-weight:400;color:var(--steel)}
+  .hist-veh button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .hist-veh button.on small{color:#D0D0CC}
+  .hist-veh button:focus-visible,.hist summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+  .hist summary{display:flex;align-items:flex-start;gap:12px;min-height:48px;padding:12px 16px;font-size:14px;color:var(--ink)}
+  .hist summary::after{float:none;flex:none;order:3;color:var(--steel)}
+  .hist summary .hs-t{flex:1;min-width:0}
+  .hist summary .hs-t b{display:block;font-weight:600;overflow-wrap:anywhere}
+  .hist summary .hs-t small{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--steel)}
+  .hist summary .hs-p{flex:none;font-family:var(--mono);font-weight:600;white-space:nowrap}
+  .hist .hs-job{padding:8px 0;border-bottom:1px dashed var(--hairline)}
+  .hist .hs-job b{display:block;font-size:13.5px}
+  .hist .hs-job div{color:var(--graphite);font-size:13px;margin-top:3px;overflow-wrap:anywhere}
+  .hist .hs-sum{padding-top:6px}
+  .hist .hs-sum .ln{border:0;padding:3px 0}
+  .hist .hs-sum .ln.tot{font-weight:700;border-top:1px solid var(--ink);margin-top:5px;padding-top:8px}
+  .hist-more{display:block;width:100%;min-height:48px;border:0;border-top:1px solid var(--hairline);background:none;color:var(--ink);font:600 14px var(--sans);text-decoration:underline;cursor:pointer}
   @media print{
     html,body.print-inv{background:#fff!important}
     body.print-inv>*:not(#printArea){display:none!important}
@@ -874,6 +899,50 @@
     const less=k=>r2(gone.reduce((a,x)=>a+Number(x[k]||0),0)), n={...s,jobs:keep,total:Number(ap.total||0)};
     for(const k of ["labor_total","parts_total","tax","discount"]) if(s[k]!=null) n[k]=Math.max(0,r2(Number(s[k])-less(k)));
     d.snapshot=n; d.declined_work=gone.map(x=>x.title); }
+  // ---- service history: every finished visit for this customer, by vehicle ----
+  let hist=null, histAsked=false, histVeh=0, histOpen=null, histAll=false;
+  const histDay=ms=>new Date(Number(ms)).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+  const svcName=x=>{ const t=(x.jobs||[]).map(j=>j.title).filter(Boolean); return t.length?t.slice(0,2).join(", ")+(t.length>2?` +${t.length-2} more`:""):(x.title||"Service"); };
+  const partLn=p=>`${Number(p.qty)>1?esc(String(p.qty))+" \u00d7 ":""}${esc(p.desc)}`;
+  function histHTML(){
+    const V=(hist&&hist.vehicles)||[]; if(!V.length) return "";
+    if(histVeh>=V.length) histVeh=0;
+    const v=V[histVeh], many=V.length>1, list=histAll?v.services:v.services.slice(0,6);
+    return `<h2>Service history</h2><section><div class="card hist">
+      ${many?`<div class="hist-lab">1. Choose a vehicle</div><div class="hist-veh">${V.map((x,i)=>`<button type="button" aria-pressed="${i===histVeh}" class="${i===histVeh?"on":""}" data-hv="${i}">${esc(x.label)}<small>${x.services.length} visit${x.services.length>1?"s":""}</small></button>`).join("")}</div>`
+            :`<div class="hist-one">${esc(v.label)}${v.vin?`<small class="mono">VIN ${esc(v.vin)}</small>`:""}</div>`}
+      <div class="hist-lab">${many?"2. Choose a service":`${v.services.length} visit${v.services.length>1?"s":""}. Tap one to see what was done.`}</div>
+      ${list.map(x=>{ const mi=Number(String(x.mileage||"").replace(/[^0-9.]/g,""));
+        return `<details data-hs="${esc(String(x.number))}"${histOpen===String(x.number)?" open":""}><summary><span class="hs-t"><b>${esc(svcName(x))}</b><small>${esc(histDay(x.at))}${mi>=100?` \u00b7 ${mi.toLocaleString("en-US")} mi`:""}${x.current?" \u00b7 This visit":""}</small></span><span class="hs-p">${money(x.total)}</span></summary>
+        <div class="lines">
+          ${(x.jobs||[]).map(j=>`<div class="hs-job"><b>${esc(j.title)}</b>${(j.lines||[]).map(t=>`<div>${esc(t)}</div>`).join("")}${(j.parts||[]).length?`<div>Parts: ${j.parts.map(partLn).join(", ")}</div>`:""}</div>`).join("")}
+          ${(x.other_parts||[]).length?`<div class="hs-job"><b>Parts</b><div>${x.other_parts.map(partLn).join(", ")}</div></div>`:""}
+          <div class="hs-sum">
+            ${Number(x.labor)?`<div class="ln"><span>Labor</span><span>${money(x.labor)}</span></div>`:""}
+            ${Number(x.parts)?`<div class="ln"><span>Parts</span><span>${money(x.parts)}</span></div>`:""}
+            ${Number(x.fees)?`<div class="ln"><span>Shop supplies and disposal</span><span>${money(x.fees)}</span></div>`:""}
+            ${Number(x.tax)?`<div class="ln"><span>Tax</span><span>${money(x.tax)}</span></div>`:""}
+            ${Number(x.discount)?`<div class="ln"><span>Discount</span><span>\u2212${money(x.discount)}</span></div>`:""}
+            <div class="ln tot"><span>Total${x.number?` \u00b7 Invoice #${esc(String(x.number))}`:""}</span><span>${money(x.total)}</span></div>
+          </div>
+        </div></details>`; }).join("")}
+      ${v.services.length>list.length?`<button type="button" class="hist-more" id="histMore">Show all ${v.services.length} visits</button>`:""}
+    </div></section>`;
+  }
+  function paintHist(){
+    let box=document.getElementById("hist");
+    if(!box){ const f=$("#main").querySelector("footer"); if(!f) return; box=document.createElement("div"); box.id="hist"; f.parentNode.insertBefore(box,f); }
+    box.innerHTML=histHTML();
+    box.querySelectorAll("[data-hv]").forEach(b=>b.onclick=()=>{ histVeh=+b.dataset.hv; histOpen=null; histAll=false; paintHist(); });
+    box.querySelectorAll("details[data-hs]").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open){ histOpen=d.dataset.hs; box.querySelectorAll("details[data-hs][open]").forEach(o=>{ if(o!==d) o.open=false; }); } else if(histOpen===d.dataset.hs) histOpen=null; }));
+    const m=box.querySelector("#histMore"); if(m) m.onclick=()=>{ histAll=true; paintHist(); };
+  }
+  async function mountHist(){
+    if(!statusToken) return;
+    if(hist) return paintHist();
+    if(histAsked) return; histAsked=true;
+    try{ const {data,error}=await sb.rpc("get_service_history",{p_token:statusToken}); if(error||!data||data.error){ histAsked=false; return; } hist=data; paintHist(); }catch(e){ histAsked=false; }
+  }
   async function loadStatus(quiet){
     const {data,error}=await sb.rpc("get_work_status",{p_token:statusToken});
     if(error||!data){ if(!quiet) message("Can't load your repair","Please check your internet connection and try again, or call "+PHONE+"."); return; }
@@ -895,6 +964,7 @@
       // opened from the team portal's "Print receipt": print once, then drop the flag so a reload doesn't print again
       if(autoPrint){ autoPrint=false; try{ history.replaceState(null,"",location.pathname+location.search+"#w="+statusToken); }catch(e){} setTimeout(()=>printReceipt(data),500); }
     }
+    mountHist();
     clearTimeout(stTimer); stTimer=setTimeout(()=>loadStatus(true),60000);
   }
   document.addEventListener("visibilitychange",()=>{ if(statusToken&&document.visibilityState==="visible") loadStatus(true); });
