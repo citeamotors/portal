@@ -3,12 +3,47 @@
    window.OBDScanner.view(row, {label, who})   shows a saved scan */
 (function(){
 "use strict";
-const BASE=(document.currentScript&&document.currentScript.src||location.href).replace(/[^/]*$/,""), V="?v=1";
+const BASE=(document.currentScript&&document.currentScript.src||location.href).replace(/[^/]*$/,""), V="?v=2";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let C=null, CODES=null, el=null, S=null;
+let C=null, CODES=null, CAUSES=null, el=null, S=null;
+const X={open:new Set(),ans:{},ask:null,ctx:null};   // which codes are opened, and repair helper answers, for the scan on screen
 const loadJs=u=>new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=u; s.onload=res; s.onerror=()=>rej(new Error("Couldn't load the scanner. Check the internet connection.")); document.head.appendChild(s); });
-async function ready(){ if(!window.OBDCore) await loadJs(BASE+"obd-core.js"+V); C=window.OBDCore; if(!CODES){ try{ const r=await fetch(BASE+"codes.json"+V); CODES=r.ok?await r.json():null; }catch(e){} } css(); }
+async function ready(){ if(!window.OBDCore) await loadJs(BASE+"obd-core.js"+V); C=window.OBDCore; if(!CODES){ try{ const r=await fetch(BASE+"codes.json"+V); CODES=r.ok?await r.json():null; }catch(e){} }
+  if(!CAUSES){ try{ const r=await fetch(BASE+"causes.json"+V); CAUSES=r.ok?await r.json():null; }catch(e){} } css(); }
 const about=c=>{ const d=CODES&&CODES[c]; if(d) return d.endsWith(" *")?d.slice(0,-2)+". Check the bank or sensor in the repair info.":d; return CODES?"Brand-specific code. Look it up in the repair info for this car.":"Description not loaded."; };
+
+/* ---------- tap a code: common causes, what to check, and the repair helper for this car ---------- */
+const plain=c=>CODES&&CODES[c]?CODES[c].replace(/ \*$/,""):"";
+function causesFor(code,why){ if(!CAUSES) return null; for(const r of CAUSES.rules) if(new RegExp(r[0]).test(code)) return r;
+  const d=(plain(code)+" "+(why||"")).trim(); if(d) for(const w of CAUSES.words) if(new RegExp(w[0],"i").test(d)) return w; return null; }
+const canAsk=()=>!!X.ask&&!(S&&S.practice);
+function whyHTML(x){ const r=causesFor(x.code,x.why), a=X.ans[x.code+"|"+(x.mod||"")]||{}, li=t=>`<li>${esc(t)}</li>`;
+  return `${r?`<h4>Common causes</h4><p class="obd-hint">${plain(x.code)?"":"This code means different things on different brands. These causes go by the fault type. "}${esc(r[1])}. Most likely first.</p><ol>${r[2].map(li).join("")}</ol><h4>What to check</h4><ol>${r[3].map(li).join("")}</ol><p class="obd-hint">These are the usual causes on most cars. Test before replacing parts.</p>`
+      :`<p class="obd-hint">${CAUSES?"No built-in causes for this code. It can mean different things on different brands.":"The causes list didn\u2019t load. Check the internet connection."}</p>`}
+    ${canAsk()?`<div class="obd-ai">${a.text?`<h4>Repair helper, for this car</h4><p class="obd-ans">${esc(a.text)}</p><p class="obd-hint">Advice only. Confirm specs in service info.</p>`:""}${a.err?`<p class="obd-hint bad" role="alert">${esc(a.err)}</p>`:""}
+      ${a.busy?`<div class="obd-busy sm" role="status"><i></i><span>Asking the repair helper\u2026</span></div>`:a.text?"":`<button class="btn ghost sm" type="button" data-askcode>${a.err?"Try again":"Ask the repair helper about this car"}</button><p class="obd-hint">Uses the car and this scan. Counts as one of your daily questions.</p>`}</div>`:""}`; }
+function codeRow(x,sec,small){ const k=[sec,x.code,x.sub||"",x.mod||""].join("|"), on=X.open.has(k);
+  return `<div class="obd-cw" data-ck="${esc(k)}" data-code="${esc(x.code)}" data-sub="${esc(x.sub||"")}" data-why="${esc(x.why||"")}" data-mod="${esc(x.mod||"")}"><button type="button" class="obd-code" aria-expanded="${on}"><b class="mono">${esc(x.code)}${x.sub?"-"+esc(x.sub):""}</b><span class="obd-cd">${esc(about(x.code))}${x.why?` <span>Type: ${esc(x.why)}.</span>`:""}<small>${esc(small)}</small></span><i class="obd-chev" aria-hidden="true"></i></button><div class="obd-why"${on?"":" hidden"}>${on?whyHTML(x):""}</div></div>`; }
+const rowOf=w=>({code:w.dataset.code,sub:w.dataset.sub,why:w.dataset.why,mod:w.dataset.mod});
+function redraw(k){ if(!el) return; el.querySelectorAll(".obd-cw").forEach(w=>{ if(w.dataset.ck===k&&X.open.has(k)) w.querySelector(".obd-why").innerHTML=whyHTML(rowOf(w)); }); }
+function onTap(e){ const w=e.target.closest&&e.target.closest(".obd-cw"); if(!w) return; const k=w.dataset.ck, x=rowOf(w);
+  if(e.target.closest("[data-askcode]")){ askCode(x,k); return; }
+  const b=e.target.closest(".obd-code"); if(!b) return; const on=!X.open.has(k); if(on) X.open.add(k); else X.open.delete(k);
+  b.setAttribute("aria-expanded",on); const box=w.querySelector(".obd-why"); box.hidden=!on; if(on) box.innerHTML=whyHTML(x); }
+async function askCode(x,k){ const ak=x.code+"|"+(x.mod||""), ans=X.ans; if((ans[ak]||{}).busy||!X.ask) return; ans[ak]={busy:true}; redraw(k);
+  const d=plain(x.code), q=`The scan shows ${x.code}${x.sub?"-"+x.sub:""}${d?" ("+d+")":""}${x.why?", failure type: "+x.why:""}${x.mod?", from "+(/^Module /.test(x.mod)?"module "+x.mod.slice(7):"the "+x.mod+" module"):""}. What are the most likely causes on this car, and what should I check first?`;
+  let r=null; try{ r=await X.ask(q,X.ctx?X.ctx():""); }catch(e){ r={error:"network"}; }
+  ans[ak]=r&&r.answer?{text:String(r.answer)}:{err:r&&r.error==="daily_limit"?`You\u2019ve used today\u2019s questions${r.limit?" ("+r.limit+")":""}. It resets tomorrow. Ask your manager if you need more.`:r&&r.error==="not_configured"?"The repair helper isn\u2019t switched on yet. Ask your manager.":"Couldn\u2019t reach the repair helper. Check your signal and try again."};
+  if(X.ans===ans) redraw(k); }
+// what the repair helper is told about the scan
+function scanText(r,mods,live,volts){ const L=[], nm=a=>(a||[]).map(x=>x.code+(plain(x.code)?" ("+plain(x.code)+")":"")).join("; ");
+  if(r){ L.push("OBD2 scan. Check engine light: "+(r.ready?(r.ready.mil?"on":"off"):"unknown")+(volts?". Battery "+Number(volts).toFixed(1)+" V":""));
+    if((r.stored||[]).length) L.push("Stored codes: "+nm(r.stored)); if((r.pending||[]).length) L.push("Pending codes: "+nm(r.pending)); if((r.permanent||[]).length) L.push("Permanent codes: "+nm(r.permanent));
+    if(r.freeze) L.push("Freeze frame for "+r.freeze.code+": "+r.freeze.rows.map(([a,b,c])=>a+" "+b+(c?" "+c:"")).join(", "));
+    if(r.ready){ const nr=r.ready.monitors.filter(m=>!m[1]).map(m=>m[0]); if(nr.length) L.push("Monitors not ready: "+nr.join(", ")); } }
+  const mc=(mods||[]).filter(m=>m.codes.length).map(m=>(m.name||"Module "+m.addr)+": "+m.codes.map(c=>c.code+(c.sub?"-"+c.sub:"")+(c.why?" "+c.why:"")+" ["+c.state+"]").join(", ")); if(mc.length) L.push("Module codes: "+mc.join(" | "));
+  if(live) L.push("Live data (min / max / last): "+Object.values(live).map(x=>x.name+" "+x.min+" / "+x.max+" / "+x.last+(x.unit?" "+x.unit:"")).join("; "));
+  return L.join("\n").slice(0,2600); }
 
 /* ---------- connections ---------- */
 const UU=["0000fff0-0000-1000-8000-00805f9b34fb","0000ffe0-0000-1000-8000-00805f9b34fb","000018f0-0000-1000-8000-00805f9b34fb","e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455"];
@@ -41,6 +76,7 @@ function open(o){
   S={o,sc:null,port:null,tab:"codes",r:null,mods:null,modsStopped:false,dirty:false,busy:"",err:"",hist:{},pick:[],pids:[],paused:false,practice:false,saved:0,gen:0};
   const prev=document.body.style.overflow; document.body.style.overflow="hidden"; const back=document.activeElement;
   el=document.createElement("div"); el.className="obd"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-label","OBD2 scanner"); el.tabIndex=-1;
+  X.open=new Set(); X.ans={}; X.ask=o.ask||null; X.ctx=()=>S?scanText(S.r,S.mods,liveData(),S.sc&&S.sc.volts):""; el.addEventListener("click",onTap);
   el.innerHTML='<div class="obd-load">Opening the scanner\u2026</div>'; document.body.appendChild(el); el.focus();
   S.done=()=>{ document.body.style.overflow=prev; document.removeEventListener("keydown",key,true); if(S.lock) S.lock.release().catch(()=>{}); if(el) el.remove(); el=null; S=null; if(back&&back.isConnected) back.focus(); };
   const key=e=>{ if(e.key==="Escape"&&!document.querySelector(".obd-ask")){ e.preventDefault(); e.stopPropagation(); close(); }
@@ -97,12 +133,13 @@ async function guard(f){ const g=S.gen; S.err=""; try{ await f(); }catch(e){ if(
 /* ---------- codes ---------- */
 const scan=()=>guard(async()=>{ busy("Reading the car\u2026"); await liveStop(); const r=await S.sc.full(busy); await S.sc.readVolts(); S.r={...r,at:new Date().toISOString()}; S.dirty=true; });
 const ecuName=id=>({"7E8":"Engine","7E9":"Transmission","18DAF110":"Engine","18DAF118":"Transmission"}[id]||"Module "+id);
-const list=(t,hint,a,none)=>`<section class="obd-sec"><h3>${t} <span class="mono">${a.length}</span></h3><p class="obd-hint">${hint}</p>${a.length?a.map(x=>`<div class="obd-code"><b class="mono">${esc(x.code)}</b><div>${esc(about(x.code))}<small>${esc(ecuName(x.ecu))}</small></div></div>`).join(""):`<p class="obd-none">${none||"None"}</p>`}</section>`;
+const list=(t,hint,a,none)=>`<section class="obd-sec"><h3>${t} <span class="mono">${a.length}</span></h3><p class="obd-hint">${hint}</p>${a.length?a.map(x=>codeRow({code:x.code,mod:ecuName(x.ecu)},t,ecuName(x.ecu))).join(""):`<p class="obd-none">${none||"None"}</p>`}</section>`;
 function vinNote(vin,ro){ const a=(vin||"").toUpperCase(), b=(ro||"").trim().toUpperCase(); if(!a) return "";
   return `<div class="obd-vin"><span>VIN from the car</span><b class="mono">${esc(a)}</b>${b?(a===b?'<em class="ok">Matches the work order</em>':'<em class="bad">Different from the work order</em>'):""}</div>${b&&a!==b?`<div class="obd-msg bad"><b>Check that you're on the right car.</b> The work order says <span class="mono">${esc(b)}</span>. An engine or computer swap can also cause this.</div>`:""}`; }
 function reportHTML(r,roVin,practice){ const n=r.stored.length, rd=r.ready;
   return `${practice?"":vinNote(r.vin,roVin)}
     <div class="obd-head ${n?"bad":""}"><b>${n?`${n} stored code${n>1?"s":""}`:r.incomplete?"Codes not confirmed":"No stored codes"}</b><span>${rd?`Check engine light is ${rd.mil?"on":"off"}`:"Warning light status not available"}</span></div>
+    ${n||r.pending.length||r.permanent.length?`<p class="obd-hint">Tap a code for common causes and what to check.</p>`:""}
     ${r.incomplete?`<div class="obd-msg bad"><b>The car didn't give a full answer.</b> ${rd&&rd.count?`It says it has ${rd.count} code${rd.count>1?"s":""}. `:""}Don't treat this as clean. Scan again or use the XTool.</div>`:""}
     ${list("Stored","Confirmed problems.",r.stored)}${list("Pending","Seen, but not confirmed yet.",r.pending)}${list("Permanent","The car erases these itself after it passes its own test.",r.permanent,r.permanent.answered===false?"This car doesn't report these":"None")}
     ${r.freeze?`<section class="obd-sec"><h3>Freeze frame <span class="mono">${esc(r.freeze.code)}</span></h3><p class="obd-hint">What the engine was doing when the code set.</p><dl class="obd-kv">${r.freeze.rows.map(([a,b,c])=>`<dt>${esc(a)}</dt><dd class="mono">${esc(b)} ${esc(c)}</dd>`).join("")}</dl></section>`:""}
@@ -147,7 +184,7 @@ function liveData(){ const o={}; for(const p in S.hist){ const h=S.hist[p], n=h.
 
 /* ---------- modules ---------- */
 const modRow=m=>`<div class="obd-mod ${m.codes.length?"has":""}"><div class="obd-mh"><b>${esc(m.name||"Module "+m.addr)}</b><span class="mono">${esc(m.addr)}</span><em class="${!m.read?"wait":m.codes.length?"bad":"ok"}">${!m.read?"Wouldn't share codes":m.codes.length?`${m.codes.length} code${m.codes.length>1?"s":""}`:"No codes"}</em></div>${m.label||m.part?`<small class="mono">${esc([m.label,m.part].filter(Boolean).join(" \u00b7 "))}</small>`:""}
-  ${m.codes.map(c=>`<div class="obd-code"><b class="mono">${esc(c.code)}${c.sub?"-"+esc(c.sub):""}</b><div>${esc(about(c.code))}${c.why?` <span>Type: ${esc(c.why)}.</span>`:""}<small>${esc(c.state)}</small></div></div>`).join("")}</div>`;
+  ${m.codes.map(c=>codeRow({code:c.code,sub:c.sub,why:c.why,mod:m.name||"Module "+m.addr},"m"+m.addr,c.state)).join("")}</div>`;
 const modsList=(ms,stopped)=>{ const bad=ms.filter(m=>m.codes.length), rest=ms.filter(m=>!m.codes.length), n=bad.reduce((a,m)=>a+m.codes.length,0), nr=ms.filter(m=>!m.read).length;
   return `<div class="obd-head ${n?"bad":""}"><b>${n?`${n} code${n>1?"s":""} in ${bad.length} module${bad.length>1?"s":""}`:ms.length?"No module codes found":"No modules answered"}</b><span>${ms.length} module${ms.length===1?"":"s"} answered${nr?`, ${nr} wouldn't share codes`:""}${stopped?". Scan was stopped early":""}</span></div>
   <div class="obd-msg">A module that isn't listed didn't answer. That doesn't mean it has no codes. If ABS or airbag is missing, check it with the XTool.</div>${bad.map(modRow).join("")}${rest.map(modRow).join("")}<p class="obd-hint">Names come from the usual address on this brand. Confirm before you order a module.</p>`; };
@@ -179,7 +216,8 @@ function bind(){ const on=(q,f)=>el.querySelectorAll(q).forEach(b=>b.onclick=f);
 
 /* ---------- a saved scan ---------- */
 async function view(row,o){ if(el) return; await ready(); const d=row.data||{}, prev=document.body.style.overflow, back=document.activeElement; document.body.style.overflow="hidden";
-  const A=a=>a||[]; el=document.createElement("div"); el.className="obd"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-label","Saved scan"); el.tabIndex=-1;
+  X.open=new Set(); X.ans={}; X.ask=o.ask||null; X.ctx=()=>scanText({...d,stored:d.stored||[],pending:d.pending||[],permanent:d.permanent||[]},d.modules,d.live,d.volts);
+  const A=a=>a||[]; el=document.createElement("div"); el.className="obd"; el.addEventListener("click",onTap); el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-label","Saved scan"); el.tabIndex=-1;
   el.innerHTML=`<header class="obd-top"><div class="obd-ttl"><b>${row.kind==="clear"?"Codes cleared":"Saved scan"}</b><span>${esc(o.label||"")}</span></div><button class="btn ghost sm" type="button" data-close>Close</button></header>
     <div class="obd-stat"><span>${esc(new Date(row.taken_at).toLocaleString([],{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}))}</span><span>${esc(o.who||"")}</span>${d.volts?`<span class="mono">${esc(Number(d.volts).toFixed(1))} V</span>`:""}</div>
     <main class="obd-main"><div class="obd-in">${A(d.cleared).length?`<div class="obd-msg"><b>Cleared:</b> <span class="mono">${esc(d.cleared.join(", "))}</span>. Below is what came back right after.</div>`:""}${reportHTML({...d,vin:row.vin,stored:A(d.stored),pending:A(d.pending),permanent:A(d.permanent)},row.vin_match===null?"":row.vin_match?row.vin:(o.vin||"\u2014"))}
@@ -200,15 +238,17 @@ function css(){ if(document.getElementById("obdCss")) return; const s=document.c
 .obd-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.obd-acts{margin-top:20px}.obd-busy{display:flex;align-items:center;gap:12px;padding:28px 0;font-weight:600}.obd-busy i{width:22px;height:22px;border:3px solid var(--hairline);border-top-color:var(--red);border-radius:50%;animation:obdS .8s linear infinite;flex:none}@keyframes obdS{to{transform:rotate(1turn)}}
 .obd-prog{width:100%;height:6px;margin-bottom:16px;accent-color:var(--red)}.obd-head{padding:14px 16px;background:var(--ink);color:var(--on-ink,#fff);margin-bottom:14px}.obd-head.bad{background:var(--red);color:#fff}.obd-head b{display:block;font-size:20px}.obd-head span{font-size:13.5px}
 .obd-vin{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin-bottom:12px;font-size:13px}.obd-vin span{color:var(--steel)}.obd em{font-style:normal;font-weight:600;font-size:13px}.obd .ok{color:var(--green)}.obd .bad:not(.obd-msg):not(.obd-head){color:var(--red);font-weight:600}.obd .wait{color:var(--steel)}
-.obd-sec{background:var(--surface,#fff);border:1px solid var(--hairline);padding:14px;margin-bottom:12px}.obd-hint{font-size:13px;color:var(--steel);margin:2px 0 8px!important}.obd-none{color:var(--steel);margin:0!important}.obd-code{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--hairline)}.obd-code>b{font-size:15px}.obd small{display:block;font-size:12.5px;color:var(--steel);margin-top:2px}
+.obd-sec{background:var(--surface,#fff);border:1px solid var(--hairline);padding:14px;margin-bottom:12px}.obd-hint{font-size:13px;color:var(--steel);margin:2px 0 8px!important}.obd-none{color:var(--steel);margin:0!important}.obd-cw{border-top:1px solid var(--hairline)}.obd-code{display:grid;grid-template-columns:104px 1fr 14px;gap:10px;align-items:start;width:100%;min-height:44px;padding:10px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.obd-code>b{font-size:15px}.obd-cd{display:block;min-width:0}
+.obd-chev{width:9px;height:9px;margin-top:4px;border-right:2px solid var(--steel);border-bottom:2px solid var(--steel);transform:rotate(45deg);transition:transform .15s}.obd-code[aria-expanded=true] .obd-chev{transform:rotate(225deg);margin-top:9px}.obd-code:hover .obd-chev{border-color:var(--ink)}
+.obd-why{padding:0 0 16px;font-size:14px}.obd-why h4{font-size:13px;margin:10px 0 0}.obd-why ol{margin:4px 0 0;padding-left:22px}.obd-why li{margin:5px 0}.obd-ai{margin-top:14px;padding-top:12px;border-top:1px dashed var(--hairline)}.obd-ai h4{margin-top:0}.obd-ans{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0!important;max-width:none!important}.obd-busy.sm{padding:6px 0;font-weight:500}.obd small{display:block;font-size:12.5px;color:var(--steel);margin-top:2px}
 .obd-kv{display:grid;grid-template-columns:1fr auto;margin:0;font-size:14px}.obd-kv dt,.obd-kv dd{margin:0;padding:7px 0;border-top:1px solid var(--hairline)}.obd-kv dd{text-align:right}
 .obd-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0 22px}.obd-tile{margin:0;background:var(--surface,#fff);border:1px solid var(--hairline);padding:12px;min-width:0}.obd-tile figcaption{font-size:13px;color:var(--steel)}.obd-val b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}.obd-val span{font-size:13px;color:var(--steel)}.obd-tile canvas{width:100%;height:56px;display:block;touch-action:pan-y}.obd-mm{font-size:12px;color:var(--steel);margin-top:6px;white-space:pre}
 .obd-chips{display:flex;flex-wrap:wrap;gap:8px}.obd-chips button{min-height:40px;padding:0 12px;border:1px solid var(--hairline);background:var(--surface,#fff);color:var(--ink);font:500 13px var(--sans);cursor:pointer}.obd-chips .on{background:var(--ink);color:var(--on-ink,#fff);border-color:var(--ink)}
-.obd-mod{background:var(--surface,#fff);border:1px solid var(--hairline);padding:12px 14px;margin-bottom:8px}.obd-mh{display:flex;gap:10px;align-items:baseline}.obd-mh span{font-size:12.5px;color:var(--steel);flex:1}.obd-mod .obd-code:first-of-type{margin-top:8px}.obd-h{margin:26px 0 10px!important}
+.obd-mod{background:var(--surface,#fff);border:1px solid var(--hairline);padding:12px 14px;margin-bottom:8px}.obd-mh{display:flex;gap:10px;align-items:baseline}.obd-mh span{font-size:12.5px;color:var(--steel);flex:1}.obd-mod .obd-cw{margin-top:0}.obd-mod .obd-mh+.obd-cw,.obd-mod small+.obd-cw{margin-top:8px}.obd-h{margin:26px 0 10px!important}
 .obd-tb{width:100%;border-collapse:collapse;background:var(--surface,#fff);font-size:14px}.obd-tb th,.obd-tb td{padding:8px 10px;border:1px solid var(--hairline);text-align:right}.obd-tb th:first-child,.obd-tb td:first-child{text-align:left}.obd-tb small{display:inline}
 .obd-ask{position:absolute;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:2}.obd-ask>div{background:var(--surface,#fff);padding:20px;max-width:420px;border-top:6px solid var(--ink)}.obd-ask p{margin:8px 0 14px}
 .obd button:focus-visible,.obd a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-@media(max-width:480px){.obd-tiles{grid-template-columns:1fr 1fr}.obd-val b{font-size:21px}.obd-tile{padding:10px}.obd-code{grid-template-columns:92px 1fr}}
-@media(prefers-reduced-motion:reduce){.obd-busy i{animation-duration:3s}}`; document.head.appendChild(s); }
+@media(max-width:480px){.obd-tiles{grid-template-columns:1fr 1fr}.obd-val b{font-size:21px}.obd-tile{padding:10px}.obd-code{grid-template-columns:92px 1fr 14px}}
+@media(prefers-reduced-motion:reduce){.obd-busy i{animation-duration:3s}.obd-chev{transition:none}}`; document.head.appendChild(s); }
 window.OBDScanner={open,view};
 })();

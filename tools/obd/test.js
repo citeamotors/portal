@@ -22,5 +22,9 @@ const t=async(name,f)=>{ await f(); n++; console.log("ok  "+name); }, mk=async o
   await t("module scan can be stopped",async()=>{ const {s}=await mk({running:false}); let k=0; const m=await s.modules("Subaru","",()=>k++,()=>k>5); A(m.stopped); A.equal((await s.full()).stored.length,2); });
   await t("no car on the other end",async()=>{ await A.rejects(mk({dead:true}),e=>e.noCar&&e.why==="unable"); });
   await t("unplugged mid-command",async()=>{ const {s,p}=await mk(); p.write=async()=>{}; setTimeout(()=>s.elm.drop(),20); await A.rejects(s.codes("03"),/disconnected/); });
+  await t("causes list: every pattern is valid and key codes land on the right entry",()=>{ const d=JSON.parse(require("fs").readFileSync(__dirname+"/../../site/m/obd/causes.json","utf8")), f=c=>(d.rules.find(r=>new RegExp(r[0]).test(c))||[])[1]||"";
+    for(const r of [...d.rules,...d.words]){ new RegExp(r[0]); A(r[1]&&r[2].length&&r[3].length,r[0]); }
+    for(const [c,w] of [["P0171","lean"],["P0175","rich"],["P0303","one cylinder"],["P0420","Catalytic"],["P0456","EVAP"],["P0128","warming"],["P0135","heater"],["P0131","signal"],["P0011","valve timing"],["P0700","Transmission computer"],["U0100","Lost communication"],["P0299","boost"]]) A(f(c).includes(w),c+" -> "+f(c));
+    A.equal(f("C0035"),"","brand-specific codes get no code-based causes"); });
   console.log(n+" checks passed");
 })().catch(e=>{ console.error("FAILED",e); process.exit(1); });

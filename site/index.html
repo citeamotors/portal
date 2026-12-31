@@ -8600,8 +8600,11 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   // ---------- OBD2 scanner: reads a car through a Bluetooth or USB adapter, scans are saved to the work order (files in m/obd/) ----------
   let obdP=null; const obdRows={};   // obdRows[work order id] = {at, rows}
   function loadObd(){ if(window.OBDScanner) return Promise.resolve(window.OBDScanner);
-    return obdP||(obdP=new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src="/m/obd/obd-scanner.js?v=1";
+    return obdP||(obdP=new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src="/m/obd/obd-scanner.js?v=2";
       sc.onload=()=>window.OBDScanner?res(window.OBDScanner):(obdP=null,rej(new Error("The scanner didn't start."))); sc.onerror=()=>{ obdP=null; rej(new Error("Couldn't load the scanner. Check the internet connection.")); }; document.head.appendChild(sc); })); }
+  // "Ask the repair helper about this car" inside the scanner: the same helper as the repair-help button, told the car and the scan (no customer or price details)
+  const obdAsk=j=>async(text,scan)=>{ const L=["Vehicle: "+(vehOf(j)||"unknown")]; if(j.engine) L.push("Engine: "+j.engine); if(j.mileage) L.push("Mileage: "+j.mileage); if(j.vin) L.push("VIN: "+j.vin); if(j.title) L.push("Customer concern: "+j.title); if(scan) L.push(scan);
+    try{ const {data,error}=await sb.functions.invoke("tech-assist",{body:{text,job:L.join("\n"),history:[]}}); if(error) throw error; return data||{error:"network"}; }catch(e){ return {error:"network"}; } };
   const obdListHTML=id=>{ const c=obdRows[id]; if(!c) return '<div class="hint">Loading scans\u2026</div>'; if(c.err) return '<div class="hint">Couldn\u2019t load earlier scans.</div>'; if(!c.rows.length) return '<div class="hint">No scans on this car yet.</div>';
     return c.rows.map(r=>`<button type="button" class="obd-row-btn" data-obdview="${esc(r.id)}" data-obdwo="${esc(id)}"><b>${r.kind==="clear"?"Codes cleared":r.codes.length?`<span class="mono">${esc(r.codes.slice(0,4).join(", "))}${r.codes.length>4?" +"+(r.codes.length-4):""}</span>`:r.incomplete==="true"?"Codes not confirmed":"No codes"}</b><span>${esc(new Date(r.taken_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} \u00b7 ${esc(userName(r.taken_by))}${r.vin_match===false?' \u00b7 <em>VIN didn\u2019t match</em>':""}</span></button>`).join(""); };
   async function obdLoad(id,force){ const c=obdRows[id]; if(c&&!force&&Date.now()-c.at<60000) return; if(c) c.at=Date.now();
@@ -8613,8 +8616,8 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   document.addEventListener("click",async e=>{ const t=e.target.closest&&e.target.closest("[data-obdscan],[data-obdview]"); if(!t||!me) return; const id=t.dataset.obdscan||t.dataset.obdwo, j=db.jobs.find(x=>x.id===id); if(!j) return;
     if(t.disabled) return; t.disabled=true;
     try{ const O=await loadObd();
-      if(t.dataset.obdview){ const {data,error}=await sb.from("obd_scans").select("*").eq("id",t.dataset.obdview).maybeSingle(); if(error||!data) throw new Error("Couldn't open that scan. Check the internet connection."); await O.view(data,{label:vehOf(j),who:userName(data.taken_by),vin:j.vin}); }
-      else O.open({ro:{id:j.id,number:j.number,label:vehOf(j),make:j.make,vin:j.vin},canSave:me.role==="manager"||onCrew(j,me.id),link:location.origin+"/"+(me.role==="manager"&&j.number?"#wo/"+j.number:""),
+      if(t.dataset.obdview){ const {data,error}=await sb.from("obd_scans").select("*").eq("id",t.dataset.obdview).maybeSingle(); if(error||!data) throw new Error("Couldn't open that scan. Check the internet connection."); await O.view(data,{label:vehOf(j),who:userName(data.taken_by),vin:j.vin,ask:obdAsk(j)}); }
+      else O.open({ro:{id:j.id,number:j.number,label:vehOf(j),make:j.make,vin:j.vin},ask:obdAsk(j),canSave:me.role==="manager"||onCrew(j,me.id),link:location.origin+"/"+(me.role==="manager"&&j.number?"#wo/"+j.number:""),
         save:async p=>{ const {error}=await sb.from("obd_scans").insert({id:uid(),wo_id:j.id,kind:p.kind,vin:p.vin,codes:p.codes,data:p.data,taken_by:me.id,taken_at:new Date().toISOString()}); if(error) throw new Error(error.message); logAct("action",(p.kind==="clear"?"Cleared engine codes":"Saved an OBD2 scan")+(j.number?" on #"+j.number:"")); toast(p.kind==="clear"?"Clear saved to the work order":"Scan saved to the work order"); obdLoad(j.id,true); }});
     }catch(er){ toast(er.message||"Couldn't open the scanner"); } finally{ t.disabled=false; } });
   // ---------- key photo + on-phone photo sorter (key / car / other) ----------
