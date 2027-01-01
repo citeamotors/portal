@@ -739,7 +739,9 @@
     .wip-tools .bt-more i{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center}
     .wip-tools .bt-more i:empty{display:none}
     .wip-tools.open .bt-more{background:var(--ink);border-color:var(--ink);color:var(--surface)}
-    .wip-tools:not(.open)>*:not(#wipQ):not(.bt-more){display:none!important}
+    .wip-tools:not(.open)>*:not(#wipQ):not(.bt-more):not(#qeList){display:none!important}
+    /* saved quick estimates stay one tap away on a phone, on their own row under the search box */
+    .wip-tools #qeList{order:0;flex:1 1 100%;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
     .wip-tools.open::after{content:"";order:-1;flex-basis:100%;height:0}
     .wip-tools #qeNew,.wip-tools .spacer{display:none!important}
     .wip-tools .chip{min-height:40px}
@@ -3107,6 +3109,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     const acts=[]; if(canNew) acts.push(["Work order",'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',()=>$("#topNew").click()]);
     if(canAppt) acts.push(["Appointment",ICONS.calendar,()=>apptModal(null)]);
     if(canNew) acts.push(["Quick estimate",'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',()=>qeEditor()]);
+    if(canNew) acts.push(["Saved quick estimates",'<path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',()=>qeListModal()]);
     el.onclick=e=>{ const t=e.target.closest("button"); if(!t) return; const app=$("#app");
       if(t.classList.contains("bn-more")){ if(!app.classList.contains("nav-open")) document.querySelector(".sidebar").scrollTop=0; app.classList.toggle("nav-open"); return; }
       if(app.classList.contains("nav-open")) return;
