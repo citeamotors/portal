@@ -1,4 +1,4 @@
-/* Website traffic for the team portal: pages viewed, time on each page, clicks, where visitors
+/* Website traffic: pages viewed, time on each page, clicks, where visitors
    came from and phone or computer. A random id per browser; no names, no IP addresses, nothing
    shared with anyone. Off for the team (signed in to the portal on this browser), for robots,
    inside the portal's editor, and for browsers that ask not to be tracked. */
@@ -60,7 +60,7 @@
   }, true);
 })();
 
-/* Citea Motors website: menu, the hero update, and forms that land in the team portal. */
+/* Citea Motors website: menu, the hero update, and forms that reach the shop. */
 (function(){
   var SB = "https://asobgojrhatjpazgwnjp.supabase.co", KEY = "sb_publishable_riv9JqsHGiE6u1ScP2TXfQ_atLGKvX9";
   var H = {apikey: KEY, Authorization: "Bearer " + KEY};
@@ -491,7 +491,7 @@
     }
   });
 
-  // forms -> team portal (Leads)
+  // forms -> the shop
   var CONSENT = '<p class="consent">By sending, you agree that Citea Motors may call or text you at the number you give about this request. Message and data rates may apply. We never sell your information.</p>';
   $$("[data-consent]").forEach(function(e){ e.outerHTML = CONSENT; });
   var bindForm = function(f){
@@ -526,7 +526,7 @@
   };
   $$("form[data-kind]").forEach(bindForm);
 
-  // inventory: vehicles for sale, kept in the team portal (Vehicle inventory). The page arrives with the cars
+  // inventory: vehicles for sale, kept in the shop's vehicle inventory. The page arrives with the cars
   // already in it; the live list replaces them so a change in the portal shows without waiting for a deploy.
   var ig = $(".inv-grid");
   if (ig){
@@ -670,7 +670,7 @@
   });
 })();
 
-/* Changes made in the team portal (Edit website): text, links, photos, photo descriptions,
+/* Changes the shop makes to the site: text, links, photos, photo descriptions,
    hidden sections, added sections, the order of sections, photo sets added to a section and
    the main-page car. Shown right away from Supabase; the deploy also writes them into the pages. */
 (function(){
