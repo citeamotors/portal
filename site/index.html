@@ -6598,10 +6598,6 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
 
       <div class="set-sh">Payments</div>
       <div class="set-grid">
-        <div class="card"><h2>Square</h2><p class="set-desc">Take payment opens Square with the amount filled in, then comes back here when it's paid.</p>
-          <label>Square Application ID</label><input id="sqApp" class="mono" value="${esc(S.squareAppId||"")}" placeholder="sq0idp-\u2026" ${owner?"":"disabled"}>
-          <details class="set-how"><summary>How to set it up</summary><div class="hint">developer.squareup.com \u2192 your app \u2192 Credentials (Production) \u2192 copy the Application ID. In the app's <b>Point of Sale API</b> page, set the Web callback URL to <span class="mono">https://teams.citeamotors.com/</span>.</div></details>
-          ${owner?saveRow("sqMsg","sqSave","Save"):""}</div>
         <div class="card"><h2>Customer payment options</h2><p class="set-desc">Shown on the customer's page and in the pickup text.</p>
           <label>Card pay link</label><input id="payUrl" value="${esc(S.payUrl||"")}" placeholder="https://\u2026">
           <label>Zelle (email or phone)</label><input id="payZelle" value="${esc(S.zelleTo||"")}" placeholder="pay@citeamotors.com">
@@ -6616,7 +6612,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
           <p class="set-desc">A role sets what someone can see and do. Owners always have full access.</p>
           <div class="role-list">${ROLES_DB.map(r=>{ const n=db.allUsers.filter(u=>u.roleId===r.id&&u.active).length;
           return `<button class="role-row" data-role="${esc(r.id)}" type="button"><b>${esc(r.name)}</b><span class="muted">${r.access==="owner"?"Full access":r.access==="gm"?"Office / manager screens":"Shop floor screens"}${shopWorkOfRole(r)==="repair"?" \u00b7 repair tech":shopWorkOfRole(r)==="body"?" \u00b7 body tech":""} \u00b7 ${n} ${n===1?"person":"people"}</span></button>`; }).join("")}</div></div>`:""}
-        ${shop?`<div class="card"><h2>QuickBooks</h2><p class="set-desc">Invoices and payments sync with QuickBooks.</p><div id="qboStat" class="set-stat">Checking\u2026</div>
+        ${shop?`<div class="card"><h2>QuickBooks and GoPayment</h2><p class="set-desc">Cards are taken with Tap to Pay in the GoPayment app. Take payment sends the work order to QuickBooks as an invoice, and the payment comes back here by itself.</p><div id="qboStat" class="set-stat">Checking\u2026</div>
           <div class="set-save"><span></span><span class="row" style="gap:8px"><button class="btn ghost" id="qboOff" type="button" style="display:none">Disconnect</button><button class="btn" id="qboConn" type="button">Connect QuickBooks</button></span></div></div>`:""}
         ${owner&&sampleCount()?`<div class="card"><h2>Sample data</h2>
         <p class="muted" style="font-size:13.5px;line-height:1.5;margin:0 0 12px">${sampleCount()?`The portal has <b>${sampleCount()}</b> sample records (Maria Lopez, James Carter, Priya Shah, Derek Nguyen, their cars, work orders, appointments and sample parts). Remove them when you're ready to use the portal for real.`:"No sample data left. Everything here is your real shop data."}</p>
@@ -7114,16 +7110,58 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   let qboWaitWo=null;
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState!=="visible"||!qboWaitWo) return; const id=qboWaitWo;
     setTimeout(async()=>{ await qboSync([id],true); const l=(db.qboLinks||{})[id]; if(l&&Number(l.balance)<=0.004){ qboWaitWo=null; } if(woOpenId===id&&woCtl&&woCtl.render){ const y=window.scrollY; woCtl.render(); window.scrollTo(0,y); } },1500); });
-  function qboPayHelp(j){
+  // Card with GoPayment: ask credit or debit, put the work order in QuickBooks as an invoice for exactly what is owed
+  // (credit cards get the surcharge as its own line), then walk through Tap to Pay. The payment comes back by itself.
+  function gpCharge(j, after, kind){
+    if(me.role!=="manager"){ toast("A manager login is needed to take a card."); return; }
+    const bal0=Math.max(0,r2(woTotals(j).total-paidOf(j))); if(!(bal0>0)){ toast("Nothing left to charge."); return; }
+    if(!kind){ const s0=r2(bal0*SURCHARGE_PCT/100);
+      modal(`<h2>Credit or debit card?</h2>
+        <p>Ask the customer which card they're using. Credit cards have a ${SURCHARGE_PCT}% surcharge; debit cards don't.</p>
+        <div class="sq-kind"><button class="btn dark" id="gpCredit" type="button"><b>Credit card</b><span class="mono">${money(bal0)} + ${money(s0)} = ${money(r2(bal0+s0))}</span></button>
+        <button class="btn ghost" id="gpDebit" type="button"><b>Debit card</b><span class="mono">${money(bal0)}</span></button></div>
+        <div class="row end" style="margin-top:12px"><button class="btn ghost" data-close type="button">Cancel</button></div>`,
+        root=>{ root.querySelector("#gpCredit").onclick=()=>{ closeModal(); gpCharge(j,after,"credit"); }; root.querySelector("#gpDebit").onclick=()=>{ closeModal(); gpCharge(j,after,"debit"); }; });
+      return; }
+    (async()=>{
+      toast("Getting the QuickBooks invoice ready\u2026");
+      try{
+        if((db.qboLinks||{})[j.id]) await qboSync([j.id],true);          // a payment already taken in GoPayment comes in first
+        const live=db.jobs.find(x=>x.id===j.id)||j, t=woTotals(live), bal=Math.max(0,r2(t.total-paidOf(live)));
+        if(!(bal>0)){ toast("This work order is already paid."); after&&after(); return; }
+        const sur=kind==="credit"?r2(bal*SURCHARGE_PCT/100):0, c=custOf(live)||{}, lines=qboLines(live);
+        if(sur) lines.push({kind:"surcharge",desc:`Credit card surcharge (${SURCHARGE_PCT}%)`,qty:1,amount:sur,taxable:false});
+        const r=await qboCall("send_invoice",{wo_id:live.id,customer:{name:c.name||"Customer",phone:c.phone||"",email:c.email||""},lines,
+          memo:`Team portal work order \u00b7 ${vehOf(live)}${live.vin?" \u00b7 VIN "+live.vin:""}`,customer_memo:`${vehOf(live)}${live.vin?"\nVIN "+live.vin:""}${live.mileage?"\nMileage "+live.mileage:""}\nThank you for choosing Citea Motors.`});
+        db.qboLinks=db.qboLinks||{}; db.qboLinks[live.id]={...(db.qboLinks[live.id]||{}),wo_id:live.id,doc_number:r.doc_number,total:r.total,balance:r.balance,surcharge:sur};
+        const off=r2(r.total-sur-t.total);
+        if(Math.abs(off)>0.02){ logAct("action","GoPayment stopped: QuickBooks total "+r.total+" vs portal "+r2(t.total+sur)+" \u00b7 wo "+live.number);
+          modal(`<h2>QuickBooks total doesn't match</h2><p>QuickBooks totals invoice #${esc(r.doc_number||"")} at <b>${money(r2(r.total-sur))}</b>${sur?" before the surcharge":""}, and the portal at <b>${money(t.total)}</b> (QuickBooks tax ${money(r.tax)} vs ${money(t.tax)} here).</p><p class="muted">This is usually QuickBooks' sales tax setting. Don't charge the card from this invoice until the two match. You can still take the card in GoPayment as a plain sale for <b>${money(r2(bal+sur))}</b> and record it here with Record payment.</p><div class="row end"><button class="btn" data-close type="button">OK</button></div>`);
+          return; }
+        let due=r2(r.balance);
+        const extra=r2(due-sur-bal);                                       // money already recorded here (cash, Zelle, a deposit) that QuickBooks doesn't know about
+        if(extra>0.004){ const x=await qboCall("record_payment",{wo_id:live.id,amount:extra,note:"Paid outside QuickBooks (cash, Zelle, deposit or an earlier card payment), recorded in the team portal"});
+          if(x&&x.balance!=null){ due=r2(x.balance); db.qboLinks[live.id].balance=due; } }
+        if(Math.abs(r2(due-bal-sur))>0.02){ toast("QuickBooks shows "+money(due)+" owed; the portal expects "+money(r2(bal+sur))+". Check the invoice in QuickBooks."); return; }
+        logAct("action","GoPayment charge started "+money(due)+(sur?" incl. "+money(sur)+" surcharge":"")+" \u00b7 wo "+live.number);
+        qboPayHelp(live, after);
+      }catch(e){ toast("QuickBooks: "+(e.message||e)); }
+    })();
+  }
+  function qboPayHelp(j, after){
     const l=(db.qboLinks||{})[j.id], c=custOf(j)||{}; if(!l) return;
     const name=c.name||"";
     try{ navigator.clipboard&&navigator.clipboard.writeText(name).catch(()=>{}); }catch(e){}
     qboWaitWo=j.id;
     modal(`<h2>Take payment in GoPayment</h2>
-      <div class="gp-amt"><span>Charge</span><b class="mono">${money(l.balance)}</b><small>QuickBooks invoice #${esc(l.doc_number||"")} \u00b7 ${esc(name)}</small></div>
+      <div class="gp-amt"><span>Charge</span><b class="mono">${money(l.balance)}</b><small>QuickBooks invoice #${esc(l.doc_number||"")} \u00b7 ${esc(name)}${Number(l.surcharge)>0?" \u00b7 includes "+money(l.surcharge)+" credit card surcharge":""}</small></div>
       <ol class="gp-steps"><li>Open <b>GoPayment</b></li><li>Tap <b>+</b> \u2192 <b>Invoice payment</b></li><li>Tap search and <b>paste</b> \u2014 the customer's name is copied</li><li>Pick invoice <b>#${esc(l.doc_number||"")}</b> \u2192 <b>Charge</b> \u2192 tap their card</li></ol>
       <div class="hint">When you come back to the portal it checks QuickBooks and adds the payment to this work order.</div>
-      <div class="row end"><button class="btn ghost" id="gpCopy" type="button">Copy name again</button><button class="btn" data-close type="button">Done</button></div>`, root=>{
+      <div class="row end"><button class="btn ghost" id="gpCopy" type="button">Copy name again</button><button class="btn" id="gpDone" type="button">Card charged, check now</button></div>`, root=>{
+      root.querySelector("#gpDone").onclick=async()=>{ const b=root.querySelector("#gpDone"); b.disabled=true; b.textContent="Checking QuickBooks\u2026";
+        const had=paidOf(db.jobs.find(x=>x.id===j.id)||j); await qboSync([j.id],true);
+        if(!(paidOf(db.jobs.find(x=>x.id===j.id)||j)>had+0.004)){ b.disabled=false; b.textContent="Card charged, check now"; toast("QuickBooks doesn't show the payment yet. Give it a few seconds and check again."); return; }
+        qboWaitWo=null; closeModal(); if(after) after(); else openWO(j.id); };
       root.querySelector("#gpCopy").onclick=()=>{ Promise.resolve().then(()=>navigator.clipboard.writeText(name)).then(()=>toast("Copied: "+name),()=>toast("Couldn't copy \u2014 search for "+name)); };
     });
     toast("Copied \u201c"+name+"\u201d \u2014 paste it in GoPayment's search");
@@ -7146,11 +7184,12 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       <button id="payAdd" type="button" hidden></button>
       ${bal>0.004&&!j.done&&can("pay")?`<button class="btn dark dep-btn" id="payDep" type="button">Take a deposit</button>`:""}
       ${bal>0.004&&j.status!=="estimate"?`<button class="btn start sq-btn" id="payTake" type="button" ${custNotified(j)?"":'disabled aria-disabled="true"'}>${bal>0.004?'<span class="stepno">3</span>':""}<span>Take payment</span><b class="mono">${money(bal)}</b></button>${custNotified(j)?"":`<div class="hint step-hint">${wsSeen(j)?"Notify the customer first.":"Open the technician worksheet, then notify the customer, first."}</div>`}`:""}
+      ${(db.qboLinks||{})[j.id]&&me.role==="manager"?qboBox(j):""}
       ${pays.length?`<button class="btn ghost" id="payPrint" type="button" style="width:100%;margin-top:10px">Print receipt</button>`:""}`;
   }
   // Deposit: part of the balance, taken any time (before the car is done). It can't pay the whole balance off.
   function takeDeposit(j, after){
-    const bal=Math.max(0,r2(woTotals(j).total-paidOf(j))), sq=!!SET().squareAppId, max=r2(bal-0.01);
+    const bal=Math.max(0,r2(woTotals(j).total-paidOf(j))), sq=false, max=r2(bal-0.01);
     if(!(bal>0.01)){ toast("Nothing owed on this work order."); return; }
     modal(`<h2>Take a deposit</h2><p class="muted" style="margin-top:0">Balance due <b class="mono">${money(bal)}</b>. A deposit goes toward this work order. The rest is paid with <b>Take payment</b> when the car is done.</p>
       <div class="two"><div><label>Deposit amount</label><input id="dAmt" class="mono" inputmode="decimal" placeholder="0.00"></div>
@@ -7178,7 +7217,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       setTimeout(()=>q("#dAmt").focus(),50);
     });
   }
-  // Take payment: card through Square, or record cash / Zelle
+  // Take payment: card through GoPayment (QuickBooks), or record cash / Zelle
   /* ---------- Stax pay links: the customer pays online; the payment lands on the work order by itself ---------- */
   async function staxCall(action, body){
     const {data,error}=await sb.functions.invoke("stax",{body:{action,...(body||{})}});
@@ -7270,16 +7309,16 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
   }
 
   function takePayment(j, after){
-    const bal=Math.max(0,r2(woTotals(j).total-paidOf(j))), sq=!!SET().squareAppId;
+    const bal=Math.max(0,r2(woTotals(j).total-paidOf(j))), gp=me.role==="manager";
     modal(`<h2>Take payment</h2><p class="muted" style="margin-top:0">Balance due <b class="mono">${money(bal)}</b>. For a split payment, take each part on its own.</p>
       <div class="take-pay">
-        <button class="btn start" id="tpSquare" type="button" ${sq?"":"disabled"}><b>Charge card with Square</b><small>${sq?"Only available on a phone or tablet with the Square app":"Add the Square Application ID in Settings first"}</small></button>
+        <button class="btn start" id="tpGp" type="button" ${gp?"":"disabled"}><b>Charge card with GoPayment</b><small>${gp?"Tap to Pay in the QuickBooks GoPayment app":"A manager login is needed to take a card"}</small></button>
         <button class="btn ghost" id="tpCash" type="button"><b>Cash</b><small>Record cash received</small></button>
         <button class="btn ghost" id="tpZelle" type="button"><b>Zelle</b><small>Record a Zelle payment</small></button>
         <button class="btn ghost" id="tpStax" type="button"><b>Send a pay link</b><small>The customer pays by card online with Stax</small></button>
       </div>
       <div class="row end" style="margin-top:12px"><button class="btn ghost" data-close type="button">Cancel</button></div>`, root=>{
-      root.querySelector("#tpSquare").onclick=()=>{ closeModal(); sqCharge(j); };
+      root.querySelector("#tpGp").onclick=()=>{ closeModal(); gpCharge(j, after); };
       root.querySelector("#tpCash").onclick=()=>recordPayment(j, after, "cash");
       root.querySelector("#tpZelle").onclick=()=>recordPayment(j, after, "zelle");
       root.querySelector("#tpStax").onclick=()=>staxLinks(j, after);
@@ -7487,12 +7526,13 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
     }catch(e){ toast("Couldn't print the receipt: "+(e.message||e)); }
     finally{ printCustReceipt.busy=false; }
   }
-  // ---- refunds: money given back on a payment. Recorded here; card refunds are sent from Square, Zelle/cash by hand.
+  // ---- refunds: money given back on a payment. Recorded here; card refunds are sent from QuickBooks (Square for older payments), Zelle/cash by hand.
   const refundable=p=>r2(Number(p.amount||0)-(db.payments||[]).filter(r=>r.refund_of===p.id&&r.kind==="refund"&&!r.voided_at).reduce((s,r)=>s+Number(r.amount||0),0));
   function refundPayment(id, after){
     const p=(db.payments||[]).find(x=>x.id===id); if(!p) return; const j=db.jobs.find(x=>x.id===p.wo_id); if(!j) return;
     const max=refundable(p), card=p.method==="credit"||p.method==="debit";
-    const how={credit:"Refund the card in the Square app (Transactions \u203a this sale \u203a Issue refund). The money goes back to the same card.",debit:"Refund the card in the Square app (Transactions \u203a this sale \u203a Issue refund). The money goes back to the same card.",zelle:"Send the money back by Zelle from the shop's account, then record it here.",cash:"Give the cash back, then record it here.",snap:"Cancel or refund it in the Snap Finance merchant portal.",affirm:"Refund it in the Affirm merchant portal.",other:"Send the money back the same way it was paid."}[p.method]||"";
+    const cardHow=/^Square/i.test(String(p.note||""))?"This card was taken with Square. Refund it in the Square app (Transactions \u203a this sale \u203a Issue refund). The money goes back to the same card.":"Refund the card in QuickBooks, on the payment it was taken with (GoPayment sales show there too). The money goes back to the same card.";
+    const how={credit:cardHow,debit:cardHow,zelle:"Send the money back by Zelle from the shop's account, then record it here.",cash:"Give the cash back, then record it here.",snap:"Cancel or refund it in the Snap Finance merchant portal.",affirm:"Refund it in the Affirm merchant portal.",other:"Send the money back the same way it was paid."}[p.method]||"";
     modal(`<h2>Issue refund</h2><p class="muted" style="margin-top:0">${esc(payLabel(p.method))} payment of <b class="mono" style="color:var(--ink)">${money(Number(p.amount))}</b> on ${new Date(p.created_at).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"})} \u00b7 #${j.number||""} ${esc(vehOf(j))}</p>
       <div class="two"><div><label>Refund amount</label><input id="rfAmt" class="mono" inputmode="decimal" value="${max.toFixed(2)}"></div>
         <div><label>Refund method</label><select id="rfMeth">${PAY_METHODS.map(([k,l])=>`<option value="${k}" ${k===p.method?"selected":""}>${l}</option>`).join("")}</select></div></div>
@@ -7512,7 +7552,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
         db.payments=db.payments||[]; if(!db.payments.some(x=>x.id===data.id)) db.payments.push(data);
         if(q("#rfBill").checked){ j.discounts=j.discounts||[]; j.discounts.push({desc:"Refund"+(why?" \u2013 "+why:""),applies:"all",type:"$",value:String(a),_k:lineId()}); queuePush(); }
         logAct&&logAct("refund",`${money(a)} on #${j.number||""}`);
-        closeModal(); toast(card?"Refund recorded \u2013 now issue it in the Square app.":"Refund recorded"); after&&after(); };
+        closeModal(); toast(card?"Refund recorded \u2013 now issue it where the card was taken.":"Refund recorded"); after&&after(); };
     });
   }
   async function voidPayment(id, after){
@@ -9666,7 +9706,7 @@ html.lg .gresults{background-color:var(--lg-card-hi)!important}
       const ppr=$("#payPrint"); if(ppr) ppr.onclick=()=>{ if(!persistWO()) return; printCustReceipt(db.jobs.find(x=>x.id===j.id)||existing); };
       const pdp=$("#payDep"); if(pdp) pdp.onclick=()=>{ if(!persistWO()) return; takeDeposit(db.jobs.find(x=>x.id===j.id)||j, ()=>openWO(j.id)); };
       const ptk=$("#payTake"); if(ptk) ptk.onclick=()=>{ if(!custNotified(j)){ toast("Open the technician worksheet and notify the customer first."); return; } if(!persistWO()) return; takePayment(db.jobs.find(x=>x.id===j.id)||existing, reopen); };
-      const qp=$("#qboPay"); if(qp) qp.onclick=()=>qboPayHelp(db.jobs.find(x=>x.id===j.id)||existing);
+      const qp=$("#qboPay"); if(qp) qp.onclick=()=>{ if(!persistWO()) return; gpCharge(db.jobs.find(x=>x.id===j.id)||existing, reopen); };
       const qy=$("#qboSync"); if(qy) qy.onclick=async()=>{ qy.disabled=true; await qboSync([j.id]); toast("QuickBooks is up to date"); reopen(); };
       const pa=$("#payAdd"); if(pa) pa.onclick=()=>{ if(!persistWO()) return; recordPayment(db.jobs.find(x=>x.id===j.id)||existing, reopen); };
       $("#view").querySelectorAll("[data-payvoid]").forEach(b=>b.onclick=()=>voidPayment(b.dataset.payvoid, reopen));
