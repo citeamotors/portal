@@ -188,7 +188,7 @@ def mega_html():
 HOURS_ROWS = '<tr><td>Monday – Saturday</td><td>7:00 AM – 4:30 PM</td></tr><tr><td>Sunday</td><td>By appointment</td></tr>'
 
 LD = {"@context": "https://schema.org", "@type": "AutoRepair", "name": "Citea Motors", "url": "https://citeamotors.com/", "telephone": "+1-702-907-2107", "email": "service@citeamotors.com",
-      "image": "https://teams.citeamotors.com/og.png", "slogan": "Your car, taken care of.",
+      "image": "https://citeamotors.com/assets/hero.jpg", "slogan": "Your car, taken care of.",
       "address": {"@type": "PostalAddress", "streetAddress": "3274 Palm Parkway", "addressLocality": "Las Vegas", "addressRegion": "NV", "postalCode": "89104", "addressCountry": "US"},
       "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "07:00", "closes": "16:30"}]}
 
@@ -398,7 +398,7 @@ def page(fname, title, desc, body, ld=False):
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://teams.citeamotors.com/og.png">
+<meta property="og:image" content="https://citeamotors.com/assets/hero.jpg">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -431,7 +431,7 @@ def page(fname, title, desc, body, ld=False):
 <div><img src="assets/logo-white.svg" alt="Citea Motors: Service, Sales, Collision" width="200" height="64"><p class="tagline">Your car, taken care of.</p></div>
 <div><h4>Visit</h4><p>3274 Palm Parkway<br>Las Vegas, NV 89104</p><p>Mon – Sat <span class="mono">7:00 AM – 4:30 PM</span><br>Sun by appointment</p></div>
 <div><h4>Contact</h4><ul><li><a href="tel:+17029072107">(702) 907-2107</a></li><li><a href="sms:+17029072107">Text us</a></li><li><a href="mailto:service@citeamotors.com">service@citeamotors.com</a></li></ul></div>
-<div><h4>Company</h4><ul><li><a href="auto-repair.html">Service and repair</a></li><li><a href="tesla-repair.html">Tesla Service</a></li><li><a href="rivian-repair.html">EV</a></li><li><a href="inventory.html">Inventory</a></li><li><a href="about.html">About</a></li><li><a href="careers.html">Careers</a></li><li><a href="https://teams.citeamotors.com/">Team portal</a></li></ul></div>
+<div><h4>Company</h4><ul><li><a href="auto-repair.html">Service and repair</a></li><li><a href="tesla-repair.html">Tesla Service</a></li><li><a href="rivian-repair.html">EV</a></li><li><a href="inventory.html">Inventory</a></li><li><a href="about.html">About</a></li><li><a href="careers.html">Careers</a></li></ul></div>
 </div>
 <div class="legal"><span>© <span data-year>2026</span> Citea Motors LLC. Independent repair shop, not affiliated with Tesla, Inc. or any vehicle manufacturer.</span><span><a href="service-terms.html">Service terms</a></span></div>
 </div></footer>
@@ -848,7 +848,7 @@ shop = '''
 <span class="bar" aria-hidden="true"></span>
 <h1 class="shop-h">Vehicles we've cared for.</h1>
 <p class="lead">We take pride in every vehicle we service and are committed to transparent repairs.</p>
-<p class="shop-live"><span class="live-dot" aria-hidden="true"></span><span><b>Live from our shop.</b> This list comes straight from the work orders in our team portal and updates on its own as each car is picked up, so every vehicle here is one we actually worked on.</span></p>
+<p class="shop-live"><span class="live-dot" aria-hidden="true"></span><span><b>Live from our shop.</b> This list comes straight from our shop work orders and updates on its own as each car is picked up, so every vehicle here is one we actually worked on.</span></p>
 <dl class="shop-stats"><div><dt>Vehicles serviced</dt><dd data-stat="cars">–</dd></div><div><dt>Makes</dt><dd data-stat="makes">–</dd></div><div><dt>Since</dt><dd data-stat="since">–</dd></div></dl>
 </div></section>
 <section class="shop-list"><div class="wrap">
